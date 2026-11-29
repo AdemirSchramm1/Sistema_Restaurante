@@ -95,9 +95,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:mutation --mutate "${{ matrix.mutate }}"
 
-  # Unidade e integração juntas, com as réguas de 100%. A parte "cardapio" roda todos os testes
-  # (`test:menu` não filtra arquivo, spec 013, TDD-008); as outras rodam só os testes do seu escopo
-  # (specs 014, 015, 018 e 019), cada parte com o seu PostgreSQL.
+  # Unidade e integração juntas, com as réguas de 100%: cada portão de cobertura roda só os testes do
+  # seu escopo (specs 013, 014, 015, 018 e 019). As partes "todos-1" a "todos-3" rodam todos os
+  # testes de integração, divididos com `--shard`: nenhum arquivo fica de fora, mesmo o que não entra
+  # em portão nenhum, e arquivo novo cai sozinho em uma delas. Cada parte tem o seu PostgreSQL.
   integracao:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -106,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [cardapio, caixa-e-equipe, conta, estoque, pedido, auditoria]
+        parte: [cardapio, caixa-e-equipe, conta, estoque, pedido, auditoria, todos-1, todos-2, todos-3]
         include:
           - parte: cardapio
             run: pnpm test:menu
@@ -120,6 +121,12 @@ jobs:
             run: pnpm test:orders
           - parte: auditoria
             run: pnpm test:audit
+          - parte: todos-1
+            run: pnpm test:integration --shard=1/3
+          - parte: todos-2
+            run: pnpm test:integration --shard=2/3
+          - parte: todos-3
+            run: pnpm test:integration --shard=3/3
     name: integracao (${{ matrix.parte }})
     services:
       postgres:

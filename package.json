@@ -16,7 +16,7 @@
     "test:e2e": "playwright test --project=chromium",
     "test:screens": "scripts/screens.sh",
     "test:screens:update": "scripts/screens.sh --update-snapshots=all",
-    "test:menu": "vitest run --mode menu --coverage",
+    "test:menu": "vitest run --mode menu --coverage src/ menu tablet photo billing/close",
     "test:cash": "vitest run --mode cash --coverage /cash/ /sales/",
     "test:staff": "vitest run --mode staff --coverage staff kitchen-note reorder similar-orders search submit-order",
     "test:billing": "vitest run --mode billing --coverage billing",

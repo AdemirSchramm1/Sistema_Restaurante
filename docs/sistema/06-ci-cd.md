@@ -25,8 +25,9 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
 
 - Todos os jobs rodam **em paralelo**: `estatico` (formato, lint, tipos), `unidade`, `mutacao`
   (2 partes: `estoque` com `src/domain/inventory` e `suppliers`, `resto` com o resto do domínio;
-  pasta nova cai no `resto` sozinha), `integracao` (5 partes: `cardapio`, `caixa-e-equipe`, `conta`,
-  `estoque`, `pedido`), `e2e` e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
+  pasta nova cai no `resto` sozinha), `integracao` (9 partes: os portões de cobertura `cardapio`,
+  `caixa-e-equipe`, `conta`, `estoque`, `pedido` e `auditoria`, cada um com os testes do seu escopo,
+  e `todos-1` a `todos-3`, que rodam todos os testes de integração com `--shard 1/3` a `3/3`), `e2e` e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
   cardápio escuro, `operacoes` e `resto`).
 - A lista `--mutate` do Stryker é separada por vírgula: escreva cada pasta por extenso
   (`src/domain/inventory/**/*.ts,src/domain/suppliers/**/*.ts`), nunca com chaves `{a,b}`, que
@@ -35,8 +36,10 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   cada uma com o seu banco. Divida por arquivo ou por `--grep` quando um arquivo sozinho domina o
   tempo (foi o que se fez com o cardápio do cliente em `telas`), e por `--shard` quando o tempo
   está bem espalhado. Cada parte tem de rodar sozinha, sem depender da ordem das outras.
-- Novo portão de cobertura (como `test:cash`) entra no job `integracao` ou numa parte nova dele;
-  nunca crie job em série (`needs` entre jobs de teste).
+- Novo portão de cobertura (como `test:cash`) entra no job `integracao` ou numa parte nova dele,
+  filtrando os testes do seu escopo (o portão falha se faltar algum arquivo que cobre o código dele);
+  nunca crie job em série (`needs` entre jobs de teste). Quem garante que todo teste de integração
+  roda são as partes `todos-N`, não os portões.
 - **Filtro de caminho:** PR só de documentação (`*.md`, `docs/`, `specs/`, `.specify/`) roda só o
   `estatico`, em cerca de 1 minuto.
 - **Commit novo cancela a rodada anterior** do mesmo PR (`concurrency`).
