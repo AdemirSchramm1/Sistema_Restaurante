@@ -45,6 +45,66 @@ Antes de otimizar, meça (abaixo).
    tipo 48 ms, só negadas na página 5 94 ms. O aviso de revisão do gerente usa o índice parcial
    `adjustment_requests_exceptions (restaurant_id, decided_at) where self_decided and status = 'APPROVED'`.
 
+10. **Link sem pré-carga.** Todo link interno usa `Link` de `src/components/ui/link.tsx` (o lint
+    recusa `next/link`), que desliga a pré-carga do Next. As telas que se atualizam sozinhas
+    (cozinha e garçom a cada 5 s; caixa, conta aberta e Lançar pedido a cada 10 s) chamam
+    `router.refresh()`, que apaga a pré-carga; com ela ligada, cada link visível pedia a página de
+    novo a cada atualização. As páginas são dinâmicas e sem `loading.tsx`, então a pré-carga só
+    trazia a casca (1,4 kB) e não deixava o clique mais rápido. Veja "Carga real" abaixo.
+
+## Carga real (2026-11-29)
+
+Pergunta: com muitas mesas pedindo pelo QR code ao mesmo tempo e as telas da cozinha, do garçom e
+do caixa abertas, alguma tela trava ou algum pedido se perde? Roteiro em
+`scripts/perf/carga.mjs`, sobre o restaurante de exemplo (`pnpm db:seed`, 12 mesas, 28 dias de
+movimento), app de produção e banco local, numa máquina de 4 núcleos que roda o app, o banco e
+todos os navegadores ao mesmo tempo.
+
+O roteiro abre, no Chromium, a cozinha com dois cozinheiros (cada um começa e termina pedidos), o
+garçom marcando entregue, o caixa e uma garçonete lançando pedidos pela tela Lançar pedido. Os
+celulares no navegador montam o carrinho e todos tocam em Confirmar no mesmo instante; os celulares
+"só HTTP" leem o QR code e mandam o mesmo envio que o navegador manda (também todos juntos na
+primeira rodada). No fim, confere no banco: cada pedido confirmado existe com o mesmo número e
+total, nenhum número repetido, nenhum pedido sem confirmação, uma conta aberta por mesa, todo
+pedido apareceu na tela da cozinha, todo pedido iniciado baixou o estoque uma vez só e o saldo de
+cada item é a soma dos lançamentos.
+
+| Rodada | Celulares (navegador + HTTP) | Pedidos | Perdidos ou repetidos | Erros 500 / erros nas telas | Envio p95 | Até aparecer na cozinha p95 |
+|---|---|---|---|---|---|---|
+| 1 | 8 + 48 | 285 | 0 | 0 / 0 | 451 ms | 1,5 s |
+| 2 | 8 + 150 | 790 | 0 | 0 / 0 | 1,1 s | 2,1 s |
+| 3 (2 cozinheiros) | 8 + 100 | 440 | 0 | 0 / 0 | 1,1 s | 2,0 s |
+| 4 (depois da correção) | 8 + 48 | 290 | 0 | 0 / 0 | 513 ms | 3,4 s |
+
+Nenhuma tela travou. A cozinha atualizou com mais de 1.100 pedidos em aberto (470 kB por
+atualização, tarefas de 110 a 170 ms no navegador); a rodada 4 foi mais lenta para chegar à
+cozinha porque a tela já tinha 1.700 pedidos acumulados das rodadas anteriores, coisa que um
+restaurante de verdade não tem. A garçonete lançando junto com o QR code vê o aviso de pedido
+parecido (spec 015) e confirma com "Lançar mesmo assim".
+
+Achado e corrigido: cada atualização automática da tela da equipe pedia de novo todas as páginas
+dos links visíveis (regra 10). Contado em 20 s com a tela aberta:
+
+| Tela | Atualizações | Pré-cargas antes | Depois |
+|---|---|---|---|
+| Cozinha | 4 | 48 | 0 |
+| Garçom | 4 | 52 | 0 |
+| Caixa | 2 | 36 | 0 |
+| Lançar pedido | 2 | 30 | 0 |
+| Mesa no Lançar pedido | 2 | 8 | 0 |
+| Cardápio do cliente | 2 | 0 | 0 |
+
+Ou seja, cada tela da equipe aberta fazia de 13 a 19 chamadas ao servidor por atualização em vez de
+uma. Na Vercel cada chamada é uma execução de função: três telas abertas num turno de 12 horas
+passavam de 300 mil chamadas por dia; agora ficam perto de 22 mil.
+
+```bash
+pnpm build && MAILER=file pnpm start &
+node scripts/perf/carga.mjs 8 48 5   # celulares no navegador, celulares só HTTP, pedidos por celular
+```
+
+O relatório sai na tela e em `reports/carga-<hora>.json`.
+
 ## Como medir
 
 Precisa do Docker com o banco do projeto (`pnpm db:up`) e de um build de produção.

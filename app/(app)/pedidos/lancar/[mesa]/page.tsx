@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { requireContext } from "@/actions/_session";
 import { cancelOwnOrderAction, deliverFromTableAction, placeStaffOrderAction } from "@/actions/staff-orders";
 import { serverDeps } from "@/infra/server";

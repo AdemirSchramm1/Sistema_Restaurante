@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Eye, Plus, UtensilsCrossed } from "lucide-react";
 import type { BoardProduct, BoardSection, MenuBoard as Board } from "@/application/menu/board";
 import { photoUrl } from "@/domain/menu/photo";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { CookingPot, Wallet } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { d } from "@/domain/shared/decimal";

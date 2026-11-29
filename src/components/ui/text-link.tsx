@@ -1,5 +1,5 @@
 import type * as React from "react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 
 /** Link de texto do padrão (spec 012): páprica com sublinhado. */

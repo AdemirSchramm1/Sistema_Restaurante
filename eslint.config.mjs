@@ -88,6 +88,24 @@ export default defineConfig([
     },
   },
   {
+    // Links sem pré-carga (teste de carga de 2026-11-29, docs/sistema/04-desempenho.md).
+    files: ["app/**/*.tsx", "src/**/*.tsx"],
+    ignores: ["src/components/ui/link.tsx", "src/components/ui/link.test.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/link",
+              message: "Use { Link } de @/components/ui/link (sem pré-carga; docs/sistema/04-desempenho.md).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/application/**/*.ts"],
     ignores: ["src/application/**/*.test.ts"],
     rules: { "no-restricted-syntax": ["error", ...noFloatForMoney] },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import type { ActionError } from "@/actions/_session";
 import type { MenuProductView } from "@/application/menu/details";

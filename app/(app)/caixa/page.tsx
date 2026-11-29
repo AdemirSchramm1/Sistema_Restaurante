@@ -18,7 +18,7 @@ import { NoAccess } from "@/components/layout/no-access";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/layout/page-header";
 import { Receipt } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { buttonVariants } from "@/components/ui/button";
 import { firstParam } from "@/lib/search-params";
 
