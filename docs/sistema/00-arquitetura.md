@@ -100,6 +100,25 @@ specs/
 - Defesa em profundidade: Row Level Security no PostgreSQL com `app.restaurant_id` por transação
   ([ADR 0004](adr/0004-rls-tenant.md)).
 - Teste obrigatório: usuário do restaurante A não lê nem grava dados do restaurante B.
+- As chaves estrangeiras têm uma coluna só e o PostgreSQL confere chave estrangeira sem RLS. Por
+  isso todo id que vem da tela é lido na transação do restaurante (com RLS) antes de gravar uma
+  linha que aponte para ele; id de outro restaurante vira "não encontrado".
+  `tests/integration/access/cross-tenant.test.ts` tenta os ids de B com o gerente de A e confere
+  que nenhuma linha do banco aponta para outro restaurante.
+
+## Permissões por papel
+
+- A matriz papel → ação fica em `src/domain/access/permissions.ts`. Esconder botão e item de menu
+  é só conforto: quem garante é o servidor.
+- Toda Server Action monta o contexto com `withContext` (ou `requireContext` na tela), a partir da
+  sessão; nada de papel ou restaurante vem do cliente. Exceções são as telas públicas (entrar,
+  criar conta, senha, aceitar convite e o pedido pelo QR code, que usa o cookie da mesa).
+- Todo caso de uso que recebe o `RequestContext` chama `authorize` (que grava a tentativa negada na
+  auditoria) antes de ler ou gravar. Ajudantes que recebem `repos` rodam dentro de um caso de uso
+  que já conferiu.
+- `src/application/authorization-guard.test.ts` lê o código e falha se aparecer Server Action sem
+  sessão ou caso de uso sem `authorize`. Tela pública nova ou ajudante novo entram na lista do
+  teste, com o motivo.
 
 ## Decisões em aberto
 
