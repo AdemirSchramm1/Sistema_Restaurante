@@ -100,6 +100,16 @@ export function reportRepository(tx: Tx, restaurantId: string): ReportRepo {
       return r!.n;
     },
 
+    async countNegativeBalance() {
+      const [r] = await rows<{ n: number }>(
+        tx,
+        sql`select count(*)::int as n
+              from items i join stock_balances b on b.item_id = i.id
+             where i.restaurant_id = ${restaurantId} and b.quantity < 0`,
+      );
+      return r!.n;
+    },
+
     async outflowByItem(from, to, itemIds) {
       const only = itemIds
         ? sql`and i.id in (${sql.join(

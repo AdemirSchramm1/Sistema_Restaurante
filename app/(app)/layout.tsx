@@ -7,7 +7,7 @@ import { ReviewBanner } from "@/components/audit/review-banner";
 
 /**
  * Casco das telas da equipe. Sessão e contexto saem do cache da requisição (spec 012, US4); nome do
- * restaurante, contagem do Repor e o aviso de revisão do gerente (spec 019) vêm numa transação só.
+ * restaurante, contagem do Repor, itens com saldo negativo (spec 011, FR-007) e o aviso de revisão do gerente (spec 019) vêm numa transação só.
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await requireContext();
@@ -18,6 +18,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       userName={user?.name ?? null}
       roles={ctx.roles}
       reorderCount={shell.ok ? (shell.value.reorderCount ?? 0) : 0}
+      negativeCount={shell.ok ? (shell.value.negativeCount ?? 0) : 0}
       signOut={signOutAction}
     >
       {shell.ok && Boolean(shell.value.pendingReviewWeeks?.length) && (

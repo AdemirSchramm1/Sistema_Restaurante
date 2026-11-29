@@ -22,6 +22,7 @@ export function AppShell({
   userName,
   roles,
   reorderCount,
+  negativeCount = 0,
   signOut,
   children,
 }: {
@@ -29,6 +30,7 @@ export function AppShell({
   userName: string | null;
   roles: readonly Role[];
   reorderCount: number;
+  negativeCount?: number;
   signOut: (formData: FormData) => void | Promise<void>;
   children: React.ReactNode;
 }) {
@@ -85,6 +87,7 @@ export function AppShell({
             <MainNav
               roles={roles}
               reorderCount={reorderCount}
+              negativeCount={negativeCount}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
             />

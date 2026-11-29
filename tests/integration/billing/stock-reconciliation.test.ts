@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ownerTestDb, testEnv, type TestEnv } from "../harness";
+import { ownerTestDb, testEnv } from "../harness";
 import { code, tableWithQr, tablet, unwrap } from "../ordering/fixtures";
 import { billingScenario } from "./fixtures";
 import { submitOrder } from "../../../src/application/ordering/submit-order";
@@ -9,6 +9,8 @@ import { setRecipeSalePrice } from "../../../src/application/inventory/product-c
 import { registerPurchase } from "../../../src/application/inventory/movements";
 import { closeTab, getTab, reopenTab } from "../../../src/application/billing/tabs";
 import { addPayment } from "../../../src/application/billing/payments";
+import { getShellInfo } from "../../../src/application/shell";
+import { listItems } from "../../../src/application/inventory/list-items";
 import { d, type Decimal } from "../../../src/domain/shared/decimal";
 import { itemLine, prepLine } from "../../builders/recipe-data";
 
@@ -324,7 +326,7 @@ async function day(seed: number) {
   }
   expect(await balances(ids)).toEqual(before);
 
-  return { env, ids, bought, orders };
+  return { env, m, ids, bought, orders };
 }
 
 async function balances(ids: Record<ItemKey, string>) {
@@ -353,7 +355,7 @@ async function orderLedger(orderId: string) {
 describe("estoque fecha com as vendas (item 3 da validação)", () => {
   for (const seed of [11, 2026, 90210]) {
     it(`dia sorteado ${seed}: saldo de cada item = compras − o que saiu pelas fichas`, async () => {
-      const { ids, bought, orders } = await day(seed);
+      const { env, m, ids, bought, orders } = await day(seed);
       const byId = Object.fromEntries(KEYS.map((k) => [ids[k], k])) as Record<string, ItemKey>;
 
       let consumed = none();
@@ -397,7 +399,13 @@ describe("estoque fecha com as vendas (item 3 da validação)", () => {
         expect({ item: k, ...final[k] }).toEqual({ item: k, projected: expected, ledger: expected });
       }
       // O dia foi montado para a carne ou o bacon acabarem: o saldo fica negativo, sem travar a venda.
-      expect(KEYS.some((k) => d(final[k]!.projected).lt(0))).toBe(true);
+      const negative = KEYS.filter((k) => d(final[k]!.projected).lt(0));
+      expect(negative.length).toBeGreaterThan(0);
+      // E o negativo não fica escondido na página do item: o menu conta e a lista de itens filtra
+      // (nenhum item deste dia tem ponto de reposição, então o Repor não ajudaria).
+      expect(unwrap(await getShellInfo(env.deps, m)).negativeCount).toBe(negative.length);
+      const listed = unwrap(await listItems(env.deps, m, { page: 1, negativeOnly: true, status: "all" }));
+      expect(listed.rows.map((r) => r.id).sort()).toEqual(negative.map((k) => ids[k]).sort());
     }, 120_000);
   }
 });

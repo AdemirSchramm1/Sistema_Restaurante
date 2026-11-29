@@ -54,6 +54,8 @@ export type ItemFilter = {
   subgroupId?: string;
   type?: ItemType;
   status?: "active" | "inactive" | "all";
+  /** Só os itens com saldo abaixo de zero (spec 011, FR-007). */
+  negativeOnly?: boolean;
   page: number;
   pageSize: number;
 };
@@ -328,6 +330,8 @@ export interface ReportRepo {
   /** Itens com aviso; `atPointOnly` filtra os que chegaram no ponto; `itemId` busca um só (com ou sem aviso). */
   reorderRows(filter: { atPointOnly?: boolean; itemId?: string }): Promise<ReorderRow[]>;
   countAtReorderPoint(): Promise<number>;
+  /** Itens com saldo abaixo de zero, ativos ou não (spec 011, FR-007: a venda não barra o saldo). */
+  countNegativeBalance(): Promise<number>;
   /** Itens ativos com saída no período ou saldo, com o total que saiu. */
   outflowByItem(from: Date, to: Date, itemIds?: readonly string[]): Promise<OutflowByItem[]>;
   /** Saídas por motivo; a venda (spec 011) vem à parte, sem motivo. */

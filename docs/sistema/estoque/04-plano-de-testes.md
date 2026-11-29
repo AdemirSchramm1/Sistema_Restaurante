@@ -90,6 +90,8 @@ Legenda: **U** = unidade (domínio), **I** = integração (banco real), **E** = 
 | I | Uma vez por pedido (toque duplo e duas telas), versão do envio, saldo negativo, falha desfaz a mudança de situação (`billing/sale`) |
 | I | Cancelar depois do preparo: "Sim" estorna e lança a perda, "Não" só estorna; nada editado; dois cancelamentos ao mesmo tempo estornam uma vez (`billing/cancel-stock`) |
 | I | Gráficos contam a venda, separada das perdas (`billing/sale-report`) |
+| I | Item 3 da validação: três dias sorteados (fichas com adicional, retirada e preparo, toque duplo, cancelamento correndo com o preparo, cancelamento em cada situação, ficha mudada no meio do dia, conta fechada e reaberta); saldo = compras − fichas, refeito de um modelo à parte; o negativo aparece no menu e no filtro (`billing/stock-reconciliation`) |
+| I | Saldo negativo no menu (ativos ou não, sem ponto de reposição) e filtro "Saldo negativo" da lista de itens (`shell`, `items/edges`) |
 | E | Começar preparo baixa o queijo (0,86 kg) e lança três vendas; cancelar com "Não" lança o estorno "Pedido cancelado" (`billing.spec.ts`) |
 
 ## 006 — Alerta de reposição

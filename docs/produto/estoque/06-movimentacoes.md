@@ -96,6 +96,9 @@ Entrega a 005 do [roadmap](00-visao-geral.md#roadmap). Spec
 - **Saldo negativo**: a venda nunca é bloqueada, nem por item inativo. Se o saldo fica negativo, o
   item mostra o saldo em destaque com o aviso "O estoque está menor que o que o sistema esperava.
   Lance a compra que faltou ou peça um acerto." Em **Repor**, saldo negativo conta como zero.
+  O aviso também aparece fora do item, mesmo sem ponto de reposição: o link **Itens** do menu
+  mostra, em vermelho, quantos itens estão com saldo negativo (ativos ou não), e a lista de itens
+  tem o filtro **Saldo: Saldo negativo**, com o saldo em vermelho e a marca "negativo" na linha.
 - **Corrigir**: venda não se lança nem se estorna à mão ("Esta saída veio de um pedido. Para
   desfazer, cancele o pedido na cozinha.").
 - **Pedido cancelado depois do preparo**: a cozinha diz se os ingredientes já foram usados.
