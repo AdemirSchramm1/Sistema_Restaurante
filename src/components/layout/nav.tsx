@@ -177,6 +177,7 @@ export const homeFor = (roles: readonly Role[]): string =>
   navFor(roles).find((n) => !n.homeOf || n.homeOf.some((r) => roles.includes(r)))?.href ?? "/sem-acesso";
 
 const reorderLabel = (n: number) => `${n} ${n === 1 ? "item" : "itens"} para repor`;
+const negativeLabel = (n: number) => `${n} ${n === 1 ? "item" : "itens"} com saldo negativo`;
 
 /**
  * Menu principal, na lousa do menu lateral. Um `<nav>` só, com uma lista por área; o link da tela
@@ -185,11 +186,14 @@ const reorderLabel = (n: number) => `${n} ${n === 1 ? "item" : "itens"} para rep
 export function MainNav({
   roles,
   reorderCount,
+  negativeCount = 0,
   pathname = "",
   onNavigate,
 }: {
   roles: readonly Role[];
   reorderCount: number;
+  /** Itens com saldo negativo (spec 011, FR-007), no link Itens. */
+  negativeCount?: number;
   pathname?: string;
   onNavigate?: () => void;
 }) {
@@ -241,6 +245,15 @@ export function MainNav({
                         aria-label={reorderLabel(reorderCount)}
                       >
                         {reorderCount}
+                      </span>
+                    )}
+                    {href === "/estoque/itens" && negativeCount > 0 && (
+                      <span
+                        className="ml-auto rounded-full bg-destructive px-1.5 py-0.5 text-xs font-semibold tabular-nums text-destructive-foreground"
+                        aria-label={negativeLabel(negativeCount)}
+                        title={negativeLabel(negativeCount)}
+                      >
+                        {negativeCount}
                       </span>
                     )}
                   </Link>

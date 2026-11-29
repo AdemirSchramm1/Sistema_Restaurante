@@ -70,7 +70,10 @@ Uma movimentação só pode ser estornada uma vez (índice único em `reverses_i
 - Saídas operacionais (perda, acerto para menos, estorno): bloqueadas se o saldo ficaria negativo
   (`INSUFFICIENT_STOCK`).
 - Venda (`SALE_RECIPE`) e perda "Pedido cancelado" (011): **nunca bloqueadas**, porque o pedido não
-  pode parar. O item mostra o saldo negativo com o aviso, e Repor conta o negativo como zero. Como
+  pode parar. O item mostra o saldo negativo com o aviso, e Repor conta o negativo como zero. O
+  aviso não fica só na página do item: o casco de toda tela (`getShellInfo`, `negativeCount`, pela
+  consulta `countNegativeBalance`, itens ativos ou não) põe o número no link **Itens** do menu, e a
+  lista de itens filtra `?saldo=negativo` (`ItemFilter.negativeOnly`) e marca a linha. Como
   não há contagem de estoque (decisão de novembro de 2026), a correção é a compra que faltou ou um
   **acerto manual** com aprovação.
 

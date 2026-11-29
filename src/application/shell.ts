@@ -6,12 +6,14 @@ import { businessDay } from "@/domain/ordering/business-day";
 import { weekStartOf } from "@/domain/audit/week";
 
 /**
- * O que o casco de toda tela da equipe mostra: nome do restaurante, número do Repor e, para o
- * gerente, as semanas com exceção da operação pequena para revisar (spec 019, US3).
+ * O que o casco de toda tela da equipe mostra: nome do restaurante, número do Repor, itens com saldo
+ * negativo e, para o gerente, as semanas com exceção da operação pequena para revisar (spec 019, US3).
  */
 export type ShellInfo = {
   restaurantName: string;
   reorderCount: number | null;
+  /** Itens com saldo negativo (spec 011, FR-007): o aviso aparece em toda tela, não só na do item. */
+  negativeCount: number | null;
   pendingReviewWeeks: string[] | null;
 };
 
@@ -26,11 +28,12 @@ export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Res
     const restaurant = await repos.restaurants.get();
     if (!restaurant) return err("NOT_FOUND");
     const reorderCount = countsReorder ? await repos.reports.countAtReorderPoint() : null;
+    const negativeCount = countsReorder ? await repos.reports.countNegativeBalance() : null;
     const pendingReviewWeeks = seesReviews
       ? await repos.exceptionReviews.pendingWeeks(
           weekStartOf(businessDay(deps.clock.now(), restaurant.timezone)),
         )
       : null;
-    return ok({ restaurantName: restaurant.name, reorderCount, pendingReviewWeeks });
+    return ok({ restaurantName: restaurant.name, reorderCount, negativeCount, pendingReviewWeeks });
   });
 }

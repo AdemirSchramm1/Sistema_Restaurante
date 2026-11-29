@@ -72,7 +72,7 @@ Decisões da feature 011 (Conta da mesa e baixa do estoque), 2026-11-11:
 |---|---|
 | Conta e baixa juntas | Pedido do dono: a 011 fecha o ciclo do pedido e entrega a 005 do roadmap |
 | Quando o estoque baixa (Q1) | Quando a cozinha toca "Começar preparo" (é quando os ingredientes saem da prateleira); não no envio nem no fechamento da conta |
-| Saldo negativo na venda | **Permitido, com aviso no item**: o pedido não pode parar. Compra, perda, acerto e estorno continuam bloqueados; a perda "Pedido cancelado" também não é bloqueada |
+| Saldo negativo na venda | **Permitido, com aviso no item, no menu (número no link Itens) e no filtro da lista de itens** (validação de 2026-11-29): o pedido não pode parar. Compra, perda, acerto e estorno continuam bloqueados; a perda "Pedido cancelado" também não é bloqueada |
 | Pedido cancelado depois do preparo | A cozinha diz se os ingredientes foram usados: Sim → estorno da venda + perda "Pedido cancelado"; Não → só o estorno |
 | Dividir a conta (Q2) | Partes iguais por pessoas (2 a 20, centavos na primeira parte) e valor livre por pagamento; dividir por itens fica para depois |
 | Taxa de serviço (Q3) | Configurável pelo gerente (0 a 20%, padrão ligada em 10%); vale para as contas que abrirem depois. O caixa tira e põe de volta numa conta, com registro |

@@ -71,6 +71,17 @@ describe("menu por permissão (spec 009, T022)", () => {
     expect(screen.getByLabelText("1 item para repor")).toBeTruthy();
   });
 
+  it("itens com saldo negativo aparecem no link Itens, em texto (spec 011, FR-007)", () => {
+    const { rerender } = render(<MainNav roles={["CHEF"]} reorderCount={0} negativeCount={1} />);
+    const nav = screen.getByRole("navigation", { name: "Menu principal" });
+    const itens = within(nav).getByRole("link", { name: /^Itens/ });
+    expect(within(itens).getByLabelText("1 item com saldo negativo").textContent).toBe("1");
+    rerender(<MainNav roles={["CHEF"]} reorderCount={0} negativeCount={4} />);
+    expect(screen.getByLabelText("4 itens com saldo negativo")).toBeTruthy();
+    rerender(<MainNav roles={["CHEF"]} reorderCount={0} negativeCount={0} />);
+    expect(screen.queryByLabelText(/saldo negativo/)).toBeNull();
+  });
+
   it("mostra os links do papel e a contagem do Repor", () => {
     render(<MainNav roles={["CHEF"]} reorderCount={3} />);
     const nav = screen.getByRole("navigation", { name: "Menu principal" });

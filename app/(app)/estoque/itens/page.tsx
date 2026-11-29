@@ -29,6 +29,8 @@ export default async function Page({ searchParams }: PageProps<"/estoque/itens">
       ? (firstParam(sp.tipo) as ItemType)
       : undefined,
     status: (["active", "inactive", "all"] as const).find((s) => s === firstParam(sp.situacao)) ?? "active",
+    // Spec 011, FR-007: a venda não barra o saldo; este filtro acha quem ficou abaixo de zero.
+    negativeOnly: firstParam(sp.saldo) === "negativo",
     page: Number.parseInt(firstParam(sp.pagina) ?? "1", 10),
   };
   const [list, tree] = await Promise.all([listItems(deps, ctx, filter), listGroupTree(deps, ctx)]);
@@ -57,13 +59,13 @@ export default async function Page({ searchParams }: PageProps<"/estoque/itens">
           )
         }
       />
-      <form className="grid gap-2 sm:grid-cols-5" role="search">
+      <form className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="search">
         <Input
           name="q"
           placeholder="Buscar por nome ou código"
           defaultValue={filter.q}
           aria-label="Buscar"
-          className="sm:col-span-2"
+          className="sm:col-span-2 lg:col-span-4"
         />
         <Select name="grupo" defaultValue={filter.groupId ?? ""} aria-label="Grupo">
           <option value="">Todos os grupos</option>
@@ -77,6 +79,10 @@ export default async function Page({ searchParams }: PageProps<"/estoque/itens">
               {ITEM_TYPE_LABELS[t]}
             </option>
           ))}
+        </Select>
+        <Select name="saldo" defaultValue={filter.negativeOnly ? "negativo" : ""} aria-label="Saldo">
+          <option value="">Todos os saldos</option>
+          <option value="negativo">Saldo negativo</option>
         </Select>
         <div className="flex gap-2">
           <Select name="situacao" defaultValue={filter.status} aria-label="Situação">
@@ -117,7 +123,15 @@ export default async function Page({ searchParams }: PageProps<"/estoque/itens">
               </Td>
               <Td>{ITEM_TYPE_LABELS[r.type]}</Td>
               <Td>
-                {formatBrDecimal(r.balance, { maxPlaces: 4 })} {r.stockUnit}
+                <span className={r.balance.lt(0) ? "font-semibold text-destructive" : undefined}>
+                  {formatBrDecimal(r.balance, { maxPlaces: 4 })} {r.stockUnit}
+                </span>
+                {r.balance.lt(0) && (
+                  <>
+                    {" "}
+                    <Badge tone="danger">negativo</Badge>
+                  </>
+                )}
               </Td>
               <Td>{describePurchase(r) ?? <span className="text-muted-foreground">solto</span>}</Td>
             </tr>

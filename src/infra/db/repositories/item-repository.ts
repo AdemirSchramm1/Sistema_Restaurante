@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, lt, or, sql, type SQL } from "drizzle-orm";
 import type { ItemListRow, ItemRepo } from "@/application/inventory/ports";
 import type { Item, ItemData } from "@/domain/inventory/item";
 import { normalizeDescription } from "@/domain/inventory/description";
@@ -133,6 +133,7 @@ export function itemRepository(tx: Tx, restaurantId: string): ItemRepo {
       if (f.groupId) where.push(eq(itemSubgroups.groupId, f.groupId));
       if (f.subgroupId) where.push(eq(items.subgroupId, f.subgroupId));
       if (f.type) where.push(eq(items.type, f.type));
+      if (f.negativeOnly) where.push(lt(stockBalances.quantity, "0"));
       const q = f.q?.trim();
       if (q) {
         const norm = normalizeDescription(q).replace(/[%_\\]/g, "\\$&");
@@ -172,6 +173,7 @@ export function itemRepository(tx: Tx, restaurantId: string): ItemRepo {
         .select({ n: sql<number>`count(*)::int` })
         .from(items)
         .innerJoin(itemSubgroups, eq(itemSubgroups.id, items.subgroupId))
+        .leftJoin(stockBalances, eq(stockBalances.itemId, items.id))
         .where(cond);
       return {
         total: count!.n,
