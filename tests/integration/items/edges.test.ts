@@ -127,6 +127,34 @@ describe("ver e listar itens (spec 001, US3)", () => {
     expect(await codes({ page: 1, q: "%" })).toEqual([pack.code]);
     expect(value(await listItems(env.deps, m, { page: 1, q: "nada assim" })).total).toBe(0);
   });
+
+  it("filtro 'Saldo negativo' (spec 011, FR-007): só os itens abaixo de zero, com o total certo", async () => {
+    const env = testEnv();
+    const { m, frutas, tomato } = await setup(env);
+    const banana = value(
+      await createItem(env.deps, m, itemData({ subgroupId: frutas, description: "Banana prata" })),
+    );
+    const maca = value(await createItem(env.deps, m, itemData({ subgroupId: frutas, description: "Maçã" })));
+    const db = ownerTestDb().$client;
+    for (const [id, q] of [
+      [tomato.id, "-1.2500"],
+      [banana.id, "3.0000"],
+      [maca.id, "-0.0001"],
+    ] as const)
+      await db.query(
+        "insert into stock_balances (item_id, restaurant_id, quantity, updated_at) values ($1, $2, $3, now())",
+        [id, m.restaurantId, q],
+      );
+    value(await setItemActive(env.deps, m, maca.id, 1, false));
+    const page = (f: Omit<Parameters<typeof listItems>[2], "page">) =>
+      listItems(env.deps, m, { page: 1, ...f }).then(value);
+
+    const active = await page({ negativeOnly: true });
+    expect([active.rows.map((r) => r.code), active.total]).toEqual([[tomato.code], 1]);
+    const all = await page({ negativeOnly: true, status: "all" });
+    expect([all.rows.map((r) => r.code), all.total]).toEqual([[tomato.code, maca.code], 2]);
+    expect((await page({ status: "all" })).total).toBe(3);
+  });
 });
 
 describe("inativar e conta no CMV: recusas (spec 001, US4; spec 004)", () => {
