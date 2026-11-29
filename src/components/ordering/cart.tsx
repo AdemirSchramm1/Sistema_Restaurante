@@ -27,9 +27,17 @@ export type SubmitFn = (input: SubmitInput) => Promise<ActionResult<SubmitOrderR
 
 const newId = () => crypto.randomUUID();
 
+/** A resposta do envio não voltou: o pedido pode ter chegado (validação de 2026-11-29, item 6). */
+export const UNCERTAIN_ORDER_TEXT =
+  "Não deu para saber se o pedido chegou. Confira a internet e toque em Confirmar de novo: ele não é enviado duas vezes.";
+
 /**
  * Carrinho com resumo de confirmação (spec 009, US2). O `clientRequestId` nasce ao abrir o resumo e
  * vale para toda nova tentativa: toque duplo ou queda de rede não criam pedido em dobro.
+ *
+ * Sem resposta do envio (a rede caiu no meio), o carrinho trava até o servidor responder: o mesmo
+ * envio com outro conteúdo traria de volta o pedido que já chegou, e o que o cliente pôs depois
+ * sumiria sem aviso. `onLockChange` avisa o cardápio para não deixar pôr mais nada.
  */
 export function Cart({
   lines,
@@ -39,6 +47,7 @@ export function Cart({
   highlight = null,
   onClose,
   titleRef,
+  onLockChange,
 }: {
   lines: CartLine[];
   onChange: (lines: CartLine[]) => void;
@@ -50,6 +59,7 @@ export function Cart({
   /** Aberto por cima do cardápio na tela estreita (spec 016, US3-2). */
   onClose?: () => void;
   titleRef?: React.Ref<HTMLHeadingElement>;
+  onLockChange?: (locked: boolean) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   // A conferência é modal: a página atrás fica inerte (sem foco, sem toque, fora da leitura de tela).
@@ -63,11 +73,16 @@ export function Cart({
   const [messages, setMessages] = useState<string[]>([]);
   const [sent, setSent] = useState<SubmitOrderResult | null>(null);
   const requestId = useRef<string | null>(null);
+  const [locked, setLockedState] = useState(false);
+  const setLocked = (next: boolean) => {
+    setLockedState(next);
+    if (next !== locked) onLockChange?.(next);
+  };
   const total = cartTotal(lines);
 
   const open = () => {
     requestId.current ??= newId();
-    setMessages([]);
+    if (!locked) setMessages([]);
     setSent(null);
     setConfirming(true);
   };
@@ -78,6 +93,7 @@ export function Cart({
     setMessages([]);
     try {
       const r = await submit!({ clientRequestId: requestId.current, lines: toOrderLines(lines) });
+      setLocked(false);
       if (r.ok) {
         setSent(r.data);
         setConfirming(false);
@@ -98,7 +114,8 @@ export function Cart({
         if (!next.lines.length) setConfirming(false);
       } else setMessages([r.error.message]);
     } catch {
-      setMessages(["Não deu para enviar. Confira a internet e toque em Confirmar de novo."]);
+      setLocked(true);
+      setMessages([UNCERTAIN_ORDER_TEXT]);
     } finally {
       setSending(false);
     }
@@ -148,6 +165,7 @@ export function Cart({
                   variant="outline"
                   className="h-11 min-w-11"
                   aria-label={`Menos um ${l.name}`}
+                  disabled={locked}
                   onClick={() => onChange(setQuantity(lines, l.key, l.quantity - 1))}
                 >
                   −
@@ -160,7 +178,7 @@ export function Cart({
                   variant="outline"
                   className="h-11 min-w-11"
                   aria-label={`Mais um ${l.name}`}
-                  disabled={l.quantity >= MAX_LINE_QUANTITY}
+                  disabled={locked || l.quantity >= MAX_LINE_QUANTITY}
                   onClick={() => onChange(setQuantity(lines, l.key, l.quantity + 1))}
                 >
                   +
@@ -170,6 +188,7 @@ export function Cart({
                   variant="ghost"
                   className="ml-auto h-11"
                   aria-label={`Tirar ${l.name} do pedido`}
+                  disabled={locked}
                   onClick={() => onChange(setQuantity(lines, l.key, 0))}
                 >
                   Tirar

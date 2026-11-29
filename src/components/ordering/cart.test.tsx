@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Cart, type SubmitFn } from "./cart";
+import { Cart, UNCERTAIN_ORDER_TEXT, type SubmitFn } from "./cart";
 import { addToCart, type CartLine } from "./cart-state";
 
 afterEach(cleanup);
@@ -17,9 +17,17 @@ const burger = {
 };
 const juice = { productId: "s", name: "Suco", basePrice: "9.00", quantity: 1, addons: [], removals: [] };
 
-function Harness({ submit, initial }: { submit: SubmitFn; initial: CartLine[] }) {
+function Harness({
+  submit,
+  initial,
+  onLockChange,
+}: {
+  submit: SubmitFn;
+  initial: CartLine[];
+  onLockChange?: (locked: boolean) => void;
+}) {
   const [lines, setLines] = useState(initial);
-  return <Cart lines={lines} onChange={setLines} submit={submit} />;
+  return <Cart lines={lines} onChange={setLines} submit={submit} onLockChange={onLockChange} />;
 }
 const start = (...l: (typeof burger | typeof juice)[]) => l.reduce<CartLine[]>((c, x) => addToCart(c, x), []);
 const ok = {
@@ -81,7 +89,7 @@ describe("carrinho do celular (spec 009 US2, spec 010 US3)", () => {
     render(<Harness submit={submit} initial={start(juice)} />);
     fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
-    expect(await screen.findByText(/Não deu para enviar/)).toBeTruthy();
+    expect(await screen.findByText(UNCERTAIN_ORDER_TEXT)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     await screen.findByText("Pedido enviado para a cozinha");
     expect(submit.mock.calls[0]![0].clientRequestId).toBe(submit.mock.calls[1]![0].clientRequestId);
@@ -201,5 +209,75 @@ describe("a conferência do pedido é modal de verdade (spec 013, US6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(main.hasAttribute("inert")).toBe(false);
+  });
+});
+
+/**
+ * Internet ruim (validação de 2026-11-29, item 6): a resposta do envio não voltou, então o pedido
+ * pode ter chegado. Se o cliente mudasse o carrinho e confirmasse, o mesmo envio traria o pedido
+ * antigo de volta e o que ele pôs depois sumiria sem aviso. O carrinho fica travado até uma
+ * resposta do servidor.
+ */
+describe("carrinho: a resposta do envio não voltou", () => {
+  const ok2 = { ...ok, data: { ...ok.data, total: "9.00" } };
+  const sendAndLose = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(await screen.findByText(UNCERTAIN_ORDER_TEXT)).toBeTruthy();
+  };
+
+  it("trava as quantidades até a resposta; Confirmar de novo manda o mesmo envio e destrava", async () => {
+    const onLockChange = vi.fn();
+    const submit = vi
+      .fn<SubmitFn>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(ok2);
+    render(<Harness submit={submit} initial={start(juice)} onLockChange={onLockChange} />);
+    await sendAndLose();
+    expect(onLockChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    // Fora da conferência o aviso continua, e nada muda o carrinho.
+    expect(screen.getByRole("alert").textContent).toBe(UNCERTAIN_ORDER_TEXT);
+    for (const name of ["Mais um Suco", "Menos um Suco", "Tirar Suco do pedido"])
+      expect(screen.getByRole("button", { name }).matches(":disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await screen.findByText("Pedido enviado para a cozinha");
+    expect(submit.mock.calls[1]![0]).toEqual(submit.mock.calls[0]![0]);
+    expect(onLockChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("uma recusa do servidor destrava: nada foi gravado e o carrinho pode mudar", async () => {
+    const onLockChange = vi.fn();
+    const submit = vi
+      .fn<SubmitFn>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { code: "ORDERING_PAUSED", message: "Pedidos pausados." } as never,
+        at: 1,
+      });
+    render(<Harness submit={submit} initial={start(juice)} onLockChange={onLockChange} />);
+    await sendAndLose();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(await screen.findByText("Pedidos pausados.")).toBeTruthy();
+    expect(onLockChange).toHaveBeenLastCalledWith(false);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.getByRole("button", { name: "Mais um Suco" }).matches(":disabled")).toBe(false);
+  });
+
+  it("um envio que já tem resposta não trava", async () => {
+    const onLockChange = vi.fn();
+    render(
+      <Harness
+        submit={vi.fn<SubmitFn>().mockResolvedValue(ok)}
+        initial={start(juice)}
+        onLockChange={onLockChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await screen.findByText("Pedido enviado para a cozinha");
+    expect(onLockChange).not.toHaveBeenCalledWith(true);
   });
 });

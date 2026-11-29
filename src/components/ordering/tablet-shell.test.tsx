@@ -5,8 +5,10 @@ import type { MenuView } from "@/application/ordering/menu";
 import { renderToString } from "react-dom/server";
 import { TabletShell } from "./tablet-shell";
 
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const refresh = vi.fn(() => Promise.resolve());
+// A atualização vem por Server Action: com a rede caindo no meio, a tela não vira a página de erro
+// do navegador (validação de 2026-11-29, item 6).
+vi.mock("@/actions/refresh", () => ({ refreshScreenAction: () => refresh() }));
 
 /** Tablet fixo na mesa (spec 016, US5; R4, R5). */
 const menu: MenuView = {
@@ -205,6 +207,20 @@ describe("tablet da mesa (spec 016, US5)", () => {
     expect(welcome()).not.toBeNull();
     start();
     expect(total()).toBe("R$ 0,00");
+  });
+
+  it("a atualização que falha (rede caindo no meio) deixa o tablet como estava, com o carrinho", async () => {
+    render(<TabletShell menu={menu} orders={[]} submit={submit} />);
+    replies = [{ state: "OK", tableName: "12", tabId: "tab1", stamp: "a" }];
+    await advance(0);
+    start();
+    addJuice();
+    refresh.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    replies = [{ state: "OK", tableName: "12", tabId: "tab1", stamp: "b" }];
+    await advance(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(welcome()).toBeNull();
+    expect(total()).toBe("R$ 9,00");
   });
 
   it("nas boas-vindas a página inteira se atualiza a cada 5 min (esgotados e preços)", async () => {

@@ -4,8 +4,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MenuApp } from "./menu-app";
 import type { MenuView } from "@/application/ordering/menu";
 
-const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const refresh = vi.fn(() => Promise.resolve());
+vi.mock("@/actions/refresh", () => ({ refreshScreenAction: () => refresh() }));
 afterEach(() => {
   cleanup();
   refresh.mockClear();
@@ -95,6 +95,34 @@ describe("cardápio do celular (spec 009 US2, spec 010 US3)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("envio sem resposta: nada entra no carrinho até o servidor responder (validação de 2026-11-29, item 6)", async () => {
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { orderId: "o1", number: 3, total: "9.00", status: "RECEIVED" },
+        at: 1,
+      });
+    render(<MenuApp menu={menu} orders={[]} submit={submit} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pôr Suco no carrinho" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await screen.findByText(/Não deu para saber se o pedido chegou/);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.getByRole("button", { name: "Pôr Suco no carrinho" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Pedido sem resposta · toque para conferir" })).toBeTruthy();
+    // O prato abre para ver, mas não entra no pedido.
+    fireEvent.click(screen.getByRole("button", { name: /^Ver X-Burger/ }));
+    expect(screen.getByRole("button", { name: "Adicionar ao pedido" }).matches(":disabled")).toBe(true);
+    const dish = screen.getByRole("region", { name: "X-Burger" });
+    fireEvent.click(within(dish).getByRole("button", { name: "Voltar ao cardápio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await screen.findAllByText("Pedido enviado para a cozinha");
+    expect(screen.getByRole("button", { name: "Pôr Suco no carrinho" }).matches(":disabled")).toBe(false);
   });
 
   it("produto com opções abre a tela do prato", () => {

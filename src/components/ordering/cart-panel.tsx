@@ -24,14 +24,17 @@ export function CartPanel({
   submit,
   onSent,
   highlight,
+  onLockChange,
 }: {
   lines: CartLine[];
   onChange: (lines: CartLine[]) => void;
   submit: SubmitFn | null;
   onSent?: () => void;
   highlight: string | null;
+  onLockChange?: (locked: boolean) => void;
 }) {
   const [over, setOver] = useState(false);
+  const [locked, setLocked] = useState(false);
   /**
    * Na tela estreita o carrinho fecha ao enviar; o aviso "Pedido enviado" fica no pé por alguns
    * segundos, para o cliente ver que deu certo sem precisar fechar nada.
@@ -78,6 +81,10 @@ export function CartPanel({
           highlight={highlight}
           onClose={close}
           titleRef={title}
+          onLockChange={(l) => {
+            setLocked(l);
+            onLockChange?.(l);
+          }}
         />
       </aside>
       {open && <div aria-hidden className="fixed inset-0 z-30 bg-overlay lg:hidden" onClick={close} />}
@@ -92,7 +99,7 @@ export function CartPanel({
           </p>
         </div>
       )}
-      {!open && <CartBar lines={lines} onOpen={show} />}
+      {!open && <CartBar lines={lines} onOpen={show} locked={locked} />}
       {lines.length > 0 && (
         <div
           data-testid="cart-bar-space"

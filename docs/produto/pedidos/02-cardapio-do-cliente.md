@@ -79,6 +79,15 @@ Regras do envio:
 
 - **Sem pedido em dobro**: toque duplo ou reenvio depois de uma queda de rede devolvem o mesmo
   pedido.
+- **Resposta que não voltou** (a internet caiu no meio do envio): o pedido pode ter chegado. O
+  resumo avisa "Não deu para saber se o pedido chegou. Confira a internet e toque em Confirmar de
+  novo: ele não é enviado duas vezes." Até o servidor responder, o carrinho fica travado: não muda
+  quantidade nem entra prato novo, e a barra do pé mostra "Pedido sem resposta · toque para
+  conferir". Sem a trava, o item posto depois sumiria sem aviso, porque o reenvio devolve o pedido
+  que já chegou. Qualquer resposta do servidor (enviado ou recusado) destrava.
+- **Sem internet com o cardápio aberto**: o cardápio e o carrinho ficam na tela, com o aviso "Sem
+  conexão. Esta tela não está atualizando; ela volta sozinha com a internet." no topo. A mesma
+  regra vale para Cozinha, Garçom, Lançar pedido e Caixa.
 - **Preço que mudou**: se o preço de um produto ou adicional mudou desde que o cardápio abriu, o
   pedido não é enviado. O resumo mostra "O preço de Fatia de queijo mudou para R$ 3,50." com o total
   novo, e o cliente confirma de novo.
