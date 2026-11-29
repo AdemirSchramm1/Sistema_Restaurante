@@ -52,10 +52,15 @@ export async function cashScenario(env: TestEnv, name = "Restaurante Sabor") {
   const waiter = await addMember(env, m, ["WAITER"], "Garçom Beto");
   const chef = await addMember(env, m, ["CHEF"], "Chef Caio");
 
-  const tables = new Map<string, { tableId: string; cookie: string }>();
+  const tables = new Map<string, { tableId: string; token: string; cookie: string }>();
   for (const tableName of ["4", "12"]) {
     const t = await tableWithQr(env, m, tableName);
-    tables.set(tableName, { tableId: t.tableId, cookie: await scan(env, t.token) });
+    tables.set(tableName, { ...t, cookie: await scan(env, t.token) });
+  }
+  /** Um celular novo escaneia o QR code da mesa (depois de a conta fechar ou o acesso vencer). */
+  async function rescan(tableName: string) {
+    const t = tables.get(tableName)!;
+    t.cookie = await scan(env, t.token);
   }
 
   /** X-Burger, com `cheese` fatias de queijo a mais (R$ 2,00 cada). */
@@ -178,6 +183,7 @@ export async function cashScenario(env: TestEnv, name = "Restaurante Sabor") {
     k,
     cheese,
     tables,
+    rescan,
     burger,
     juice,
     tabOf,
