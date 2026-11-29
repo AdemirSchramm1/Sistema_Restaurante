@@ -172,7 +172,6 @@ export function MenuApp(
   const highlightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Põe no carrinho, anuncia o total para o leitor de tela e destaca a linha (US3-3). */
   const put = (data: CartLineData) => {
-    if (locked) return;
     const next = addToCart(lines, data);
     setLines(next);
     setAnnounce(`${data.name} no carrinho. Total ${brl(cartTotal(next).toFixed(2))}`);
