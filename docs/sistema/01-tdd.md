@@ -114,9 +114,10 @@ Convenção: o `describe` cita o documento de produto de onde a regra vem.
   asserções de layout e comparação de imagem. Ver [05-testes-de-tela.md](05-testes-de-tela.md).
 - A CI roda em todo PR, com os jobs em paralelo: **estatico** (`format:check`, `lint`,
   `typecheck`), **unidade** (`test:unit`), **mutacao** (`test:mutation` em 2 partes: estoque e fornecedores, e o
-  resto do domínio), **integracao** (6 partes, cada uma com o seu banco: `test:menu`, que roda todos
-  os testes de unidade e de integração com a régua de 100% do cardápio; `test:cash` e `test:staff`;
-  `test:billing`; `test:stock`; `test:orders`; `test:audit`), **e2e** (`test:e2e` com o axe) e **telas**
+  resto do domínio), **integracao** (9 partes, cada uma com o seu banco: `test:menu`; `test:cash` e
+  `test:staff`; `test:billing`; `test:stock`; `test:orders`; `test:audit`, cada portão com os testes
+  do seu escopo; e `todos-1` a `todos-3`, que rodam todos os testes de integração divididos com
+  `--shard`), **e2e** (`test:e2e` com o axe) e **telas**
   (`test:screens` em 8 partes: 2 motores × cardápio do cliente claro, escuro, telas da operação e o
   resto dos arquivos).
 - PR que só muda documentação (Markdown, `docs/`, `specs/`, `.specify/`) roda só o **estatico**; os

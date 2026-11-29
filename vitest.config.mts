@@ -4,8 +4,10 @@ import path from "node:path";
 const alias = { "@": path.resolve(import.meta.dirname, "src") };
 
 /**
- * Régua da spec 013 (TDD-008), usada por `pnpm test:menu` (`--mode menu`): o código novo da edição
- * do cardápio tem 100% de linhas, desvios e funções cobertos, somando unidade e integração.
+ * Régua da spec 013 (TDD-008), usada por `pnpm test:menu` (`--mode menu`, que filtra os testes do
+ * cardápio, do tablet, das fotos e do fechamento da conta; os outros rodam nas partes `todos-N` da
+ * CI): o código novo da edição do cardápio tem 100% de linhas, desvios e funções cobertos, somando
+ * unidade e integração.
  */
 const menuCoverage = {
   provider: "v8" as const,
