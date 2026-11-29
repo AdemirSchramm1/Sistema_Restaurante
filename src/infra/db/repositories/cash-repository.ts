@@ -154,9 +154,15 @@ export function cashSessionRepository(tx: Tx, restaurantId: string): CashSession
     lock: (id) => locked(eq(cashSessions.id, id)),
 
     async lastClosed() {
+      // Empate de hora (relógio parado nos testes): o último aberto ganha, nunca a ordem física.
       const [r] = await sessionSelect()
         .where(and(eq(cashSessions.restaurantId, restaurantId), eq(cashSessions.status, "CLOSED")))
-        .orderBy(desc(cashSessions.businessDay), desc(cashSessions.closedAt))
+        .orderBy(
+          desc(cashSessions.businessDay),
+          desc(cashSessions.closedAt),
+          desc(cashSessions.openedAt),
+          desc(cashSessions.id),
+        )
         .limit(1);
       return r ? toSession(r) : null;
     },

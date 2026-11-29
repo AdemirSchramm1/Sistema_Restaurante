@@ -81,6 +81,21 @@ describe("abrir o caixa (spec 014, US1)", () => {
     });
   });
 
+  it("turnos fechados no mesmo instante: o troco vem sempre do último aberto", async () => {
+    // Relógio parado: abertura e fechamento de todos os turnos têm a mesma hora. Quem decide o
+    // último não pode ser a ordem em que o banco guardou as linhas (a falha da CI no PR #39).
+    const env = testEnv();
+    const s = await cashScenario(env);
+    let kept = "100.00";
+    for (const next of ["90.00", "80.00", "70.00", "60.00", "50.00"]) {
+      const id = await s.openSession(kept);
+      unwrap(await s.closeSession(id, next, { kept: next, note: "Sangria no fechamento" }));
+      kept = next;
+      const r = unwrap(await getCurrentCashSession(env.deps, s.ana));
+      expect(money(r.previousKept), `depois de fechar com ${next}`).toBe(next);
+    }
+  });
+
   it("troco inválido e observação comprida são recusados antes de gravar", async () => {
     const env = testEnv();
     const s = await cashScenario(env);
