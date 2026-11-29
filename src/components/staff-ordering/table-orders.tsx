@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useState } from "react";
 import { ClipboardList } from "lucide-react";
 import type { ActionState } from "@/actions/_session";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import type { ProductCostPanel } from "@/application/inventory/product-costs";
 import {
   COST_BAND_LABELS,

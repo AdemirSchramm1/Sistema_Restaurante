@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useMemo, useState } from "react";
 import type { StaffTableView } from "@/application/ordering/staff-orders";
 import { matchesSearch } from "@/domain/menu/search";

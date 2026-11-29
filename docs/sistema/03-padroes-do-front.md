@@ -54,6 +54,7 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
 | Botão, ou link com cara de botão | `Button`, `buttonVariants()` | `size="xl"` (48 px) nas ações principais da cozinha, do caixa e do cardápio do cliente. `destructive` só para apagar ou cancelar. |
 | Formulário curto (campos escondidos + um botão) | `ActionForm` | Inativar, bloquear, esgotado hoje, revogar convite. Mostra o erro do servidor e aceita `size` e `variant`. |
 | Link no meio do texto ou da tabela | `TextLink` | Nunca `<a>` ou `<Link>` com classes próprias. |
+| Qualquer link interno | `Link` de `@/components/ui/link` | O `next/link` sem pré-carga; o lint recusa importar `next/link` direto. Motivo em `04-desempenho.md` (regra 10). |
 | Situação curta (inativo, esgotado, atrasado) | `Badge` com `tone` | `neutral`, `primary`, `success`, `warning`, `danger`, `info`. |
 | Mensagem que pede atenção | `Alert` com `tone` | `error` vira `role="alert"`; `success` vira `role="status"`. |
 | Bloco de conteúdo | `Card`, `CardTitle` | `CardTitle` é `h2`; use `as="h3"` dentro de outro cartão. |
