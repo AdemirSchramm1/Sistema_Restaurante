@@ -218,6 +218,30 @@ describe("conta da mesa (spec 011, US1)", () => {
       "18:00 · OUTRO · Carla",
     ]);
   });
+
+  it("conta aberta pelo tablet diz o tablet, não o QR code (ensaio de um dia inteiro)", () => {
+    const at = "2026-11-11T20:25:00.000Z";
+    render(
+      <TabDetail
+        tab={tab({
+          events: [
+            {
+              kind: "OPENED",
+              reason: null,
+              details: { orderId: "o1", source: "TABLET" },
+              userName: null,
+              at,
+            },
+          ],
+        })}
+        timezone="America/Sao_Paulo"
+      />,
+    );
+    const history = screen.getByText("Histórico da conta").parentElement!;
+    expect(within(history).getByRole("listitem").textContent).toBe(
+      "17:25 · Conta aberta pelo primeiro pedido · Tablet da mesa",
+    );
+  });
 });
 
 describe("conta da mesa: casos raros (spec 018, US1)", () => {

@@ -63,7 +63,19 @@ export function MovementForm({ action, items, types, today, suppliers = [] }: Pr
   const [supplierId, setSupplierId] = useState("");
   // Chave nova a cada lançamento aceito: reenviar o mesmo formulário não duplica (FR-007).
   const [baseKey] = useState(newKey);
-  const key = `${baseKey}-${state?.ok ? state.at : 0}`;
+  const savedAt = state?.ok ? state.at : 0;
+  const key = `${baseKey}-${savedAt}`;
+  // Lançou: item, quantidade, valor, motivo e observação voltam vazios, para um segundo toque em
+  // "Lançar" não registrar a mesma compra de novo. Tipo, fornecedor e data ficam: o estoquista
+  // costuma lançar vários itens da mesma nota (ensaio de um dia inteiro, 2026-11-29).
+  const [clearedAt, setClearedAt] = useState(0);
+  if (savedAt && savedAt !== clearedAt) {
+    setClearedAt(savedAt);
+    setItemId("");
+    setQuantity("");
+    setTotal("");
+    setUnit("");
+  }
 
   const item = items.find((i) => i.id === itemId);
   const supplierPackage =
@@ -252,7 +264,15 @@ export function MovementForm({ action, items, types, today, suppliers = [] }: Pr
       </div>
       {type !== "PURCHASE" && (
         <Field label="Motivo" htmlFor="reasonId" error={fe("reasonId")}>
-          <Select size="lg" id="reasonId" name="reasonId" defaultValue="" required className="sm:w-80">
+          <Select
+            key={`reason-${savedAt}`}
+            size="lg"
+            id="reasonId"
+            name="reasonId"
+            defaultValue=""
+            required
+            className="sm:w-80"
+          >
             <option value="">Escolha o motivo…</option>
             {families.map((f) => (
               <optgroup key={f} label={REASON_FAMILY_LABELS[f]}>
@@ -275,7 +295,7 @@ export function MovementForm({ action, items, types, today, suppliers = [] }: Pr
           </Field>
         )}
         <Field label="Observação (opcional)" htmlFor="notes" hint="Ex.: de quem comprou, o que aconteceu">
-          <Input size="lg" id="notes" name="notes" maxLength={500} />
+          <Input key={`notes-${savedAt}`} size="lg" id="notes" name="notes" maxLength={500} />
         </Field>
       </div>
       {type === "ADJUSTMENT" && (

@@ -1,4 +1,4 @@
-import type { Deps } from "../ports";
+import type { Deps, Repos } from "../ports";
 import type { RequestContext } from "../context";
 import { authorize, auditStamp } from "../shared";
 import { recordOrderSale, reverseOrderSale } from "../inventory/sales";
@@ -121,6 +121,26 @@ export async function listReadyOrders(
   });
 }
 
+/**
+ * Mudança de situação na trilha de auditoria, com o número do dia: o dono vê na Auditoria quem
+ * começou, entregou e, sobretudo, quem cancelou e por quê (ensaio de um dia inteiro, 2026-11-29;
+ * `09-controles-e-permissoes`: "situação, cancelamento ... vai para a trilha").
+ */
+const recordStatus = (
+  repos: Repos,
+  ctx: RequestContext,
+  order: { id: string; number: number },
+  changes: Record<string, unknown>,
+) =>
+  repos.audit.record({
+    entity: ENTITY,
+    entityId: order.id,
+    action: "UPDATE",
+    changes: { number: order.number, ...changes },
+    userId: ctx.userId,
+    origin: ctx.origin,
+  });
+
 async function move(
   deps: Deps,
   ctx: RequestContext,
@@ -142,6 +162,7 @@ async function move(
       auditStamp(deps, ctx),
     );
     if (!changed.ok) return changed;
+    await recordStatus(repos, ctx, current, { status: [current.status, input.to] });
     // Spec 011, FR-006: os ingredientes saem da prateleira quando a cozinha começa o preparo.
     // A baixa só recusa pedido que não existe, e este acabou de mudar de situação.
     if (input.to === "PREPARING") await recordOrderSale(deps, ctx, repos, input.id);
@@ -221,6 +242,11 @@ export async function cancelOrder(
       audit,
     );
     if (!changed.ok) return changed;
+    await recordStatus(repos, ctx, current, {
+      status: [current.status, "CANCELLED"],
+      cancelReason: c.value.reason,
+      ...(c.value.note ? { cancelNote: c.value.note } : {}),
+    });
     if (leftTheShelf(current.status))
       await reverseOrderSale(deps, ctx, repos, input.id, input.ingredientsUsed === true);
     if (current.tabId) await repos.tabs.touch(current.tabId, audit);

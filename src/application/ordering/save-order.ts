@@ -7,7 +7,8 @@ import type { Decimal } from "@/domain/shared/decimal";
 /**
  * Grava o pedido já conferido, do QR code (009) ou da equipe (015): conta aberta da mesa (abre
  * uma com a taxa de agora; spec 011, FR-001), número do dia, pedido, linhas e o evento Recebido.
- * O `OPENED` da conta leva quem lançou (spec 015, FR-007). `null`: o mesmo envio chegou primeiro
+ * O `OPENED` da conta leva quem lançou (spec 015, FR-007) e de onde veio o pedido, para o histórico
+ * dizer "Tablet da mesa" ou "Cliente pelo QR code". `null`: o mesmo envio chegou primeiro
  * por outro toque (nada do pedido fica gravado).
  */
 export async function saveOrder(
@@ -31,7 +32,7 @@ export async function saveOrder(
       id: deps.ids.next(),
       tabId: tab.id,
       kind: "OPENED",
-      details: { orderId },
+      details: { orderId, source: input.origin.source },
       userId: input.origin.source === "STAFF" ? input.origin.placedBy : null,
       at: input.now,
     });

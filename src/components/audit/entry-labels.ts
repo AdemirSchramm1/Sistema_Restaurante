@@ -2,13 +2,14 @@ import type { Origin } from "@/application/context";
 import type { AuditAction } from "@/application/ports";
 import { OPERATION_TYPE_LABELS, operationTypeOf } from "@/domain/audit/operation-types";
 import { describeChange } from "./field-labels";
+import { eventLines, statusValue } from "./event-lines";
 
 /**
  * Textos de um registro da trilha, usados pelo histórico de cada registro e pela Auditoria (spec
  * 019, FR-004): um tradutor só.
  */
 
-type Entry = { action: AuditAction; changes: Record<string, unknown> | null };
+type Entry = { entity?: string; action: AuditAction; changes: Record<string, unknown> | null };
 
 const ACTION_LABELS: Record<AuditAction, string> = {
   CREATE: "Criou",
@@ -44,19 +45,30 @@ const HIDDEN = new Set(["photo"]);
 
 const pair = (v: unknown): v is [unknown, unknown] => Array.isArray(v) && v.length === 2;
 
-/** "Campo: antes → depois" de cada campo alterado. Só a alteração mostra o que mudou. */
+/**
+ * "Campo: antes → depois" de cada campo alterado (só na alteração), e depois o que aconteceu:
+ * pagamento, sangria, fechamento do caixa, cancelamento, lançamento de estoque (event-lines).
+ */
 export function changeLines(e: Entry): string[] {
-  if (e.action !== "UPDATE") return [];
-  return Object.entries(e.changes ?? {})
-    .filter(([field, v]) => pair(v) && !HIDDEN.has(field))
-    .map(([field, v]) => {
-      const [before, after] = v as [unknown, unknown];
-      return describeChange(field, before, after);
-    });
+  const changes = e.changes ?? {};
+  const fields =
+    e.action !== "UPDATE"
+      ? []
+      : Object.entries(changes)
+          .filter(([field, v]) => pair(v) && !HIDDEN.has(field))
+          .map(([field, v]) => {
+            const [before, after] = v as [unknown, unknown];
+            return field === "status"
+              ? describeChange(field, statusValue(e.entity, before), statusValue(e.entity, after))
+              : describeChange(field, before, after);
+          });
+  return e.action === "DENIED" ? fields : [...fields, ...eventLines(e.entity, e.action, changes)];
 }
 
 /** Nome do registro, quando a trilha o guardou nas mudanças (o mais novo). */
 export function recordName(changes: Record<string, unknown> | null): string | null {
+  // Pedido: o número do dia, que é como a equipe chama o pedido.
+  if (typeof changes?.number === "number") return `Pedido ${changes.number}`;
   for (const field of ["name", "description"]) {
     const v = changes?.[field];
     if (!pair(v)) continue;

@@ -75,6 +75,10 @@ const method = (v: unknown) => (isPaymentMethod(v) ? PAYMENT_METHOD_LABELS[v] : 
 /** Data local "11/11/2026". */
 const dateIn = (at: string, timeZone: string) => new Date(at).toLocaleDateString("pt-BR", { timeZone });
 
+/** Quem fez: a pessoa; sem pessoa, o tablet da mesa ou o cliente pelo QR code. */
+const whoText = (e: TabEvent): string =>
+  e.userName ?? (e.details?.source === "TABLET" ? "Tablet da mesa" : "Cliente pelo QR code");
+
 function eventText(e: TabEvent): string {
   const x = e.details ?? {};
   switch (e.kind) {
@@ -236,9 +240,7 @@ export function TabDetail({
             <CardTitle>Histórico da conta</CardTitle>
             <ol className="grid gap-1 text-sm">
               {tab.events.map((e, i) => (
-                <li key={i}>
-                  {`${timeIn(e.at, timezone)} · ${eventText(e)} · ${e.userName ?? "Cliente pelo QR code"}`}
-                </li>
+                <li key={i}>{`${timeIn(e.at, timezone)} · ${eventText(e)} · ${whoText(e)}`}</li>
               ))}
             </ol>
           </Card>

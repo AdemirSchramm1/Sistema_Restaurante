@@ -41,7 +41,7 @@ Tocando na mesa:
 | Total da conta | Subtotal, "Serviço 10%", Total, Pago e Falta |
 | Receber | Lançar pagamento e "Dividir a conta" |
 | Pagamentos | Os lançados, inclusive os tirados (riscados, com quem tirou e quando) |
-| Histórico da conta | Abriu, pagamento lançado e tirado, taxa tirada e posta de volta, fechou, reabriu |
+| Histórico da conta | Abriu, pagamento lançado e tirado, taxa tirada e posta de volta, fechou, reabriu. Quem abriu é a pessoa da equipe, o "Tablet da mesa" ou o "Cliente pelo QR code" |
 
 Contas, com o exemplo da spec (2 × X-Burger com + 2 Fatia de queijo, sem cebola):
 

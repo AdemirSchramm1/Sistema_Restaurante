@@ -139,6 +139,22 @@ pessoa), o tipo e o nome do registro com link para a tela dele, a ação e o que
 textos do histórico de cada registro (token, senha e endereço de arquivo nunca aparecem). "Baixar
 planilha" leva o período inteiro com o mesmo filtro (CSV com `;`, como Vendas).
 
+O que mudou diz o acontecimento em português, não só o campo (ensaio de um dia inteiro,
+2026-11-29):
+
+- **Pedidos**: o nome é "Pedido 36"; cada mudança de situação tem a sua linha com quem fez
+  ("Situação: Recebido → Em preparo", "Pronto → Entregue") e o **cancelamento** traz o motivo e a
+  observação ("Situação: Recebido → Cancelado", "Motivo: Produto acabou"). Pedido lançado pela
+  equipe mostra o total.
+- **Contas da mesa**: "Pagamento lançado: R$ 160,16, Dinheiro (recebido R$ 200,00, troco R$ 39,84)",
+  "Pagamento tirado: R$ 145,31, Cartão de débito", "Situação: Aberta → Fechada" e, ao reabrir, o
+  motivo.
+- **Caixa do dia**: "Troco inicial: R$ 150,00", "Sangria: R$ 100,00, Cofre", "Reforço tirado",
+  "Contagem: R$ 258,00" e "Fechou: esperado R$ 260,16, contado R$ 258,00, Falta R$ 2,16" com o que
+  ficou na gaveta e a observação.
+- **Lançamentos de estoque**: o tipo e a quantidade ("Perda: -0,25"); acerto com "Esperando
+  aprovação → Aprovado". **Mesas**: "Tablet: ligado", "link criado".
+
 Tipos de operação: Itens e grupos; Produtos e adicionais; Fornecedores; Lançamentos de estoque
 (inclui acertos, estornos e as revisões da semana); Mesas e QR code; Pedidos; Contas da mesa; Caixa do
 dia; Cardápio; Equipe e acessos (inclui quem tentou abrir a Auditoria sem permissão); Configurações

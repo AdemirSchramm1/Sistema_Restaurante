@@ -120,6 +120,52 @@ describe("formulário de lançamento (spec 004)", () => {
     await act(async () => finish());
     expect(screen.getByText("Lançamento registrado.")).toBeTruthy();
   });
+
+  it("depois de lançar, item, quantidade, valor e observação ficam limpos; tipo, fornecedor e data ficam (ensaio de um dia inteiro)", async () => {
+    const action = async () => ({ ok: true as const, data: null, at: 1 });
+    renderForm({ action, suppliers: [{ id: "s1", name: "Hortifruti do João", packages: [] }] });
+    const field = (l: string) => screen.getByLabelText(l) as HTMLInputElement;
+    fireEvent.change(field("Fornecedor (opcional)"), { target: { value: "s1" } });
+    fireEvent.change(field("Item"), { target: { value: "tomate" } });
+    fireEvent.change(field("Quantidade"), { target: { value: "3" } });
+    fireEvent.change(field("Valor total pago (R$)"), { target: { value: "120,00" } });
+    fireEvent.change(field("Data"), { target: { value: "2026-11-01" } });
+    fireEvent.change(field("Observação (opcional)"), { target: { value: "nota 123" } });
+    await act(async () => fireEvent.submit(screen.getByRole("form", { name: "Lançamento" })));
+
+    expect(screen.getByText("Lançamento registrado.")).toBeTruthy();
+    expect(field("Item").value).toBe("");
+    expect(field("Quantidade").value).toBe("");
+    expect(field("Valor total pago (R$)").value).toBe("");
+    expect(field("Observação (opcional)").value).toBe("");
+    expect(screen.queryByText(/Vai entrar/)).toBeNull();
+    expect(field("Tipo de lançamento").value).toBe("PURCHASE");
+    expect(field("Fornecedor (opcional)").value).toBe("s1");
+    expect(field("Data").value).toBe("2026-11-01");
+  });
+
+  it("recusa depois de um lançamento salvo não apaga o que a pessoa digitou", async () => {
+    let calls = 0;
+    const action = async () => {
+      calls += 1;
+      return calls === 1
+        ? { ok: true as const, data: null, at: 1 }
+        : {
+            ok: false as const,
+            error: { code: "VALIDATION" as const, field: "quantity", message: "Quantidade inválida." },
+            at: 2,
+          };
+    };
+    renderForm({ action });
+    const field = (l: string) => screen.getByLabelText(l) as HTMLInputElement;
+    const submit = () => fireEvent.submit(screen.getByRole("form", { name: "Lançamento" }));
+    await act(async () => submit());
+    fireEvent.change(field("Item"), { target: { value: "ovo" } });
+    fireEvent.change(field("Quantidade"), { target: { value: "12" } });
+    await act(async () => submit());
+    expect(field("Item").value).toBe("ovo");
+    expect(field("Quantidade").value).toBe("12");
+  });
 });
 
 describe("fornecedor na compra (spec 007, US4)", () => {
