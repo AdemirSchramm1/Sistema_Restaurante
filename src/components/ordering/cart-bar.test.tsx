@@ -43,4 +43,11 @@ describe("barra do carrinho no pé (spec 016, US3-2)", () => {
     const { container } = render(<CartBar lines={[]} onOpen={() => {}} />);
     expect(container.innerHTML).toBe("");
   });
+
+  it("com o envio sem resposta, chama para conferir o pedido (validação de 2026-11-29, item 6)", () => {
+    const onOpen = vi.fn();
+    render(<CartBar lines={lines(line("Suco", "9.00", 1))} onOpen={onOpen} locked />);
+    fireEvent.click(screen.getByRole("button", { name: "Pedido sem resposta · toque para conferir" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
 });

@@ -62,7 +62,10 @@ const calls = (body: string, names: readonly string[]) =>
 
 describe("Server Actions conferem a sessão no servidor", () => {
   const SESSION = ["withContext", "requireContext", "currentContext"];
-  /** Telas públicas: entrar, criar conta, senha, aceitar convite e o pedido pelo QR code (cookie da mesa). */
+  /**
+   * Telas públicas: entrar, criar conta, senha, aceitar convite, o pedido pelo QR code (cookie da mesa)
+   * e a atualização automática da tela, que não lê nem grava nada.
+   */
   const PUBLIC = new Set([
     "src/actions/auth.ts#signUpAction",
     "src/actions/auth.ts#signInAction",
@@ -71,6 +74,8 @@ describe("Server Actions conferem a sessão no servidor", () => {
     "src/actions/auth.ts#resetPasswordAction",
     "src/actions/access.ts#acceptInvitationAction",
     "src/actions/menu.ts#submitOrderAction",
+    // Só pede a página aberta de novo; a página confere a sessão ou o cookie da mesa ao montar.
+    "src/actions/refresh.ts#refreshScreenAction",
   ]);
 
   const files = sourceFiles("src/actions").filter((f) =>

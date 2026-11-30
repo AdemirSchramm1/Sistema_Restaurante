@@ -23,11 +23,14 @@ export function DishOptions({
   onAdd,
   onClose,
   staff = false,
+  locked = false,
 }: {
   product: MenuProduct;
   onAdd: (line: CartLineData) => void;
   onClose: () => void;
   staff?: boolean;
+  /** O envio ficou sem resposta: o prato não entra no pedido (validação de 2026-11-29, item 6). */
+  locked?: boolean;
 }) {
   const [note, setNote] = useState("");
   const [times, setTimes] = useState<Record<string, number>>({});
@@ -194,6 +197,7 @@ export function DishOptions({
           type="button"
           size="xl"
           className="h-auto min-h-12 whitespace-normal py-2"
+          disabled={locked}
           onClick={() => onAdd(line)}
         >
           Adicionar ao pedido

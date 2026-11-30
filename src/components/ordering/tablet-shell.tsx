@@ -1,7 +1,7 @@
 "use client";
 
+import { refreshScreenAction } from "@/actions/refresh";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import { Maximize } from "lucide-react";
 import type { AccessOrderView, MenuView } from "@/application/ordering/menu";
 import type { TabletStatusView } from "@/application/ordering/menu-access";
@@ -66,12 +66,6 @@ export function TabletShell({
   orders: AccessOrderView[];
   submit: SubmitFn;
 }) {
-  const router = useRouter();
-  // O `router` pode mudar de identidade a cada render; a checagem não deve reiniciar por isso.
-  const routerRef = useRef(router);
-  useEffect(() => {
-    routerRef.current = router;
-  }, [router]);
   const [screen, setScreen] = useState<TabletScreen>(() => openTabletScreen(Date.now()));
   const current = useRef(screen);
   /** Trocar a geração remonta o cardápio: carrinho, busca e prato aberto voltam ao começo. */
@@ -151,7 +145,8 @@ export function TabletShell({
       current.current.screen === "WELCOME" || (current.current.screen === "MENU" && cartItems.current === 0);
     const changed = body.stamp !== undefined && s.stamp !== undefined && body.stamp !== s.stamp;
     if (changed || (idle && at - s.refreshedAt >= FULL_REFRESH_MS)) {
-      routerRef.current.refresh();
+      // Por Server Action: a rede caindo no meio não troca a tela pela página de erro do navegador.
+      refreshScreenAction().catch(() => {});
       s.refreshedAt = at;
     }
     if (body.stamp !== undefined) s.stamp = body.stamp;

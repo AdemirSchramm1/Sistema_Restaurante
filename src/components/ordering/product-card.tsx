@@ -24,11 +24,14 @@ export function ProductCard({
   eager,
   onQuickAdd,
   onOpen,
+  locked = false,
 }: {
   product: MenuProduct;
   eager: boolean;
   onQuickAdd: () => void;
   onOpen: () => void;
+  /** O envio ficou sem resposta: o "+" espera (validação de 2026-11-29, item 6). */
+  locked?: boolean;
 }) {
   return (
     <li
@@ -74,7 +77,7 @@ export function ProductCard({
         <span aria-hidden className="hidden text-base font-semibold tabular-nums text-primary tab:inline">
           {brl(product.price)}
         </span>
-        <QuickAddButton name={product.name} onClick={onQuickAdd} />
+        <QuickAddButton name={product.name} onClick={onQuickAdd} disabled={locked} />
       </span>
     </li>
   );

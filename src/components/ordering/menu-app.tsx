@@ -153,6 +153,8 @@ export function MenuApp(
       ? { restaurantName: props.menu.restaurantName, appearance: props.menu.appearance }
       : null;
   const [lines, setLines] = useState<CartLine[]>([]);
+  /** O envio ficou sem resposta: nada entra no carrinho até o servidor responder (Cart). */
+  const [locked, setLocked] = useState(false);
   const tablet = live?.menu.mode === "TABLET";
   const onCartChange = live?.onCartChange;
   useEffect(() => onCartChange?.(lines.length), [lines.length, onCartChange]);
@@ -199,6 +201,7 @@ export function MenuApp(
         eager={eager.has(p.id)}
         onQuickAdd={() => add(p)}
         onOpen={() => setOpen(p)}
+        locked={locked}
       />
     ));
   const add = (p: MenuProduct) => {
@@ -257,6 +260,7 @@ export function MenuApp(
             (open ? (
               <DishOptions
                 product={open}
+                locked={locked}
                 onClose={() => setOpen(null)}
                 onAdd={(line) => {
                   put(line);
@@ -312,6 +316,7 @@ export function MenuApp(
               submit={live?.submit ?? null}
               onSent={live?.onSent}
               highlight={highlight}
+              onLockChange={setLocked}
             />
           ) : (
             <p role="status" className="rounded-xl bg-muted p-4 text-center">

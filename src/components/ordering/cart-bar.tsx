@@ -9,7 +9,16 @@ export const itemsText = (n: number) => (n === 1 ? "1 item" : `${n} itens`);
  * Barra do carrinho presa no pé da tela estreita (spec 016, US3-2): quantos itens e o total sempre
  * à vista; tocar abre o carrinho por cima do cardápio. Na tela larga o carrinho fica ao lado.
  */
-export function CartBar({ lines, onOpen }: { lines: readonly CartLine[]; onOpen: () => void }) {
+export function CartBar({
+  lines,
+  onOpen,
+  locked = false,
+}: {
+  lines: readonly CartLine[];
+  onOpen: () => void;
+  /** O envio ficou sem resposta (validação de 2026-11-29, item 6): a barra chama para conferir. */
+  locked?: boolean;
+}) {
   if (lines.length === 0) return null;
   return (
     <div
@@ -22,7 +31,9 @@ export function CartBar({ lines, onOpen }: { lines: readonly CartLine[]; onOpen:
         className="h-auto min-h-12 w-full whitespace-normal py-2"
         onClick={onOpen}
       >
-        Ver pedido · {itemsText(itemCount(lines))} · {brl(cartTotal(lines))}
+        {locked
+          ? "Pedido sem resposta · toque para conferir"
+          : `Ver pedido · ${itemsText(itemCount(lines))} · ${brl(cartTotal(lines))}`}
       </Button>
     </div>
   );

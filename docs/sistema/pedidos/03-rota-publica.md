@@ -43,7 +43,7 @@ tablet ──► GET /api/cardapio/tablet  a cada 10 s (60 s nas boas-vindas)
 - `/api/cardapio/tablet`: sem cookie de tablet, 401 `{ state: "UNKNOWN" }`. `state` é `OK`,
   `TABLE_INACTIVE`, `ORDERING_PAUSED`, `RELEASED` ou `LINK_ROTATED`. O `stamp` junta a versão do
   restaurante (logo, capa, chave), a da mesa, a conta aberta, o último `status_changed_at` e a soma
-  das versões dos pedidos dela: mudou, o tablet chama `router.refresh()`; `tabId` que estava aberto
+  das versões dos pedidos dela: mudou, o tablet atualiza a página (`refreshScreenAction`, abaixo); `tabId` que estava aberto
   e mudou volta às boas-vindas sem o carrinho.
 
 ## Código
@@ -63,7 +63,21 @@ do token do QR code ou do cookie.
 
 ## Atualização das telas
 
-Sem conexão longa: `AutoRefresh` chama `router.refresh()` a cada 5 s na Cozinha e no Garçom e a
-cada 10 s no cardápio do celular (para "Meus pedidos" e produtos esgotados). O tablet (016) não usa
-o `AutoRefresh`: a checagem leve acima só atualiza a página quando o `stamp` muda, e a página
-inteira a cada 5 min quando ninguém está pedindo (esgotados e preços).
+Sem conexão longa: `AutoRefresh` atualiza a página a cada 5 s na Cozinha e no Garçom e a cada 10 s
+no cardápio do celular (para "Meus pedidos" e produtos esgotados). O tablet (016) não usa o
+`AutoRefresh`: a checagem leve acima só atualiza a página quando o `stamp` muda, e a página inteira
+a cada 5 min quando ninguém está pedindo (esgotados e preços).
+
+**Internet ruim** (validação de 2026-11-29, item 6). A atualização vai pela Server Action
+`refreshScreenAction` (`src/actions/refresh.ts`, que só chama `refresh()` do `next/cache`), nunca
+pelo `router.refresh()`: quando a rede falha, o `router.refresh()` desiste e recarrega a página pelo
+navegador, que mostra a página de erro dele, não volta sozinha e perde o carrinho do celular (que só
+existe na tela). A Server Action só falha, e a tela fica como estava. O `AutoRefresh`:
+
+- sem rede (`navigator.onLine` falso), nem tenta e mostra no topo "Sem conexão. Esta tela não está
+  atualizando; ela volta sozinha com a internet.";
+- atualização que falha também mostra o aviso; a próxima que dá certo o tira;
+- a rede voltando (`online`) atualiza na hora;
+- uma atualização por vez: a que ficou sem resposta não empilha outras.
+
+Não use `router.refresh()` em tela que fica aberta sozinha; use `refreshScreenAction`.
