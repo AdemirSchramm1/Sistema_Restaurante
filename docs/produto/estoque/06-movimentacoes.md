@@ -68,6 +68,9 @@ Três famílias (Altametrics), com motivos:
 - Saída que deixaria saldo negativo é bloqueada (perda, acerto, estorno). A exceção é o pedido
   (feature 011): a venda e a perda "Pedido cancelado" nunca são bloqueadas, porque o pedido não pode
   parar; o item avisa o saldo negativo.
+- Depois de **Lançar**, o formulário limpa item, quantidade, valor, motivo e observação, para um
+  segundo toque não registrar a mesma compra de novo; tipo, fornecedor e data ficam, porque a nota
+  costuma ter vários itens. Se o servidor recusa, o que foi digitado continua no formulário.
 - Acerto: qualquer pessoa que lança pode pedir, sempre com motivo; só um gerente que não seja quem
   pediu aprova. O saldo muda só na aprovação.
 - Motivos implementados (lista fechada): perda de preparo (limpeza acima do normal, erro no

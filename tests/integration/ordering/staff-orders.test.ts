@@ -84,7 +84,7 @@ describe("lançar pedido pela equipe (spec 015, US1, FR-001 a FR-007)", () => {
     const opened = (
       await q("select user_id, details from tab_events where tab_id = $1 and kind = 'OPENED'", [order.tab_id])
     ).rows;
-    expect(opened).toEqual([{ user_id: t.joao.userId, details: { orderId: r.orderId } }]);
+    expect(opened).toEqual([{ user_id: t.joao.userId, details: { orderId: r.orderId, source: "STAFF" } }]);
     const audit = (
       await q("select action, user_id, changes from audit_log where entity = 'order' and entity_id = $1", [
         r.orderId,

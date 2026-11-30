@@ -87,6 +87,16 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
       { from_status: "PREPARING", to_status: "READY", user_id: chef.userId },
       { from_status: "READY", to_status: "DELIVERED", user_id: waiter.userId },
     ]);
+    // Cada mudança de situação vai para a Auditoria com quem fez (ensaio de um dia inteiro).
+    const audit = await ownerTestDb().$client.query(
+      "select action, user_id, changes from audit_log where entity = 'order' and entity_id = $1 and action = 'UPDATE' order by occurred_at, id",
+      [id],
+    );
+    expect(audit.rows).toEqual([
+      { action: "UPDATE", user_id: chef.userId, changes: { number: 1, status: ["RECEIVED", "PREPARING"] } },
+      { action: "UPDATE", user_id: chef.userId, changes: { number: 1, status: ["PREPARING", "READY"] } },
+      { action: "UPDATE", user_id: waiter.userId, changes: { number: 1, status: ["READY", "DELIVERED"] } },
+    ]);
   });
 
   it("cancela com motivo; 'Outro' pede o texto; pedido final não muda", async () => {
@@ -114,7 +124,43 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
       [id],
     );
     expect(ev.rows).toEqual([{ reason: "OUT_OF_PRODUCT", user_id: chef.userId }]);
+    // O cancelamento aparece na Auditoria do dono, com o motivo (ensaio de um dia inteiro).
+    const audit = await ownerTestDb().$client.query(
+      "select action, user_id, changes from audit_log where entity = 'order' and entity_id = $1 and action = 'UPDATE'",
+      [id],
+    );
+    expect(audit.rows).toEqual([
+      {
+        action: "UPDATE",
+        user_id: chef.userId,
+        changes: { number: 1, status: ["RECEIVED", "CANCELLED"], cancelReason: "OUT_OF_PRODUCT" },
+      },
+    ]);
     expect(unwrap(await listKitchenOrders(env.deps, chef)).orders).toEqual([]);
+
+    const other = await s.place([s.juice()]);
+    unwrap(
+      await cancelOrder(env.deps, chef, {
+        id: other.orderId,
+        reason: "OTHER",
+        note: "Mesa foi embora",
+        version: 1,
+      }),
+    );
+    const withNote = await ownerTestDb().$client.query(
+      "select changes from audit_log where entity = 'order' and entity_id = $1 and action = 'UPDATE'",
+      [other.orderId],
+    );
+    expect(withNote.rows).toEqual([
+      {
+        changes: {
+          number: 2,
+          status: ["RECEIVED", "CANCELLED"],
+          cancelReason: "OTHER",
+          cancelNote: "Mesa foi embora",
+        },
+      },
+    ]);
   });
 
   it("estoquista não vê nada; garçom não vê a cozinha nem cancela", async () => {
