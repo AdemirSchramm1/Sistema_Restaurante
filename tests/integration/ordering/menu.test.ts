@@ -198,8 +198,9 @@ describe("cardápio do celular (spec 009 US2 + spec 010 US3)", () => {
     await counting.close();
     expect([few.products, many.products]).toEqual([4, 40]);
     expect(many.queries).toBe(few.queries);
-    // Antes da spec 013 eram QUERIES_BEFORE idas ao banco; as seções custam uma a mais.
-    expect(few.queries).toBe(QUERIES_BEFORE + 1);
+    // Antes da spec 013 eram QUERIES_BEFORE idas ao banco; as seções custam uma a mais e a spec 020
+    // tirou uma (`begin` e o restaurante do RLS numa ida só).
+    expect(few.queries).toBe(QUERIES_BEFORE + 1 - 1);
   });
 });
 
