@@ -330,6 +330,8 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
       .where(where)
       .orderBy(...order);
     if (!rows.length) return [];
+    // Linhas com os adicionais e as retiradas de cada uma numa consulta (spec 020): antes eram 3
+    // idas em série, no caminho mais longo da cozinha, do garçom e do caixa.
     const lines = await tx
       .select({
         id: orderLines.id,
@@ -339,6 +341,14 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         kitchenNote: orderLines.kitchenNote,
         recipeId: orderLines.recipeId,
         productName: recipes.name,
+        addons: sql<{ addonId: string; name: string; times: number }[]>`coalesce((
+          select json_agg(json_build_object('addonId', a.addon_id, 'name', a.name, 'times', a.times)
+                          order by a.created_at, a.id)
+            from ${orderLineAddons} a where a.order_line_id = ${orderLines.id}), '[]'::json)`,
+        removals: sql<{ label: string; itemId: string | null; subRecipeId: string | null }[]>`coalesce((
+          select json_agg(json_build_object('label', x.label, 'itemId', x.item_id, 'subRecipeId', x.sub_recipe_id)
+                          order by x.created_at, x.id)
+            from ${orderLineRemovals} x where x.order_line_id = ${orderLines.id}), '[]'::json)`,
       })
       .from(orderLines)
       .innerJoin(recipes, eq(recipes.id, orderLines.recipeId))
@@ -349,31 +359,7 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         ),
       )
       .orderBy(asc(orderLines.position));
-    // Há pedidos, e todo pedido tem pelo menos uma linha.
-    const lineIds = lines.map((l) => l.id);
-    const chosenAddons = await tx
-      .select({
-        lineId: orderLineAddons.orderLineId,
-        addonId: orderLineAddons.addonId,
-        name: orderLineAddons.name,
-        times: orderLineAddons.times,
-      })
-      .from(orderLineAddons)
-      .where(inArray(orderLineAddons.orderLineId, lineIds))
-      .orderBy(asc(orderLineAddons.createdAt), asc(orderLineAddons.id));
-    const removals = await tx
-      .select({
-        lineId: orderLineRemovals.orderLineId,
-        label: orderLineRemovals.label,
-        itemId: orderLineRemovals.itemId,
-        subRecipeId: orderLineRemovals.subRecipeId,
-      })
-      .from(orderLineRemovals)
-      .where(inArray(orderLineRemovals.orderLineId, lineIds))
-      .orderBy(asc(orderLineRemovals.createdAt), asc(orderLineRemovals.id));
     const linesByOrder = groupBy(lines, (l) => l.orderId);
-    const addonsByLine = groupBy(chosenAddons, (a) => a.lineId);
-    const removalsByLine = groupBy(removals, (x) => x.lineId);
     return rows.map((r) => ({
       ...r,
       total: dec(r.total)!,
@@ -383,13 +369,13 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         productName: l.productName,
         unitPrice: dec(l.unitPrice)!,
         changes: describeChanges(
-          addonsByLine.get(l.id) ?? [],
-          (removalsByLine.get(l.id) ?? []).map((x) => x.label),
+          l.addons,
+          l.removals.map((x) => x.label),
         ),
         kitchenNote: l.kitchenNote,
         recipeId: l.recipeId,
-        addons: (addonsByLine.get(l.id) ?? []).map((a) => ({ addonId: a.addonId, times: a.times })),
-        removals: (removalsByLine.get(l.id) ?? []).map((x) => ref(x.itemId, x.subRecipeId)),
+        addons: l.addons.map((a) => ({ addonId: a.addonId, times: a.times })),
+        removals: l.removals.map((x) => ref(x.itemId, x.subRecipeId)),
       })),
     }));
   }

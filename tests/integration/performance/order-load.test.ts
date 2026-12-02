@@ -34,8 +34,8 @@ describe("pedidos com linhas, adicionais e retiradas em 2 consultas (spec 020)",
     const ready = unwrap(await listReadyOrders(counting.deps, b.waiter, { onlyMine: false }));
     expect(counting.take()).toBe(4);
 
-    const burger = kitchen.find((o) => o.id === sent.orderId)!.lines[0]!;
-    expect(burger.changes).toEqual(["+ 2 Fatia de queijo", "Sem cebola"]);
+    const burger = kitchen.orders.find((o) => o.id === sent.orderId)!.lines[0]!;
+    expect(burger.changes).toEqual(["+ 2 Fatia de queijo", "SEM cebola"]);
     expect(ready[0]!.lines.map((l) => l.quantity)).toEqual([2, 1]);
   });
 });
