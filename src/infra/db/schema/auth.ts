@@ -1,3 +1,4 @@
+import { relations } from "drizzle-orm";
 import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tabelas do Better Auth (ADR 0003). Sem restaurant_id: o vínculo fica em `memberships`.
@@ -51,3 +52,19 @@ export const verifications = pgTable("verifications", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Relações para o Better Auth ler sessão e usuário numa consulta (`advanced.database.joins`, spec
+ * 020, FR-003). Não mudam o banco: só a API de consulta do Drizzle. Os nomes são os que o
+ * adaptador procura: `user` (um) e `sessions`, `accounts` (muitos).
+ */
+export const usersRelations = relations(users, ({ many }) => ({
+  sessions: many(sessions),
+  accounts: many(accounts),
+}));
+export const accountsRelations = relations(accounts, ({ one }) => ({
+  user: one(users, { fields: [accounts.userId], references: [users.id] }),
+}));
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+  user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));

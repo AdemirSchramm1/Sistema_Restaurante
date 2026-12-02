@@ -1,8 +1,10 @@
+"use client";
+
 import type { ActionState } from "@/actions/_session";
 import { HandPlatter } from "lucide-react";
-import { ActionForm } from "@/components/forms/action-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { KitchenNote, LineChanges } from "./line-changes";
+import { StepError, StepForm, useOptimisticSteps } from "./optimistic-step";
 import { tableWithSource, type OrderSource } from "@/domain/ordering/order";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
@@ -22,7 +24,9 @@ export type ReadyOrderView = {
 
 /** Tela do garçom (spec 009 US4): pedidos prontos com a mesa em destaque e "Entregue". */
 export function ReadyList({ orders, deliver }: { orders: ReadyOrderView[]; deliver: Action }) {
-  if (!orders.length)
+  // Spec 020, US1: "Entregue" tira o pedido da lista no toque; recusado, ele volta com o aviso.
+  const { shown, errors, send } = useOptimisticSteps(orders, () => null);
+  if (!shown.length)
     return (
       <EmptyState icon={HandPlatter} title="Nenhum pedido pronto para levar.">
         Quando a cozinha terminar um pedido, ele aparece aqui.
@@ -30,7 +34,7 @@ export function ReadyList({ orders, deliver }: { orders: ReadyOrderView[]; deliv
     );
   return (
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {orders.map((o) => (
+      {shown.map((o) => (
         <li key={o.id}>
           <article
             aria-label={`Mesa ${tableWithSource(o.tableName, o.source ?? "QR")}, pedido ${o.number}`}
@@ -54,8 +58,9 @@ export function ReadyList({ orders, deliver }: { orders: ReadyOrderView[]; deliv
                 </li>
               ))}
             </ul>
-            <ActionForm
-              action={deliver}
+            <StepError error={errors[o.id]} />
+            <StepForm
+              action={send(deliver, o.id, "DELIVERED")}
               hidden={{ id: o.id, version: o.version }}
               submitLabel="Entregue"
               variant="success"

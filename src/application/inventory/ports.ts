@@ -254,12 +254,22 @@ export type AdjustmentRequestRecord = {
 export interface MovementRepo {
   /** Item com saldo, travado até o fim da transação (SELECT … FOR UPDATE). */
   lockItem(itemId: string): Promise<StockItem | null>;
+  /**
+   * Vários itens com saldo, travados em ordem de id até o fim da transação (spec 020, FR-001): a
+   * baixa do pedido trava tudo de uma vez, na mesma ordem de sempre. Item que não existe fica fora.
+   */
+  lockItems(itemIds: readonly string[]): Promise<Map<string, StockItem>>;
   insert(m: NewMovement): Promise<void>;
+  /** Várias linhas do livro num `insert` só (spec 020, FR-001). */
+  insertMany(ms: readonly NewMovement[]): Promise<void>;
   /** Soma `delta` ao saldo do item (a linha já está travada por `lockItem`). */
   addToBalance(itemId: string, delta: Decimal, at: Date): Promise<void>;
+  /** Soma cada delta ao saldo do seu item numa consulta (as linhas já estão travadas). */
+  addToBalances(deltas: ReadonlyMap<string, Decimal>, at: Date): Promise<void>;
   setCosts(itemId: string, costs: { averageCost: Decimal; lastCost?: Decimal; at: Date }): Promise<void>;
   /** Trava a medida do item na primeira movimentação. */
   lockStockUnit(itemId: string, at: Date): Promise<void>;
+  lockStockUnits(itemIds: readonly string[], at: Date): Promise<void>;
   findByIdempotencyKey(key: string): Promise<string | null>;
   /** Vendas do pedido, por item (spec 011). */
   salesForOrder(orderId: string): Promise<SaleMovement[]>;
@@ -330,8 +340,6 @@ export interface ReportRepo {
   /** Itens com aviso; `atPointOnly` filtra os que chegaram no ponto; `itemId` busca um só (com ou sem aviso). */
   reorderRows(filter: { atPointOnly?: boolean; itemId?: string }): Promise<ReorderRow[]>;
   countAtReorderPoint(): Promise<number>;
-  /** Itens com saldo abaixo de zero, ativos ou não (spec 011, FR-007: a venda não barra o saldo). */
-  countNegativeBalance(): Promise<number>;
   /** Itens ativos com saída no período ou saldo, com o total que saiu. */
   outflowByItem(from: Date, to: Date, itemIds?: readonly string[]): Promise<OutflowByItem[]>;
   /** Saídas por motivo; a venda (spec 011) vem à parte, sem motivo. */

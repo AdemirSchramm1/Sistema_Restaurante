@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import type { ExceptionReviewRepo } from "@/application/ports";
 import type { Tx } from "../db";
 import { exceptionReviews, restaurants, users } from "../schema";
@@ -6,23 +6,35 @@ import { d } from "@/domain/shared/decimal";
 import { UNIT_CODE_BY_ID } from "./util";
 
 /** Revisão semanal das exceções da operação pequena (spec 019, US3 e R8). */
+const timezoneOf = (restaurantId: string) =>
+  sql`(select ${restaurants.timezone} from ${restaurants} where ${restaurants.id} = ${restaurantId})`;
+/** Segunda da semana local da decisão (a semana do Postgres começa na segunda). */
+const weekOf = (restaurantId: string) =>
+  sql`(date_trunc('week', ar.decided_at at time zone ${timezoneOf(restaurantId)}))::date`;
+const exceptionsOf = (restaurantId: string) =>
+  sql`ar.restaurant_id = ${restaurantId} and ar.self_decided and ar.status = 'APPROVED'`;
+
+/**
+ * Semanas com exceção sem revisão, da mais antiga, como texto (`YYYY-MM-DD`). `before` limita às
+ * semanas antes de uma meia-noite local; sem ele, todas (o casco filtra a semana atual no domínio).
+ */
+export const unreviewedWeeksSql = (restaurantId: string, before?: SQL) => sql`
+  select distinct ${weekOf(restaurantId)}::text as week
+    from adjustment_requests ar
+   where ${exceptionsOf(restaurantId)}
+     ${before ? sql`and ar.decided_at < ${before}` : sql``}
+     and not exists (select 1 from exception_reviews er
+                      where er.restaurant_id = ${restaurantId} and er.week_start = ${weekOf(restaurantId)})
+   order by 1`;
+
 export function exceptionReviewRepository(tx: Tx, restaurantId: string): ExceptionReviewRepo {
-  const timezone = sql`(select ${restaurants.timezone} from ${restaurants} where ${restaurants.id} = ${restaurantId})`;
-  /** Segunda da semana local da decisão (a semana do Postgres começa na segunda). */
-  const week = sql`(date_trunc('week', ar.decided_at at time zone ${timezone}))::date`;
+  const timezone = timezoneOf(restaurantId);
   const localMidnight = (day: string) => sql`(${day}::date)::timestamp at time zone ${timezone}`;
-  const exceptions = sql`ar.restaurant_id = ${restaurantId} and ar.self_decided and ar.status = 'APPROVED'`;
+  const exceptions = exceptionsOf(restaurantId);
 
   return {
     async pendingWeeks(beforeWeek) {
-      const r = await tx.execute(sql`
-        select distinct ${week}::text as week
-          from adjustment_requests ar
-         where ${exceptions}
-           and ar.decided_at < ${localMidnight(beforeWeek)}
-           and not exists (select 1 from exception_reviews er
-                            where er.restaurant_id = ${restaurantId} and er.week_start = ${week})
-         order by 1`);
+      const r = await tx.execute(unreviewedWeeksSql(restaurantId, localMidnight(beforeWeek)));
       return (r.rows as { week: string }[]).map((x) => x.week);
     },
 

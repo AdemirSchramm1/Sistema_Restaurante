@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { can, type Action, type Role } from "@/domain/access/permissions";
 import { cn } from "@/lib/utils";
+import { NavIcon } from "./nav-icon";
 
 export type NavSectionId = "stock" | "operation" | "settings";
 
@@ -229,8 +230,8 @@ export function MainNav({
                         : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                     )}
                   >
-                    <Icon
-                      aria-hidden="true"
+                    <NavIcon
+                      icon={Icon}
                       className={cn(
                         "size-4 shrink-0",
                         active

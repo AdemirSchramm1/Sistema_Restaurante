@@ -1,5 +1,4 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { sql } from "drizzle-orm";
 import { Pool } from "pg";
 import * as schema from "./schema";
 
@@ -12,10 +11,31 @@ export function createDb(url: string, max = 10): Db {
   return drizzle(pool, { schema });
 }
 
-/** Transação com o restaurante definido para o RLS (ADR 0004). Vale só dentro da transação. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Transação com o restaurante definido para o RLS (ADR 0004). Vale só dentro da transação.
+ *
+ * `begin` e `set_config` vão numa ida só ao banco (spec 020, FR-003): uma consulta simples com as
+ * duas instruções. O id vem da sessão (nunca do cliente) e ainda assim só passa se for um UUID, por
+ * isso pode ir no texto da consulta. Erro desfaz tudo (`rollback`) e a conexão volta limpa ao pool.
+ */
 export async function withTenantTx<T>(db: Db, restaurantId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.restaurant_id', ${restaurantId}, true)`);
-    return fn(tx);
-  });
+  if (!UUID.test(restaurantId)) throw new Error("Restaurante inválido para a transação.");
+  const client = await db.$client.connect();
+  let destroy = false;
+  try {
+    await client.query(`begin; select set_config('app.restaurant_id', '${restaurantId}', true)`);
+    const r = await fn(drizzle(client, { schema }) as unknown as Tx);
+    await client.query("commit");
+    return r;
+  } catch (e) {
+    // `rollback` sem transação só avisa; se nem ele responde, a conexão não volta ao pool.
+    await client.query("rollback").catch(() => {
+      destroy = true;
+    });
+    throw e;
+  } finally {
+    client.release(destroy);
+  }
 }

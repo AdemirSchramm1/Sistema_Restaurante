@@ -55,6 +55,8 @@ export type AuditEntry = {
 
 export interface AuditRepo {
   record(entry: AuditEntry): Promise<void>;
+  /** Vários registros num `insert` só, na ordem dada (spec 020). */
+  recordMany(entries: readonly AuditEntry[]): Promise<void>;
   history(
     entity: string,
     entityId: string,
@@ -105,13 +107,49 @@ export interface ExceptionReviewRepo {
   insert(r: { id: string; weekStart: string; note: string | null }, audit: Audit): Promise<boolean>;
 }
 
+/** O que o casco de toda tela da equipe lê, numa consulta só (spec 020, FR-003). */
+export type ShellRow = {
+  name: string;
+  timezone: string;
+  /** Só com `stock`. */
+  reorderCount: number | null;
+  negativeCount: number | null;
+  /** Só com `reviews`: semanas com exceção sem revisão, inclusive a atual. */
+  unreviewedWeeks: string[] | null;
+};
+
+export interface ShellRepo {
+  read(parts: { stock: boolean; reviews: boolean }): Promise<ShellRow | null>;
+}
+
+/**
+ * O que o carimbo de uma tela cobre (spec 020, US4). `lateBefore`: pedido na cozinha enviado antes
+ * disto está atrasado; o carimbo muda quando um pedido passa a atrasado.
+ */
+export type StampParts =
+  | { kind: "kitchen"; lateBefore: Date }
+  | { kind: "ready" }
+  | { kind: "staff" }
+  | { kind: "cash" }
+  | { kind: "tab"; tabId: string };
+
+export interface ScreenStampRepo {
+  /** Texto curto que muda quando muda o que a tela mostra; null quando a conta não existe. */
+  read(parts: StampParts): Promise<string | null>;
+}
+
 export type Repos = AccessRepos &
   CatalogRepos &
   SupplierRepos &
   OrderingRepos &
   BillingRepos &
   CashRepos &
-  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo };
+  MenuRepos & {
+    audit: AuditRepo;
+    exceptionReviews: ExceptionReviewRepo;
+    shell: ShellRepo;
+    stamps: ScreenStampRepo;
+  };
 
 /** Consultas que atravessam restaurantes antes de saber qual é o do usuário. */
 export interface GlobalLookups {

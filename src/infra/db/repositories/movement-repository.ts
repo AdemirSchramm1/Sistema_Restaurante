@@ -1,6 +1,12 @@
-import { and, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { AdjustmentRequestRecord, MovementRecord, MovementRepo } from "@/application/inventory/ports";
+import type {
+  AdjustmentRequestRecord,
+  MovementRecord,
+  MovementRepo,
+  NewMovement,
+} from "@/application/inventory/ports";
+import type { StockItem } from "@/domain/inventory/movement";
 import { d } from "@/domain/shared/decimal";
 import type { Tx } from "../db";
 import {
@@ -109,6 +115,38 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
     selfDecided: x.r.selfDecided,
   });
 
+  const movementRow = (m: NewMovement) => ({
+    id: m.id,
+    restaurantId,
+    type: m.type,
+    itemId: m.itemId,
+    quantity: m.quantity.toString(),
+    enteredQuantity: m.enteredQuantity.toString(),
+    enteredUnit: m.enteredUnit,
+    unitCost: m.unitCost.toString(),
+    totalCost: m.totalCost.toString(),
+    reasonId: m.reasonId,
+    notes: m.notes,
+    occurredAt: m.occurredAt,
+    reversesId: m.reversesId,
+    approvedBy: m.approvedBy,
+    idempotencyKey: m.idempotencyKey,
+    supplierId: m.supplierId ?? null,
+    orderId: m.orderId ?? null,
+    createdAt: m.recordedAt,
+    createdBy: m.recordedBy,
+  });
+
+  const stockItem = (item: typeof items.$inferSelect, quantity: string): StockItem => ({
+    id: item.id,
+    active: item.active,
+    stockUnit: UNIT_CODE_BY_ID[item.stockUnitId]!,
+    purchaseUnitLabel: item.purchaseUnitLabel,
+    purchaseFactor: dec(item.purchaseFactor),
+    averageCost: dec(item.averageCost),
+    balance: d(quantity),
+  });
+
   return {
     async lockItem(itemId) {
       const [item] = await tx.select().from(items).where(eq(items.id, itemId)).for("update");
@@ -118,39 +156,48 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
         .values({ itemId, restaurantId, quantity: "0", updatedAt: new Date(0) })
         .onConflictDoNothing();
       const [b] = await tx.select().from(stockBalances).where(eq(stockBalances.itemId, itemId)).for("update");
-      return {
-        id: item.id,
-        active: item.active,
-        stockUnit: UNIT_CODE_BY_ID[item.stockUnitId]!,
-        purchaseUnitLabel: item.purchaseUnitLabel,
-        purchaseFactor: dec(item.purchaseFactor),
-        averageCost: dec(item.averageCost),
-        balance: d(b!.quantity),
-      };
+      return stockItem(item, b!.quantity);
+    },
+
+    async lockItems(itemIds) {
+      const found = new Map<string, StockItem>();
+      if (itemIds.length === 0) return found;
+      const ids = [...itemIds];
+      // Mesma ordem de trava de sempre (por id): duas baixas ao mesmo tempo não se travam.
+      const rows = await tx
+        .select()
+        .from(items)
+        .where(inArray(items.id, ids))
+        .orderBy(asc(items.id))
+        .for("update");
+      if (rows.length === 0) return found;
+      await tx
+        .insert(stockBalances)
+        .values(rows.map((r) => ({ itemId: r.id, restaurantId, quantity: "0", updatedAt: new Date(0) })))
+        .onConflictDoNothing();
+      const balances = await tx
+        .select()
+        .from(stockBalances)
+        .where(
+          inArray(
+            stockBalances.itemId,
+            rows.map((r) => r.id),
+          ),
+        )
+        .orderBy(asc(stockBalances.itemId))
+        .for("update");
+      const quantity = new Map(balances.map((b) => [b.itemId, b.quantity]));
+      for (const r of rows) found.set(r.id, stockItem(r, quantity.get(r.id)!));
+      return found;
     },
 
     async insert(m) {
-      await tx.insert(stockMovements).values({
-        id: m.id,
-        restaurantId,
-        type: m.type,
-        itemId: m.itemId,
-        quantity: m.quantity.toString(),
-        enteredQuantity: m.enteredQuantity.toString(),
-        enteredUnit: m.enteredUnit,
-        unitCost: m.unitCost.toString(),
-        totalCost: m.totalCost.toString(),
-        reasonId: m.reasonId,
-        notes: m.notes,
-        occurredAt: m.occurredAt,
-        reversesId: m.reversesId,
-        approvedBy: m.approvedBy,
-        idempotencyKey: m.idempotencyKey,
-        supplierId: m.supplierId ?? null,
-        orderId: m.orderId ?? null,
-        createdAt: m.recordedAt,
-        createdBy: m.recordedBy,
-      });
+      await tx.insert(stockMovements).values(movementRow(m));
+    },
+
+    async insertMany(ms) {
+      if (ms.length === 0) return;
+      await tx.insert(stockMovements).values(ms.map(movementRow));
     },
 
     async addToBalance(itemId, delta, at) {
@@ -158,6 +205,19 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
         .update(stockBalances)
         .set({ quantity: sql`${stockBalances.quantity} + ${delta.toString()}`, updatedAt: at })
         .where(eq(stockBalances.itemId, itemId));
+    },
+
+    async addToBalances(deltas, at) {
+      if (deltas.size === 0) return;
+      const values = sql.join(
+        [...deltas].map(([itemId, delta]) => sql`(${itemId}::uuid, ${delta.toString()}::numeric)`),
+        sql`, `,
+      );
+      await tx.execute(sql`
+        update ${stockBalances}
+           set quantity = ${stockBalances.quantity} + v.delta, updated_at = ${at}
+          from (values ${values}) as v(item_id, delta)
+         where ${stockBalances.itemId} = v.item_id`);
     },
 
     async setCosts(itemId, c) {
@@ -176,6 +236,14 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
         .update(items)
         .set({ stockUnitLockedAt: at })
         .where(and(eq(items.id, itemId), sql`${items.stockUnitLockedAt} is null`));
+    },
+
+    async lockStockUnits(itemIds, at) {
+      if (itemIds.length === 0) return;
+      await tx
+        .update(items)
+        .set({ stockUnitLockedAt: at })
+        .where(and(inArray(items.id, [...itemIds]), isNull(items.stockUnitLockedAt)));
     },
 
     async findByIdempotencyKey(key) {

@@ -6,5 +6,11 @@
   tabela com `restaurant_id`, com política `restaurant_id = current_setting('app.restaurant_id')::uuid`.
   Cada transação faz `set_config('app.restaurant_id', $1, true)` (`withTenantTx`). A aplicação usa
   um papel sem `BYPASSRLS`; migrações usam o papel dono.
+- **Revisão (spec 020, 2026-12-02)**: `withTenantTx` não usa mais a `db.transaction` do Drizzle. Pega
+  uma conexão do pool e manda `begin; select set_config('app.restaurant_id', '<uuid>', true)` numa
+  ida só (consulta simples; o id é conferido como UUID antes e vem sempre da sessão ou do acesso da
+  mesa, nunca do cliente), entrega um Drizzle ligado a essa conexão e termina com `commit` ou
+  `rollback`; se o `rollback` falhar, a conexão é descartada. Uma ida a menos em toda transação
+  (`tests/integration/performance/tenant-tx.test.ts`); o teste de isolamento continua igual.
 - **Consequências**: toda escrita e leitura de negócio passa por `withTenantTx`; teste de isolamento
   roda com e sem o filtro da aplicação. Alternativas: só filtro na aplicação; schema por tenant.

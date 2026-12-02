@@ -168,7 +168,8 @@ export async function getStaffMenu(
     const table = await activeTable(repos, tableId);
     if (!table.ok) return table;
     const settings = await repos.orderingSettings.get();
-    const open = (await openTabsByTable(repos)).get(tableId);
+    const tab = await repos.tabs.openForTable(tableId);
+    const open = tab ? { tab, totals: tabTotals(tab) } : null;
     const menu = await staffMenu(repos, businessDay(deps.clock.now(), settings.timezone));
     return ok({
       table: { id: table.value.id, name: table.value.name },
@@ -289,8 +290,9 @@ export async function listTableOrders(
     const table = UUID.test(tableId) ? await repos.tables.get(tableId) : null;
     if (!table) return err("NOT_FOUND");
     const view = { table: { id: table.id, name: table.name } };
-    const open = (await openTabsByTable(repos)).get(tableId);
-    if (!open) return ok({ ...view, tab: null, orders: [] });
+    const tab = await repos.tabs.openForTable(tableId);
+    if (!tab) return ok({ ...view, tab: null, orders: [] });
+    const open = { tab };
     const orders = await repos.orders.listForTab(open.tab.id);
     const payments = activePayments(await repos.tabs.payments(open.tab.id));
     const totals = tabTotals({

@@ -18,7 +18,7 @@ export default async function Page() {
   if (!r.ok) return <NoAccess />;
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={10} />
+      <AutoRefresh seconds={10} stamp="lancar" />
       <PageHeader title="Lançar pedido" description="Escolha a mesa para lançar o pedido." />
       <TableGrid
         tables={r.value.tables}

@@ -26,6 +26,19 @@ async function rows<T>(tx: Tx, q: SQL): Promise<T[]> {
   return r.rows as T[];
 }
 
+/** Itens ativos no ponto de reposição (o número do Repor no casco). */
+export const countAtReorderPointSql = (restaurantId: string) =>
+  sql`select count(*)::int as n
+        from items i left join stock_balances b on b.item_id = i.id
+       where i.restaurant_id = ${restaurantId} and i.active and i.reorder_point is not null
+         and coalesce(b.quantity, 0) <= i.reorder_point`;
+
+/** Itens com saldo negativo, ativos ou não (spec 011, FR-007). */
+export const countNegativeBalanceSql = (restaurantId: string) =>
+  sql`select count(*)::int as n
+        from items i join stock_balances b on b.item_id = i.id
+       where i.restaurant_id = ${restaurantId} and b.quantity < 0`;
+
 export function reportRepository(tx: Tx, restaurantId: string): ReportRepo {
   const inPeriod = (from: Date, to: Date) =>
     sql`m.restaurant_id = ${restaurantId} and m.occurred_at >= ${from.toISOString()} and m.occurred_at <= ${to.toISOString()}`;
@@ -90,23 +103,7 @@ export function reportRepository(tx: Tx, restaurantId: string): ReportRepo {
     },
 
     async countAtReorderPoint() {
-      const [r] = await rows<{ n: number }>(
-        tx,
-        sql`select count(*)::int as n
-              from items i left join stock_balances b on b.item_id = i.id
-             where i.restaurant_id = ${restaurantId} and i.active and i.reorder_point is not null
-               and coalesce(b.quantity, 0) <= i.reorder_point`,
-      );
-      return r!.n;
-    },
-
-    async countNegativeBalance() {
-      const [r] = await rows<{ n: number }>(
-        tx,
-        sql`select count(*)::int as n
-              from items i join stock_balances b on b.item_id = i.id
-             where i.restaurant_id = ${restaurantId} and b.quantity < 0`,
-      );
+      const [r] = await rows<{ n: number }>(tx, countAtReorderPointSql(restaurantId));
       return r!.n;
     },
 

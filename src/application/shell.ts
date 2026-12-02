@@ -18,22 +18,22 @@ export type ShellInfo = {
 };
 
 /**
- * Cabeçalho da tela numa transação só (spec 012, R5). Quem não vê o estoque não conta o Repor
- * (nem gera tentativa negada a cada tela).
+ * Cabeçalho da tela numa consulta só (spec 012, R5; spec 020, FR-003). Quem não vê o estoque não
+ * conta o Repor (nem gera tentativa negada a cada tela). A semana atual sai no domínio, pelo fuso do
+ * restaurante que vem na mesma consulta.
  */
 export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Result<ShellInfo>> {
-  const countsReorder = can(ctx.roles, "catalog.read");
-  const seesReviews = can(ctx.roles, "audit.read");
+  const stock = can(ctx.roles, "catalog.read");
+  const reviews = can(ctx.roles, "audit.read");
   return deps.tenant(ctx.restaurantId, async (repos) => {
-    const restaurant = await repos.restaurants.get();
-    if (!restaurant) return err("NOT_FOUND");
-    const reorderCount = countsReorder ? await repos.reports.countAtReorderPoint() : null;
-    const negativeCount = countsReorder ? await repos.reports.countNegativeBalance() : null;
-    const pendingReviewWeeks = seesReviews
-      ? await repos.exceptionReviews.pendingWeeks(
-          weekStartOf(businessDay(deps.clock.now(), restaurant.timezone)),
-        )
-      : null;
-    return ok({ restaurantName: restaurant.name, reorderCount, negativeCount, pendingReviewWeeks });
+    const row = await repos.shell.read({ stock, reviews });
+    if (!row) return err("NOT_FOUND");
+    const thisWeek = weekStartOf(businessDay(deps.clock.now(), row.timezone));
+    return ok({
+      restaurantName: row.name,
+      reorderCount: row.reorderCount,
+      negativeCount: row.negativeCount,
+      pendingReviewWeeks: row.unreviewedWeeks?.filter((w) => w < thisWeek) ?? null,
+    });
   });
 }

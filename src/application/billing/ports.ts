@@ -121,6 +121,8 @@ export interface TabRepo {
   /** +1 na versão: algo da conta mudou (pagamento, pedido cancelado). */
   touch(id: string, audit: Audit): Promise<void>;
   listOpen(): Promise<OpenTabRow[]>;
+  /** A conta aberta de uma mesa, com pedidos e pagamentos, numa consulta só (spec 020, FR-004). */
+  openForTable(tableId: string): Promise<OpenTabRow | null>;
   payments(tabId: string): Promise<TabPaymentRecord[]>;
   events(tabId: string): Promise<TabEventRecord[]>;
   paymentByClientRequest(tabId: string, clientRequestId: string): Promise<TabPaymentRecord | null>;

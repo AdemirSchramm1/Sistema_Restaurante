@@ -153,7 +153,7 @@ describe("baixa do estoque ao começar o preparo (spec 011, US4)", () => {
   it("falha no meio da baixa desfaz a mudança de situação", async () => {
     const env = testEnv();
     const { chef, orderId } = await setup(env);
-    let inserts = 0;
+    // As linhas já foram gravadas (em lote, spec 020) quando o saldo falha.
     const failing: Deps = {
       ...env.deps,
       tenant: (restaurantId, fn) =>
@@ -162,9 +162,8 @@ describe("baixa do estoque ao começar o preparo (spec 011, US4)", () => {
             ...repos,
             movements: {
               ...repos.movements,
-              insert: async (mv) => {
-                if (++inserts === 2) throw new Error("falha no meio da baixa");
-                return repos.movements.insert(mv);
+              addToBalances: async () => {
+                throw new Error("falha no meio da baixa");
               },
             },
           }),

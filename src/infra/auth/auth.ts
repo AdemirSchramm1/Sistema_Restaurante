@@ -29,7 +29,8 @@ export function createAuth(cfg: AuthConfig) {
         verification: schema.verifications,
       },
     }),
-    advanced: { database: { generateId: () => uuidv7() } },
+    // `joins`: sessão e usuário numa consulta só em toda tela e ação (spec 020, FR-003).
+    advanced: { database: { generateId: () => uuidv7(), joins: true } },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,

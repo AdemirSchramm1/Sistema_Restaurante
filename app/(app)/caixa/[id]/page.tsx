@@ -47,7 +47,7 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
   const owing = t.remaining.gt(0);
   return (
     <div className="grid gap-4">
-      {t.status === "OPEN" && <AutoRefresh seconds={10} />}
+      {t.status === "OPEN" && <AutoRefresh seconds={10} stamp="conta" stampId={t.id} />}
       <PageHeader
         title={`Mesa ${t.tableName} · ${t.status === "OPEN" ? "conta aberta" : "conta fechada"}`}
         back={

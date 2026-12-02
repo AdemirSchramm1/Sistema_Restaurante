@@ -1,31 +1,42 @@
 # Desempenho
 
-> Criado na spec 012. Números e decisões em
-> [specs/012-nova-cara-e-desempenho/research.md](../../specs/012-nova-cara-e-desempenho/research.md).
+> Criado na spec 012; revisto na 020. Números e decisões em
+> [specs/012-nova-cara-e-desempenho/research.md](../../specs/012-nova-cara-e-desempenho/research.md) e
+> [specs/020-acelerar-telas-e-acoes/research.md](../../specs/020-acelerar-telas-e-acoes/research.md).
 
 ## O que pesa
 
-Em produção o app roda na Vercel e o banco no Neon. Cada ida e volta ao banco custa alguns
-milissegundos (medimos com 5 ms), então **o tempo de uma tela é, quase todo, o número de idas ao
-banco feitas em série**. Código mais esperto no servidor muda pouco; consulta a menos muda muito.
-Antes de otimizar, meça (abaixo).
+Em produção o app vai rodar na Vercel e o banco no Neon. Cada ida e volta ao banco custa de 1 a
+5 ms na mesma região, e mais de 100 ms em regiões diferentes (ainda sem deploy: a latência real é
+premissa a conferir). Então **o tempo de uma tela é, quase todo, a profundidade: o número de idas
+ao banco feitas em série** no caminho mais longo. Código mais esperto no servidor muda pouco;
+consulta a menos no caminho mais longo muda muito. A profundidade se mede como (tempo a 20 ms −
+tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de otimizar, meça.
 
 ## Regras do código
 
 1. **Sessão e contexto uma vez por carregamento.** `currentSession()` e `currentContext()`
    (`src/actions/_session.ts`) usam o `cache()` do React: layouts e página do mesmo carregamento
-   leem a sessão uma vez só. Chame `requireContext()` à vontade.
+   leem a sessão uma vez só. Chame `requireContext()` à vontade. A sessão e o usuário vêm numa
+   consulta (`advanced.database.joins` do Better Auth com as relações do Drizzle em
+   `schema/auth.ts`; `tests/integration/performance/session.test.ts`).
 2. **Contexto numa consulta.** `app_membership_for_user` devolve restaurante, situação do membro e
    papéis de uma vez (`tests/integration/access/context.test.ts`).
-3. **Uma transação por caso de uso.** O cabeçalho (`getShellInfo`) lê o nome do restaurante e a
-   contagem do Repor na mesma transação (`tests/integration/shell.test.ts`). Caso de uso novo não
-   abre uma transação para cada leitura.
+3. **Uma transação por caso de uso, e o mínimo de consultas em série dentro dela.** O casco
+   (`getShellInfo`) lê nome, Repor, saldo negativo e semanas sem revisão numa consulta só
+   (`ShellRepo`, `tests/integration/performance/shell.test.ts`). A transação do restaurante manda
+   `begin` e o `set_config` do RLS numa ida (`withTenantTx`, ADR 0004): uma leitura = 3 idas
+   (`tenant-tx.test.ts`). Leitura de lista com filhos usa subconsulta com `json_agg` em vez de uma
+   consulta por tabela filha: pedidos com linhas, adicionais e retiradas em 2 consultas
+   (`order-load.test.ts`); contas abertas com pedidos e pagamentos em 1 (`open-tabs.test.ts`).
 4. **Leituras independentes em paralelo.** Na página, use `Promise.all` para casos de uso que não
    dependem um do outro (caixa: contas e taxa; cardápio: pratos e pedidos da mesa; detalhe do item:
    árvore, histórico, lançamentos, fornecedores…). Primeiro o que decide o 404, depois o resto junto.
 5. **Gravar em lote.** O envio do pedido grava linhas, adicionais e retiradas com um `insert` cada,
    qualquer que seja o tamanho do pedido (`tests/integration/performance/submit-order.test.ts` conta
-   as consultas).
+   as consultas). A baixa do estoque no "Começar preparo" e o estorno no cancelamento também (020):
+   `lockItems` trava todos os itens por id, e lançamentos, saldos, unidades e auditoria saem com uma
+   consulta cada (`order-sale.test.ts`: 1 e 5 itens, mesmo número de consultas).
 6. **Junção em memória por mapa.** Para juntar listas (linhas por pedido, subgrupos por grupo…), use
    `groupBy` (`src/domain/shared/collections.ts`), nunca `filter` dentro de `map`.
 7. **Toda consulta de tela usa índice.** `tests/integration/performance/indexes.test.ts` roda as
@@ -45,12 +56,26 @@ Antes de otimizar, meça (abaixo).
    tipo 48 ms, só negadas na página 5 94 ms. O aviso de revisão do gerente usa o índice parcial
    `adjustment_requests_exceptions (restaurant_id, decided_at) where self_decided and status = 'APPROVED'`.
 
-10. **Link sem pré-carga.** Todo link interno usa `Link` de `src/components/ui/link.tsx` (o lint
-    recusa `next/link`), que desliga a pré-carga do Next. As telas que se atualizam sozinhas
-    (cozinha e garçom a cada 5 s; caixa, conta aberta e Lançar pedido a cada 10 s) chamam
-    `router.refresh()`, que apaga a pré-carga; com ela ligada, cada link visível pedia a página de
-    novo a cada atualização. As páginas são dinâmicas e sem `loading.tsx`, então a pré-carga só
-    trazia a casca (1,4 kB) e não deixava o clique mais rápido. Veja "Carga real" abaixo.
+10. **Link sem pré-carga e sem `loading.tsx`.** Todo link interno usa `Link` de
+    `src/components/ui/link.tsx` (o lint recusa `next/link`), que desliga a pré-carga do Next. As
+    telas que se atualizam sozinhas (cozinha e garçom a cada 5 s; caixa, conta aberta e Lançar
+    pedido a cada 10 s) renderizam de novo, o que apaga a pré-carga; com ela ligada, cada link
+    visível pedia a página de novo a cada atualização. O retorno do clique é o ícone do item do menu
+    girando (`NavIcon` com `useLinkStatus`, 1 a 6 ms depois do clique). `loading.tsx` foi medido na
+    020 e saiu: o React segura o conteúdo 300 ms depois de mostrar o esqueleto, e as telas que
+    ficavam prontas em 64 a 122 ms passaram a 324 a 340 ms (banco a 5 ms). Veja "Carga real".
+11. **Botão de operação responde no toque.** Os passos da cozinha e do garçom ("Começar preparo",
+    "Pronto", "Entregue") usam `useOptimisticSteps` (`src/components/ordering/optimistic-step.tsx`):
+    o pedido muda de coluna (ou some) no toque; com erro, volta e mostra o aviso. O próximo botão do
+    mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o mesmo padrão.
+12. **Carimbo antes de buscar.** A atualização automática da equipe pergunta primeiro "mudou
+    algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta só por
+    índice, 44 bytes. Busca a tela inteira só quando o carimbo muda, quando a resposta não traz
+    carimbo ou a cada 60 s. O carimbo soma contagens e versões do que está em aberto (não o maior
+    horário: uma transação que confirma depois de outra ainda muda a contagem). Tela nova que se
+    atualiza sozinha ganha um carimbo em `screen-stamp-repository.ts`, um caso em
+    `screen-stamp.test.ts` para cada coisa que muda a tela e uma linha em `indexes.test.ts`. O
+    tablet da mesa (016) já fazia assim.
 
 ## Carga real (2026-11-29)
 
@@ -107,7 +132,45 @@ O relatório sai na tela e em `reports/carga-<hora>.json`.
 
 ## Como medir
 
-Precisa do Docker com o banco do projeto (`pnpm db:up`) e de um build de produção.
+Precisa do Docker com o banco do projeto (`pnpm db:up`), do restaurante de exemplo (`pnpm db:seed`)
+e de um build de produção. O número principal é a **profundidade**; o total de consultas vem depois.
+
+```bash
+# Três apps iguais: banco direto, a 5 ms e a 20 ms de ida e volta
+node scripts/perf/latency-proxy.mjs 5441 5432 2.5 &
+node scripts/perf/latency-proxy.mjs 5442 5432 10 &
+pnpm build
+pnpm start &
+DATABASE_URL=postgres://app_login:app_login@localhost:5441/restaurante pnpm start -p 3001 &
+DATABASE_URL=postgres://app_login:app_login@localhost:5442/restaurante pnpm start -p 3002 &
+
+# Cookie de alguém do restaurante de exemplo e 55 pedidos abertos
+node scripts/perf/seed-cookie.mjs MANAGER > /tmp/cookie.txt
+scripts/perf/open-orders.sh 50
+
+# Profundidade: tela inteira local e a 20 ms; (20 ms − local) ÷ 20
+for b in 3000 3002; do METRIC=time_total BASE_URL=http://localhost:$b \
+  scripts/perf/ttfb.sh /tmp/cookie.txt /pedidos/cozinha /pedidos/garcom /caixa /estoque/itens; done
+scripts/perf/serial-queries.sh /tmp/cookie.txt /caixa      # as consultas de cada conexão, em ordem
+
+# Ações e navegação (o último número é a CPU: 4 = celular ou tablet barato)
+node scripts/perf/action-start.mjs http://localhost:3002 /tmp/cookie.txt 4   # Começar preparo
+node scripts/perf/action-ready.mjs http://localhost:3002 /tmp/cookie.txt 4   # Pronto
+node scripts/perf/nav-click.mjs http://localhost:3002 /tmp/cookie.txt 4      # clique no menu
+node scripts/perf/customer-submit.mjs http://localhost:3001 4                # envio pelo QR code
+
+# Atualização automática: grava uma e refaz 15 vezes (tempo, kB, consultas)
+node scripts/perf/refresh-tick.mjs http://localhost:3000 /tmp/cookie.txt /pedidos/cozinha /tmp/tick.json
+node scripts/perf/refresh-replay.mjs /tmp/tick.json /tmp/cookie.txt /pedidos/cozinha http://localhost:3001
+```
+
+As ações, a navegação e as consultas pedem o log de todas as consultas (passo 1 abaixo).
+`nav-queries.mjs` mostra que a navegação dentro de `(app)` não roda o casco; `js-weight.mjs` dá o
+peso do JS por tela; `refresh-dump.mjs` grava uma resposta inteira da atualização.
+
+O roteiro da 012 (restaurante novo, total de consultas e primeiro byte). O passo 1 liga o log de
+consultas que os roteiros acima usam. Use `METRIC=time_total` na profundidade: com um `Suspense` na
+página, o primeiro byte sai antes das consultas dela.
 
 ```bash
 # 1. Log de todas as consultas no banco local (desligar no fim com "alter system reset log_statement")
@@ -148,6 +211,32 @@ Restaurante recém-criado, gerente logado, mesmo computador antes e depois.
 | `/caixa` | 34 | 16 | 109,2 ms | 55,6 ms |
 
 Detalhes, banco local e o que sobrou em [research.md](../../specs/012-nova-cara-e-desempenho/research.md#r12-depois).
+
+## Resultado da 020
+
+Restaurante de exemplo com 55 pedidos abertos, gerente logado, mesma máquina antes e depois (4
+núcleos, app, banco e navegador juntos). Antes: `main` em `9c36187`. Detalhes em
+[research.md](../../specs/020-acelerar-telas-e-acoes/research.md#6-depois-medido).
+
+| Tela (tela inteira) | Profundidade antes | Depois | a 20 ms, antes | Depois |
+|---|---|---|---|---|
+| `/pedidos/cozinha` | 12,5 | 8,4 | 276 ms | 192 ms |
+| `/pedidos/garcom` | 10,5 | 6,4 | 226 ms | 141 ms |
+| `/pedidos/lancar` | 15,8 | 9,6 | 332 ms | 206 ms |
+| `/pedidos/lancar/[mesa]` | 18,8 | 14,8 | 399 ms | 318 ms |
+| `/caixa` | 10,4 | 8,6 | 224 ms | 187 ms |
+| `/caixa/[id]` | 15,5 | 11,3 | 328 ms | 244 ms |
+| `/estoque/itens` | 10,2 | 6,4 | 219 ms | 143 ms |
+
+| Ação, banco a 20 ms | Antes | Depois |
+|---|---|---|
+| "Começar preparo": clique até a tela mudar | 1,9 a 3,9 s | 36 a 58 ms (82 a 124 ms com CPU 4x) |
+| "Começar preparo": resposta do servidor | 1,9 a 3,9 s; 50 a 220 consultas | 0,70 a 0,90 s; 38 a 41 consultas |
+| "Pronto": clique até a tela mudar (CPU 4x) | 0,9 a 1,4 s | 94 a 173 ms |
+| "Pronto": resposta do servidor | 34 consultas | 0,41 a 0,51 s; 22 consultas |
+| Clique no menu até a 1ª mudança (CPU 4x) | 248 a 426 ms | 5 a 6 ms |
+| Atualização da cozinha sem novidade | 21 consultas, 51 kB | 5 consultas, 44 bytes |
+| Atualização da cozinha com novidade (ou a cada 60 s) | 21 consultas, 51 kB | 13 consultas, 49 kB |
 
 ## Tablet da mesa (016)
 

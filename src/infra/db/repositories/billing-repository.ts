@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type {
   BillingSettingsRepo,
   ClosedTabRow,
+  OpenTabRow,
   TabPaymentRecord,
   TabRecord,
   TabRepo,
@@ -21,7 +22,6 @@ import {
   users,
 } from "../schema";
 import { dec, isUniqueViolation, str, withSavepoint } from "./util";
-import { groupBy } from "@/domain/shared/collections";
 
 const closer = alias(users, "closer");
 const payer = alias(users, "payer");
@@ -93,6 +93,48 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       f.tableId ? eq(tableTabs.tableId, f.tableId) : undefined,
     );
 
+  /**
+   * Contas abertas com os pedidos (situação e total) e os pagamentos de cada uma numa consulta
+   * (spec 020): o Caixa, o Lançar pedido e a mesa do Lançar pedido. Antes eram 3 idas em série.
+   */
+  async function readOpenTabs(where: SQL, order: SQL): Promise<OpenTabRow[]> {
+    const r = await tx.execute(sql`
+      select t.id, t.table_id, d.name as table_name, t.opened_at, t.service_rate, t.service_waived, t.version,
+             coalesce((select json_agg(json_build_object('status', o.status, 'total', o.total::text))
+                         from ${orders} o where o.tab_id = t.id), '[]') as orders,
+             coalesce((select json_agg(json_build_object(
+                                'amount', p.amount::text,
+                                'removed', exists (select 1 from ${tabPaymentRemovals} r where r.payment_id = p.id)))
+                         from ${tabPayments} p where p.tab_id = t.id), '[]') as payments
+        from ${tableTabs} t
+        join ${diningTables} d on d.id = t.table_id
+       where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and ${where}
+       ${order}`);
+    return (
+      r.rows as {
+        id: string;
+        table_id: string;
+        table_name: string;
+        opened_at: string | Date;
+        service_rate: string | null;
+        service_waived: boolean;
+        version: number;
+        orders: { status: OpenTabRow["orders"][number]["status"]; total: string }[];
+        payments: { amount: string; removed: boolean }[];
+      }[]
+    ).map((row) => ({
+      id: row.id,
+      tableId: row.table_id,
+      tableName: row.table_name,
+      openedAt: new Date(row.opened_at),
+      serviceRate: dec(row.service_rate),
+      serviceWaived: row.service_waived,
+      version: row.version,
+      orders: row.orders.map((o) => ({ status: o.status, total: d(o.total) })),
+      payments: row.payments.map((p) => ({ amount: d(p.amount), removed: p.removed })),
+    }));
+  }
+
   return {
     async openForOrder(tableId, at, serviceRate) {
       // Um comando só: abre a conta ou, se a mesa já tem uma aberta, trava e soma 1 na versão dela.
@@ -133,43 +175,11 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       await bump(id, audit.at, audit.by);
     },
 
-    async listOpen() {
-      const tabs = await tx
-        .select({
-          id: tableTabs.id,
-          tableId: tableTabs.tableId,
-          tableName: diningTables.name,
-          openedAt: tableTabs.openedAt,
-          serviceRate: tableTabs.serviceRate,
-          serviceWaived: tableTabs.serviceWaived,
-          version: tableTabs.version,
-        })
-        .from(tableTabs)
-        .innerJoin(diningTables, eq(diningTables.id, tableTabs.tableId))
-        .where(eq(tableTabs.status, "OPEN"))
-        .orderBy(asc(tableTabs.openedAt), asc(tableTabs.id));
-      if (!tabs.length) return [];
-      const tabIds = tabs.map((t) => t.id);
-      const tabOrders = await tx
-        .select({ tabId: orders.tabId, status: orders.status, total: orders.total })
-        .from(orders)
-        .where(inArray(orders.tabId, tabIds));
-      const paid = await tx
-        .select({
-          tabId: tabPayments.tabId,
-          amount: tabPayments.amount,
-          removed: sql<boolean>`not ${notRemoved}`,
-        })
-        .from(tabPayments)
-        .where(inArray(tabPayments.tabId, tabIds));
-      const ordersByTab = groupBy(tabOrders, (o) => o.tabId);
-      const paidByTab = groupBy(paid, (p) => p.tabId);
-      return tabs.map((t) => ({
-        ...t,
-        serviceRate: dec(t.serviceRate),
-        orders: (ordersByTab.get(t.id) ?? []).map((o) => ({ status: o.status, total: d(o.total) })),
-        payments: (paidByTab.get(t.id) ?? []).map((p) => ({ amount: d(p.amount), removed: p.removed })),
-      }));
+    listOpen: () => readOpenTabs(sql`true`, sql`order by t.opened_at, t.id`),
+
+    async openForTable(tableId) {
+      const [tab] = await readOpenTabs(sql`t.table_id = ${tableId}`, sql``);
+      return tab ?? null;
     },
 
     async payments(tabId) {

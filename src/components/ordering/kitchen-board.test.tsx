@@ -191,3 +191,77 @@ describe("quadro da cozinha (spec 009 US4)", () => {
     expect(done.className).toContain("bg-success");
   });
 });
+
+describe("cozinha responde no toque (spec 020, US1)", () => {
+  const deferred = () => {
+    let resolve!: (s: ActionState) => void;
+    const promise = new Promise<ActionState>((r) => (resolve = r));
+    return { promise, resolve };
+  };
+  const column = (name: string) => screen.getByRole("region", { name });
+  const stale = {
+    ok: false as const,
+    error: { code: "STALE_RECORD" as const, message: "Este pedido mudou em outra tela." },
+    at: 1,
+  };
+
+  it("'Começar preparo' leva o cartão para Em preparo antes de o servidor responder", async () => {
+    const answer = deferred();
+    const advance = vi.fn(() => answer.promise);
+    render(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+
+    expect(within(column("Em preparo")).getByRole("article", { name: "Pedido 1, Mesa 12" })).toBeTruthy();
+    expect(within(column("Recebidos")).queryByRole("article")).toBeNull();
+    expect(advance).toHaveBeenCalledTimes(1);
+    const data = (advance.mock.calls[0] as unknown as [ActionState, FormData])[1];
+    expect(Object.fromEntries(data)).toEqual({ id: "o1", version: "1", to: "PREPARING" });
+    await act(async () => answer.resolve({ ok: true, data: null, at: 1 }));
+  });
+
+  it("'Pronto' leva o cartão para Prontos na hora", async () => {
+    const answer = deferred();
+    render(
+      <KitchenBoard {...props} advance={() => answer.promise} orders={[order({ status: "PREPARING" })]} />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Pronto" }));
+    });
+    expect(within(column("Prontos")).getByRole("article", { name: "Pedido 1, Mesa 12" })).toBeTruthy();
+    await act(async () => answer.resolve({ ok: true, data: null, at: 1 }));
+  });
+
+  it("se o servidor recusa, o cartão volta e o aviso aparece", async () => {
+    const answer = deferred();
+    render(<KitchenBoard {...props} advance={() => answer.promise} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    await act(async () => answer.resolve(stale));
+
+    const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
+    expect(within(card).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
+    expect(within(column("Em preparo")).queryByRole("article")).toBeNull();
+  });
+});
+
+describe("cozinha: o próximo botão espera o servidor (spec 020, US1)", () => {
+  it("logo depois de 'Começar preparo', o 'Pronto' do mesmo pedido fica desligado até a resposta", async () => {
+    let resolve!: (s: ActionState) => void;
+    render(
+      <KitchenBoard
+        {...props}
+        advance={() => new Promise<ActionState>((r) => (resolve = r))}
+        orders={[order({})]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    expect((screen.getByRole("button", { name: "Pronto" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => resolve({ ok: true, data: null, at: 1 }));
+  });
+});

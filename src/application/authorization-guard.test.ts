@@ -122,6 +122,9 @@ describe("casos de uso com usuário logado conferem a permissão", () => {
     "src/application/cash/shared.ts#mayClose",
     // Casco da equipe: nome do restaurante e contadores do menu, que já olham o papel com `can`.
     "src/application/shell.ts#getShellInfo",
+    // Carimbo da atualização automática (spec 020): confere com `can` a mesma ação da tela, sem
+    // gravar uma tentativa negada a cada 5 s; a tela, quando abre, registra a negada.
+    "src/application/screen-stamp.ts#screenStamp",
   ]);
 
   const fns = sourceFiles("src/application").flatMap((f) => exportedFunctions(f).fns);
