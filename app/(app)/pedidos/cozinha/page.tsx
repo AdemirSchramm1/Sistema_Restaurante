@@ -22,7 +22,7 @@ export default async function Page() {
   if (!r.ok) return <NoAccess />;
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={5} />
+      <AutoRefresh seconds={5} stamp="cozinha" />
       <PageHeader title="Cozinha" description="Pedidos das mesas por etapa. A tela se atualiza sozinha." />
       <KitchenBoard
         serverNow={r.value.serverNow}

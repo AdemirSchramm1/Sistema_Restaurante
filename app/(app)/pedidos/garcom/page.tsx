@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/garcom"
   if (!r.ok) return <NoAccess />;
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={5} />
+      <AutoRefresh seconds={5} stamp="garcom" />
       <PageHeader
         title="Prontos para levar"
         description="Pedidos que a cozinha terminou. A tela se atualiza sozinha."

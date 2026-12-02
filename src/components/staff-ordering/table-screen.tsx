@@ -403,7 +403,7 @@ function Screen({
 
   return (
     <div className="grid grid-cols-1 gap-4 pb-24">
-      <AutoRefresh seconds={10} />
+      <AutoRefresh seconds={10} stamp="lancar" />
       <header className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
         <h1 className="font-display text-2xl font-semibold">Mesa {table.name}</h1>
         <Link href="/pedidos/lancar" className={buttonVariants({ variant: "outline", size: "lg" })}>

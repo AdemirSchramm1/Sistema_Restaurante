@@ -42,7 +42,7 @@ export default async function Page({ searchParams }: PageProps<"/caixa">) {
   if (!r.ok) return <NoAccess />;
   return (
     <div className="grid gap-4">
-      <AutoRefresh seconds={10} />
+      <AutoRefresh seconds={10} stamp="caixa" />
       <PageHeader
         title="Caixa"
         description="Mesas com conta aberta. A tela se atualiza sozinha."
