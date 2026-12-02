@@ -201,7 +201,7 @@ describe("cozinha responde no toque (spec 020, US1)", () => {
   const column = (name: string) => screen.getByRole("region", { name });
   const stale = {
     ok: false as const,
-    error: { code: "STALE_RECORD", message: "Este pedido mudou em outra tela." },
+    error: { code: "STALE_RECORD" as const, message: "Este pedido mudou em outra tela." },
     at: 1,
   };
 
@@ -245,5 +245,23 @@ describe("cozinha responde no toque (spec 020, US1)", () => {
     const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
     expect(within(card).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
     expect(within(column("Em preparo")).queryByRole("article")).toBeNull();
+  });
+});
+
+describe("cozinha: o próximo botão espera o servidor (spec 020, US1)", () => {
+  it("logo depois de 'Começar preparo', o 'Pronto' do mesmo pedido fica desligado até a resposta", async () => {
+    let resolve!: (s: ActionState) => void;
+    render(
+      <KitchenBoard
+        {...props}
+        advance={() => new Promise<ActionState>((r) => (resolve = r))}
+        orders={[order({})]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    expect((screen.getByRole("button", { name: "Pronto" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => resolve({ ok: true, data: null, at: 1 }));
   });
 });

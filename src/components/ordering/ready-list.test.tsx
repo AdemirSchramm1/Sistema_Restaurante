@@ -129,7 +129,7 @@ describe("garçom responde no toque (spec 020, US1)", () => {
     await act(async () =>
       resolve({
         ok: false,
-        error: { code: "STALE_RECORD", message: "Este pedido mudou em outra tela." },
+        error: { code: "STALE_RECORD" as const, message: "Este pedido mudou em outra tela." },
         at: 1,
       }),
     );

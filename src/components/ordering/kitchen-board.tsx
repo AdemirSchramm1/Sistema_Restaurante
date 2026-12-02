@@ -19,6 +19,7 @@ import {
 } from "@/domain/ordering/order";
 import { cn } from "@/lib/utils";
 import { KitchenNote, LineChanges } from "./line-changes";
+import { StepError, StepForm, useOptimisticSteps } from "./optimistic-step";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -136,11 +137,16 @@ export function KitchenBoard({
   // O que já estava na tela quando ela abriu; o resto chegou depois e é "Novo".
   const [seen] = useState(() => new Set(orders.map((o) => o.id)));
   const [cancelling, setCancelling] = useState<string | null>(null);
+  // Spec 020, US1: o cartão muda de coluna no toque; recusado, volta com o aviso.
+  const { shown, errors, send } = useOptimisticSteps(orders, (o, to) => ({
+    ...o,
+    status: to as OrderStatus,
+  }));
 
   return (
     <div className="grid items-start gap-4 md:grid-cols-3">
       {COLUMNS.map((col) => {
-        const list = orders.filter((o) => o.status === col.status);
+        const list = shown.filter((o) => o.status === col.status);
         return (
           <section
             key={col.status}
@@ -192,8 +198,8 @@ export function KitchenBoard({
                   <p className="sr-only">Situação: {ORDER_STATUS_LABELS[o.status]}</p>
                   <div className="flex flex-wrap items-center gap-2">
                     {o.status === "RECEIVED" && (
-                      <ActionForm
-                        action={advance}
+                      <StepForm
+                        action={send(advance, o.id, "PREPARING")}
                         hidden={{ id: o.id, version: o.version, to: "PREPARING" }}
                         submitLabel="Começar preparo"
                         variant="default"
@@ -202,9 +208,10 @@ export function KitchenBoard({
                       />
                     )}
                     {o.status === "PREPARING" && (
-                      <ActionForm
-                        action={advance}
+                      <StepForm
+                        action={send(advance, o.id, "READY")}
                         hidden={{ id: o.id, version: o.version, to: "READY" }}
+                        disabled={o.stepPending}
                         submitLabel="Pronto"
                         variant="success"
                         size="lg"
@@ -228,6 +235,7 @@ export function KitchenBoard({
                       </Button>
                     )}
                   </div>
+                  <StepError error={errors[o.id]} />
                   {cancelling === o.id && (
                     <CancelForm order={o} cancel={cancel} onClose={() => setCancelling(null)} />
                   )}
