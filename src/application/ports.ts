@@ -107,13 +107,28 @@ export interface ExceptionReviewRepo {
   insert(r: { id: string; weekStart: string; note: string | null }, audit: Audit): Promise<boolean>;
 }
 
+/** O que o casco de toda tela da equipe lê, numa consulta só (spec 020, FR-003). */
+export type ShellRow = {
+  name: string;
+  timezone: string;
+  /** Só com `stock`. */
+  reorderCount: number | null;
+  negativeCount: number | null;
+  /** Só com `reviews`: semanas com exceção sem revisão, inclusive a atual. */
+  unreviewedWeeks: string[] | null;
+};
+
+export interface ShellRepo {
+  read(parts: { stock: boolean; reviews: boolean }): Promise<ShellRow | null>;
+}
+
 export type Repos = AccessRepos &
   CatalogRepos &
   SupplierRepos &
   OrderingRepos &
   BillingRepos &
   CashRepos &
-  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo };
+  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo; shell: ShellRepo };
 
 /** Consultas que atravessam restaurantes antes de saber qual é o do usuário. */
 export interface GlobalLookups {
