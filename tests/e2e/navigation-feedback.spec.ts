@@ -2,10 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { login, seedMenu } from "../support/seed";
 
 /**
- * Spec 020, US3 (FR-005, SC-004): o clique no menu mostra retorno antes de o servidor responder, e a
- * atualização automática nunca troca a tela pelo esqueleto. Antes, nada mudava na tela até a página
- * nova chegar inteira (research.md, achado N1). O servidor fica "lento" segurando as respostas de
- * navegação (cabeçalho `rsc`) por 1,5 s.
+ * Spec 020, US3 (FR-005, SC-004): o clique no menu mostra retorno antes de o servidor responder.
+ * Antes, nada mudava na tela até a página nova chegar inteira (research.md, hipótese 1). O servidor
+ * fica "lento" segurando as respostas de navegação (cabeçalho `rsc`) por 1,5 s. Sem `loading.tsx`:
+ * medido, o esqueleto atrasava as telas rápidas em cerca de 250 ms (research.md, depois).
  */
 const DELAY = 1_500;
 
@@ -65,22 +65,4 @@ test("clique no menu com o servidor lento mostra o carregando em menos de 100 ms
   await expect(page).toHaveURL(/\/caixa$/);
   await expect(caixa).toHaveAttribute("aria-current", "page");
   await expect(caixa.locator("[data-pending]")).toHaveCount(0);
-});
-
-test("a atualização automática da cozinha não mostra o esqueleto", async ({ page }) => {
-  const s = seedMenu("plain");
-  await page.clock.install();
-  await login(page, s.chef, s.password);
-  await page.goto("/pedidos/cozinha");
-  const heading = page.getByRole("heading", { level: 1 });
-  await expect(heading).toBeVisible();
-  await slowServer(page);
-
-  const skeleton = await watchFor(page, '[data-testid="tela-carregando"]');
-  await page.clock.runFor(5_000);
-  // A atualização está no ar, segurada pelo servidor lento: a tela continua a mesma.
-  await page.waitForTimeout(DELAY / 2);
-  await expect(heading).toBeVisible();
-  await page.waitForTimeout(DELAY);
-  expect((await skeleton()).seenAt).toBeUndefined();
 });
