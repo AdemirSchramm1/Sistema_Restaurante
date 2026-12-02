@@ -1,6 +1,6 @@
 import type { Deps, Repos } from "../ports";
 import type { RequestContext } from "../context";
-import { writeMovement } from "./movements";
+import { writeMovements, type MovementToWrite } from "./movements";
 import { consumptionFor } from "../ordering/order-consumption";
 import { planCancelledSale, planSale } from "@/domain/inventory/movement";
 import { reasonByCode } from "@/domain/inventory/movement-reasons";
@@ -24,34 +24,29 @@ export async function recordOrderSale(
 ): Promise<Result<{ movementIds: string[] }>> {
   const used = await consumptionFor(repos, orderId);
   if (!used.ok) return used;
-  const movementIds: string[] = [];
-  for (const itemId of [...used.value.keys()].sort()) {
-    // O consumo só traz itens que existem (as linhas apontam para eles).
-    const item = (await repos.movements.lockItem(itemId))!;
+  // Spec 020, FR-001: trava todos os itens de uma vez (em ordem de id) e grava em lote.
+  const locked = await repos.movements.lockItems([...used.value.keys()].sort());
+  const list: MovementToWrite[] = [];
+  for (const [itemId, item] of [...locked].sort(([a], [b]) => a.localeCompare(b))) {
     const plan = planSale(item, used.value.get(itemId)!);
     // A venda só recusa quantidade que arredonda para zero na precisão do livro: essa não sai.
     if (!plan.ok) continue;
-    movementIds.push(
-      await writeMovement(
-        deps,
-        ctx,
-        repos,
-        {
-          type: "SALE_RECIPE",
-          itemId,
-          orderId,
-          reasonId: null,
-          notes: null,
-          occurredAt: deps.clock.now(),
-          reversesId: null,
-          approvedBy: null,
-          idempotencyKey: null,
-        },
-        plan.value,
-      ),
-    );
+    list.push({
+      base: {
+        type: "SALE_RECIPE",
+        itemId,
+        orderId,
+        reasonId: null,
+        notes: null,
+        occurredAt: deps.clock.now(),
+        reversesId: null,
+        approvedBy: null,
+        idempotencyKey: null,
+      },
+      plan: plan.value,
+    });
   }
-  return ok({ movementIds });
+  return ok({ movementIds: await writeMovements(deps, ctx, repos, list) });
 }
 
 /**
@@ -73,34 +68,35 @@ export async function reverseOrderSale(
   const sales = (await repos.movements.salesForOrder(orderId)).sort((a, b) =>
     a.itemId.localeCompare(b.itemId),
   );
-  const movementIds: string[] = [];
+  // Spec 020, FR-001: trava os itens das vendas de uma vez (em ordem de id) e grava em lote.
+  const locked = await repos.movements.lockItems([...new Set(sales.map((x) => x.itemId))]);
+  const list: MovementToWrite[] = [];
+  const at = deps.clock.now();
   for (const sale of sales) {
     // A venda aponta para um item que existe (chave estrangeira).
-    const item = (await repos.movements.lockItem(sale.itemId))!;
+    const item = locked.get(sale.itemId)!;
     const plan = planCancelledSale({ type: "SALE_RECIPE", ...sale }, item, ingredientsUsed, reasons);
     // Tipo e motivos são fixos aqui: a única recusa é venda já estornada, que fica como está.
     if (!plan.ok) continue;
     const common = { itemId: item.id, orderId, notes: null, approvedBy: null, idempotencyKey: null };
-    const at = deps.clock.now();
-    movementIds.push(
-      await writeMovement(
-        deps,
-        ctx,
-        repos,
-        { ...common, type: "REVERSAL", reasonId: reasons.reversal!.id, occurredAt: at, reversesId: sale.id },
-        plan.value.reversal,
-      ),
-    );
+    list.push({
+      base: {
+        ...common,
+        type: "REVERSAL",
+        reasonId: reasons.reversal!.id,
+        occurredAt: at,
+        reversesId: sale.id,
+      },
+      plan: plan.value.reversal,
+    });
     if (plan.value.loss)
-      movementIds.push(
-        await writeMovement(
-          deps,
-          ctx,
-          repos,
-          { ...common, type: "LOSS", reasonId: reasons.loss!.id, occurredAt: at, reversesId: null },
-          plan.value.loss,
-        ),
-      );
+      list.push({
+        base: { ...common, type: "LOSS", reasonId: reasons.loss!.id, occurredAt: at, reversesId: null },
+        plan: plan.value.loss,
+      });
+    // Outra venda do mesmo item vê o saldo depois destas linhas, como quando cada uma travava o item.
+    const moved = plan.value.reversal.quantity.add(plan.value.loss?.quantity ?? 0);
+    locked.set(item.id, { ...item, balance: item.balance.add(moved) });
   }
-  return movementIds;
+  return writeMovements(deps, ctx, repos, list);
 }

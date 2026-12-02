@@ -55,6 +55,8 @@ export type AuditEntry = {
 
 export interface AuditRepo {
   record(entry: AuditEntry): Promise<void>;
+  /** Vários registros num `insert` só, na ordem dada (spec 020). */
+  recordMany(entries: readonly AuditEntry[]): Promise<void>;
   history(
     entity: string,
     entityId: string,

@@ -56,6 +56,50 @@ export async function writeMovement(
   return id;
 }
 
+/** Uma linha do livro a gravar com `writeMovements`. */
+export type MovementToWrite = {
+  base: Omit<NewMovement, "id" | "recordedAt" | "recordedBy" | keyof PlannedMovement>;
+  plan: PlannedMovement;
+};
+
+/**
+ * O mesmo que `writeMovement` para várias linhas, com um número fixo de idas ao banco (spec 020,
+ * FR-001): linhas, saldos, medida travada e auditoria numa consulta cada. Os itens já estão
+ * travados (`lockItems`). Devolve os ids na ordem dada.
+ */
+export async function writeMovements(
+  deps: Deps,
+  ctx: RequestContext,
+  repos: Repos,
+  list: readonly MovementToWrite[],
+): Promise<string[]> {
+  if (list.length === 0) return [];
+  const at = deps.clock.now();
+  const rows: NewMovement[] = list.map(({ base, plan }) => ({
+    ...base,
+    ...plan,
+    id: deps.ids.next(),
+    recordedAt: at,
+    recordedBy: ctx.userId,
+  }));
+  const deltas = new Map<string, Decimal>();
+  for (const r of rows) deltas.set(r.itemId, (deltas.get(r.itemId) ?? r.quantity.mul(0)).add(r.quantity));
+  await repos.movements.insertMany(rows);
+  await repos.movements.addToBalances(deltas, at);
+  await repos.movements.lockStockUnits([...deltas.keys()], at);
+  await repos.audit.recordMany(
+    rows.map((r) => ({
+      entity: ENTITY,
+      entityId: r.id,
+      action: "CREATE" as const,
+      changes: { type: r.type, itemId: r.itemId, quantity: r.quantity.toString() },
+      userId: ctx.userId,
+      origin: ctx.origin,
+    })),
+  );
+  return rows.map((r) => r.id);
+}
+
 async function replayed(repos: Repos, key: string | null) {
   return key ? repos.movements.findByIdempotencyKey(key) : null;
 }

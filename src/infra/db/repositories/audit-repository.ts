@@ -32,6 +32,23 @@ export function auditRepository(tx: Tx, restaurantId: string, ids: IdGenerator, 
         origin: entry.origin,
       });
     },
+    async recordMany(entries) {
+      if (entries.length === 0) return;
+      const at = clock.now();
+      await tx.insert(auditLog).values(
+        entries.map((entry) => ({
+          id: ids.next(),
+          restaurantId,
+          entity: entry.entity,
+          entityId: entry.entityId,
+          action: entry.action,
+          changes: entry.changes,
+          userId: entry.userId,
+          occurredAt: at,
+          origin: entry.origin,
+        })),
+      );
+    },
     async history(entity, entityId) {
       const rows = await tx
         .select({ log: auditLog, userName: users.name })
