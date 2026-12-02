@@ -127,3 +127,108 @@ describe("atualização automática com a internet ruim", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Spec 020, US4: com `stamp`, a tela pergunta primeiro "mudou algo?" (uma consulta, poucos bytes) e
+ * só busca a página inteira quando o carimbo muda, ou a cada 60 s.
+ */
+describe("atualização automática que pergunta antes (spec 020, US4)", () => {
+  let stamp: string;
+  let answer: () => Promise<Response>;
+  const fetchMock = vi.fn((url: string) => {
+    void url;
+    return answer();
+  });
+  const respond = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+  beforeEach(() => {
+    stamp = "a";
+    answer = () => respond({ stamp });
+    fetchMock.mockClear();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("pergunta o carimbo da tela a cada intervalo e só busca a tela quando ele muda", async () => {
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    await advance(5_000);
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/tela/carimbo?tela=cozinha", { cache: "no-store" });
+    // A primeira pergunta não tem com o que comparar: busca a tela.
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(20_000);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    stamp = "b";
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("sem mudança, ainda busca a tela inteira a cada 60 s", async () => {
+    render(<AutoRefresh seconds={5} stamp="garcom" />);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(55_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("a conta pergunta pelo id dela", async () => {
+    render(<AutoRefresh seconds={10} stamp="conta" stampId="0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" />);
+    await advance(10_000);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/tela/carimbo?tela=conta&id=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      { cache: "no-store" },
+    );
+  });
+
+  it("sem carimbo na resposta (sessão vencida, sem permissão), busca a tela inteira, que decide", async () => {
+    answer = () => respond({ error: "UNAUTHENTICATED" }, 401);
+    render(<AutoRefresh seconds={5} stamp="caixa" />);
+    await advance(10_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a pergunta que falha avisa sem conexão e não busca a tela; a próxima que responde tira o aviso", async () => {
+    answer = () => Promise.reject(new TypeError("Failed to fetch"));
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    await advance(5_000);
+    expect(screen.getByRole("status").textContent).toBe(OFFLINE_REFRESH_TEXT);
+    expect(refresh).not.toHaveBeenCalled();
+    answer = () => respond({ stamp });
+    await advance(5_000);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem rede, nem pergunta; a rede voltando pergunta na hora", async () => {
+    render(<AutoRefresh seconds={5} stamp="lancar" />);
+    setOnline(false);
+    await advance(30_000);
+    expect(fetchMock).not.toHaveBeenCalled();
+    setOnline(true);
+    await advance(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("não faz outra pergunta enquanto a anterior não respondeu", async () => {
+    let release: () => void = () => {};
+    answer = () =>
+      new Promise<Response>((r) => {
+        release = () => r(new Response(JSON.stringify({ stamp }), { status: 200 }));
+      });
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    await advance(30_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    release();
+    await advance(5_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
