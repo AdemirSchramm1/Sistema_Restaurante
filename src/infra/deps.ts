@@ -18,6 +18,7 @@ import { movementRepository } from "./db/repositories/movement-repository";
 import { supplierRepository } from "./db/repositories/supplier-repository";
 import { reportRepository } from "./db/repositories/report-repository";
 import { shellRepository } from "./db/repositories/shell-repository";
+import { screenStampRepository } from "./db/repositories/screen-stamp-repository";
 import {
   diningTableRepository,
   menuAccessRepository,
@@ -51,6 +52,7 @@ function repos(tx: Tx, restaurantId: string, clock: Clock): Repos {
     audit: auditRepository(tx, restaurantId, uuidIds, clock),
     exceptionReviews: exceptionReviewRepository(tx, restaurantId),
     shell: shellRepository(tx, restaurantId),
+    stamps: screenStampRepository(tx, restaurantId),
     restaurants: restaurantRepository(tx, restaurantId),
     members: memberRepository(tx, restaurantId, uuidIds.next),
     invitations: invitationRepository(tx, restaurantId),

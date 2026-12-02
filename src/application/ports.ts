@@ -122,13 +122,31 @@ export interface ShellRepo {
   read(parts: { stock: boolean; reviews: boolean }): Promise<ShellRow | null>;
 }
 
+/**
+ * O que o carimbo de uma tela cobre (spec 020, US4). `lateBefore`: pedido na cozinha enviado antes
+ * disto está atrasado; o carimbo muda quando um pedido passa a atrasado.
+ */
+export type StampParts =
+  | { kind: "kitchen"; lateBefore: Date }
+  | { kind: "ready" }
+  | { kind: "staff" }
+  | { kind: "cash" }
+  | { kind: "tab"; tabId: string };
+
+export interface ScreenStampRepo {
+  /** Texto curto que muda quando muda o que a tela mostra; null quando a conta não existe. */
+  read(parts: StampParts): Promise<string | null>;
+}
+
 export type Repos = AccessRepos &
   CatalogRepos &
   SupplierRepos &
   OrderingRepos &
   BillingRepos &
   CashRepos &
-  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo; shell: ShellRepo };
+  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo; shell: ShellRepo;
+    stamps: ScreenStampRepo;
+  };
 
 /** Consultas que atravessam restaurantes antes de saber qual é o do usuário. */
 export interface GlobalLookups {
