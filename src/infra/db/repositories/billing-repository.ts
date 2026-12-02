@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type {
   BillingSettingsRepo,
   ClosedTabRow,
+  OpenTabRow,
   TabPaymentRecord,
   TabRecord,
   TabRepo,
@@ -170,6 +171,45 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         orders: (ordersByTab.get(t.id) ?? []).map((o) => ({ status: o.status, total: d(o.total) })),
         payments: (paidByTab.get(t.id) ?? []).map((p) => ({ amount: d(p.amount), removed: p.removed })),
       }));
+    },
+
+    async openForTable(tableId) {
+      const r = await tx.execute(sql`
+        select t.id, t.table_id, d.name as table_name, t.opened_at, t.service_rate, t.service_waived, t.version,
+               coalesce((select json_agg(json_build_object('status', o.status, 'total', o.total::text))
+                           from ${orders} o where o.tab_id = t.id), '[]') as orders,
+               coalesce((select json_agg(json_build_object(
+                                  'amount', p.amount::text,
+                                  'removed', exists (select 1 from ${tabPaymentRemovals} r where r.payment_id = p.id)))
+                           from ${tabPayments} p where p.tab_id = t.id), '[]') as payments
+          from ${tableTabs} t
+          join ${diningTables} d on d.id = t.table_id
+         where t.table_id = ${tableId} and t.status = 'OPEN'`);
+      const row = r.rows[0] as
+        | {
+            id: string;
+            table_id: string;
+            table_name: string;
+            opened_at: string | Date;
+            service_rate: string | null;
+            service_waived: boolean;
+            version: number;
+            orders: { status: OpenTabRow["orders"][number]["status"]; total: string }[];
+            payments: { amount: string; removed: boolean }[];
+          }
+        | undefined;
+      if (!row) return null;
+      return {
+        id: row.id,
+        tableId: row.table_id,
+        tableName: row.table_name,
+        openedAt: new Date(row.opened_at),
+        serviceRate: dec(row.service_rate),
+        serviceWaived: row.service_waived,
+        version: row.version,
+        orders: row.orders.map((o) => ({ status: o.status, total: d(o.total) })),
+        payments: row.payments.map((p) => ({ amount: d(p.amount), removed: p.removed })),
+      };
     },
 
     async payments(tabId) {

@@ -17,6 +17,7 @@ import { listItems } from "../../../src/application/inventory/list-items";
 import { listGroupTree } from "../../../src/application/inventory/list-group-tree";
 import { listRecipes } from "../../../src/application/inventory/recipes";
 import { getShellInfo } from "../../../src/application/shell";
+import { getStaffMenu, listTableOrders } from "../../../src/application/ordering/staff-orders";
 import { searchAudit } from "../../../src/application/audit/search-audit";
 import { pendingReviews, weekExceptions } from "../../../src/application/audit/exception-review";
 import { listSuppliers } from "../../../src/application/suppliers/suppliers";
@@ -73,6 +74,8 @@ describe("consultas das telas usam índice (spec 012, FR-008)", () => {
       mesas: () => listTables(deps, b.m, { includeInactive: true }),
       adicionais: () => listAddons(deps, b.m, { includeInactive: true }),
       "cabeçalho (nome e Repor)": () => getShellInfo(deps, b.m),
+      "mesa do Lançar pedido (spec 020)": () => getStaffMenu(deps, b.m, b.s.table.tableId),
+      "pedidos da mesa no Lançar pedido (spec 020)": () => listTableOrders(deps, b.m, b.s.table.tableId),
       auditoria: () => searchAudit(deps, b.m, { de: day, ate: day }),
       "auditoria por pessoa e tipo": () =>
         searchAudit(deps, b.m, { de: day, ate: day, pessoa: b.m.userId, tipo: "ORDERS" }),
