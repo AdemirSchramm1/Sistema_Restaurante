@@ -144,7 +144,10 @@ export type Repos = AccessRepos &
   OrderingRepos &
   BillingRepos &
   CashRepos &
-  MenuRepos & { audit: AuditRepo; exceptionReviews: ExceptionReviewRepo; shell: ShellRepo;
+  MenuRepos & {
+    audit: AuditRepo;
+    exceptionReviews: ExceptionReviewRepo;
+    shell: ShellRepo;
     stamps: ScreenStampRepo;
   };
 

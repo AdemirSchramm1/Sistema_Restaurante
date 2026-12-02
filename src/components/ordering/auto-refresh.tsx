@@ -10,7 +10,6 @@ export const OFFLINE_REFRESH_TEXT =
 /** Sem mudança no carimbo, a tela ainda se atualiza inteira a cada minuto (spec 020, FR-006). */
 export const FULL_REFRESH_MS = 60_000;
 
-
 /** O carimbo da tela, ou `undefined` quando a resposta não traz um (a tela se atualiza inteira). */
 async function readStamp(screen: StampedScreen, id: string | undefined): Promise<string | undefined> {
   const query = new URLSearchParams({ tela: screen, ...(id ? { id } : {}) });

@@ -1,5 +1,8 @@
 import type * as React from "react";
-import NextLink from "next/link";
+import NextLink, { useLinkStatus } from "next/link";
+
+/** Navegação deste link no ar (spec 020): só funciona dentro de um `Link`. */
+export { useLinkStatus };
 
 /**
  * Link do sistema: o `next/link` sem pré-carga. As telas da equipe se atualizam sozinhas

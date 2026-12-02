@@ -1,6 +1,6 @@
 "use client";
 
-import { useLinkStatus } from "next/link";
+import { useLinkStatus } from "@/components/ui/link";
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 
 /**

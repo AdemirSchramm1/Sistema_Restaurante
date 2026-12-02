@@ -195,6 +195,13 @@ describe("atualização automática que pergunta antes (spec 020, US4)", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("resposta que não é JSON (página de erro de um proxy) busca a tela inteira", async () => {
+    answer = () => Promise.resolve(new Response("<html>erro</html>", { status: 200 }));
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    await advance(10_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
   it("a pergunta que falha avisa sem conexão e não busca a tela; a próxima que responde tira o aviso", async () => {
     answer = () => Promise.reject(new TypeError("Failed to fetch"));
     render(<AutoRefresh seconds={5} stamp="cozinha" />);
