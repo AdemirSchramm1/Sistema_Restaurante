@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ActionState } from "@/actions/_session";
 import { ReadyList } from "./ready-list";
 
 afterEach(cleanup);
@@ -95,5 +96,44 @@ describe("tela do garçom (spec 009 US4)", () => {
     const button = screen.getByRole("button", { name: "Entregue" });
     expect(button.className).toContain("bg-success");
     expect(button.className).toContain("h-12");
+  });
+});
+
+describe("garçom responde no toque (spec 020, US1)", () => {
+  const ready = (id: string, number: number) => ({
+    id,
+    number,
+    tableName: "12",
+    readyAt: "2026-11-08T20:00:00.000Z",
+    version: 3,
+    lines: [{ quantity: 1, productName: "X-Burger", changes: [] }],
+  });
+
+  it("'Entregue' tira o pedido da lista antes de o servidor responder; recusado, ele volta com o aviso", async () => {
+    let resolve!: (s: ActionState) => void;
+    const deliver = vi.fn(() => new Promise<ActionState>((r) => (resolve = r)));
+    render(<ReadyList deliver={deliver} orders={[ready("o1", 4), ready("o2", 5)]} />);
+
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("article", { name: "Mesa 12, pedido 4" })).getByRole("button", {
+          name: "Entregue",
+        }),
+      );
+    });
+    expect(screen.queryByRole("article", { name: "Mesa 12, pedido 4" })).toBeNull();
+    expect(screen.getByRole("article", { name: "Mesa 12, pedido 5" })).toBeTruthy();
+    const data = (deliver.mock.calls[0] as unknown as [ActionState, FormData])[1];
+    expect(Object.fromEntries(data)).toEqual({ id: "o1", version: "3" });
+
+    await act(async () =>
+      resolve({
+        ok: false,
+        error: { code: "STALE_RECORD", message: "Este pedido mudou em outra tela." },
+        at: 1,
+      }),
+    );
+    const back = screen.getByRole("article", { name: "Mesa 12, pedido 4" });
+    expect(within(back).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
   });
 });
