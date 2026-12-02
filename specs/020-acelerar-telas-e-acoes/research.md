@@ -203,3 +203,70 @@ H6 continua inconclusiva.
 | Profundidade de garçom, caixa e itens | ~10 | ~5 a 6 |
 | Profundidade da mesa do Lançar | 18,8 | ~11 a 13 |
 | Atualização da cozinha sem novidade | 21 consultas, 51 kB | ~6 consultas, < 1 kB |
+
+---
+
+## 6. Depois (medido)
+
+Medido em 2026-12-02 no fim da implementação, mesma máquina, mesmo restaurante de exemplo, 55
+pedidos abertos (`scripts/perf/open-orders.sh 50`), gerente logado (`scripts/perf/seed-cookie.mjs`).
+Três apps de produção lado a lado: banco direto, a 5 ms e a 20 ms. **Tela inteira** (`METRIC=time_total`
+no `ttfb.sh`), mediana de 15; profundidade = (20 ms − local) ÷ 20.
+
+### Telas
+
+| Tela | Local | a 5 ms | a 20 ms | Profundidade antes | Depois |
+|---|---|---|---|---|---|
+| `/pedidos/cozinha` | 25 ms | 96 ms | 192 ms | 12,5 | **8,4** |
+| `/pedidos/garcom` | 13 ms | 39 ms | 141 ms | 10,5 | **6,4** |
+| `/pedidos/lancar` | 14 ms | 53 ms | 206 ms | 15,8 | **9,6** |
+| `/pedidos/lancar/[mesa]` | 22 ms | 117 ms | 318 ms | 18,8 | **14,8** |
+| `/caixa` | 15 ms | 51 ms | 187 ms | 10,4 | **8,6** |
+| `/caixa/[id]` | 18 ms | 64 ms | 244 ms | 15,5 | **11,3** |
+| `/estoque/itens` | 15 ms | 51 ms | 143 ms | 10,2 | **6,4** |
+
+O piso caiu de 10 para 5: sessão 2 (sessão com usuário, membro) + casco 3 (`begin` com o
+restaurante, a consulta, `commit`). SC-002 (≤ 7): garçom e itens sim; **caixa não (8,6)**. O caminho
+mais longo do caixa agora é a situação do caixa (`getCurrentCashSession`: fuso, turno, pagamentos
+do turno e lançamentos, 4 consultas em série); juntar essas leituras fica para uma próxima vez.
+
+Achado durante a medição (D9 do plano): depois do casco, o caminho mais longo do garçom era a
+leitura dos pedidos, com 4 consultas em série (pedidos, linhas, adicionais, retiradas), e o do
+caixa as contas abertas, com 3. Viraram 2 e 1 (`order-load.test.ts`, `open-tabs.test.ts`).
+
+### Ações e navegação
+
+| Medida | Antes | Depois |
+|---|---|---|
+| "Começar preparo", clique até o cartão mudar, 20 ms | 1,9 a 3,9 s | **36 a 58 ms** (82 a 124 ms com CPU 4x) |
+| "Começar preparo", resposta do servidor, 20 ms, CPU 4x | 1,9 a 3,9 s | 0,80 a 0,99 s |
+| "Começar preparo", resposta do servidor, 5 ms, CPU 4x | 0,8 a 1,3 s | 0,35 a 0,50 s |
+| "Começar preparo", consultas | 50 a 220 (cresce com os itens) | 38 a 41 (não cresce) |
+| "Pronto", clique até o cartão mudar, 20 ms, CPU 4x | 0,9 a 1,4 s | **94 a 173 ms** (29 a 54 ms sem CPU 4x) |
+| "Pronto", resposta do servidor, 20 ms, CPU 4x | 0,9 a 1,4 s | 0,42 a 0,51 s |
+| "Pronto", consultas | 34 | 22 |
+| Clique no menu até a 1ª mudança, 20 ms, CPU 4x | 248 a 426 ms | **5 a 6 ms** |
+| Clique no menu até a tela pronta, 20 ms, CPU 4x | 248 a 426 ms | 266 a 359 ms |
+| Clique no menu até a tela pronta, 5 ms | 64 a 143 ms | 64 a 122 ms |
+| Envio do pedido pelo QR code, 5 ms | 142 a 160 ms, 22 consultas | 147 a 171 ms, 21 consultas |
+
+O "clique até mudar" conta o tempo do próprio Playwright (achar o botão, clicar): o retorno na tela
+é a primeira renderização depois do toque.
+
+### Atualização automática da cozinha (55 pedidos abertos)
+
+| | Antes | Depois |
+|---|---|---|
+| Sem novidade (a cada 5 s) | 21 consultas, 51 kB, 103 ms a 5 ms | **5 consultas, 44 bytes**, 31 ms a 5 ms (113 ms a 20 ms) |
+| Com novidade, ou a cada 60 s | 21 consultas, 51 kB | 13 consultas, 49 kB, 83 ms a 5 ms |
+
+SC-003 (≤ 7 consultas e < 1 kB sem novidade): sim.
+
+### O que a medição desmentiu: `loading.tsx`
+
+A hipótese 1 dizia que um esqueleto por grupo de telas faria a tela mudar "quando o servidor começa a
+responder" (marcada como HIPÓTESE). Medido com o esqueleto em pedidos, caixa e estoque, banco a
+5 ms, CPU normal: a 1ª mudança passou a 1 ms (o ícone do menu), mas a **tela pronta foi de 64 a
+143 ms para 324 a 340 ms**. O React, depois de mostrar o esqueleto de um `Suspense`, segura o
+conteúdo por pelo menos 300 ms para não piscar. Sem o esqueleto, só com o ícone girando: 1ª mudança
+1 ms e tela pronta 64 a 122 ms. O `loading.tsx` saiu; a regra 10 de `04-desempenho.md` diz por quê.

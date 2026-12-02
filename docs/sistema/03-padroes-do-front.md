@@ -53,6 +53,8 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
 | Título da tela, voltar, selos e ações | `PageHeader` | Toda tela da equipe começa com ele. É o único `h1`. |
 | Botão, ou link com cara de botão | `Button`, `buttonVariants()` | `size="xl"` (48 px) nas ações principais da cozinha, do caixa e do cardápio do cliente. `destructive` só para apagar ou cancelar. |
 | Formulário curto (campos escondidos + um botão) | `ActionForm` | Inativar, bloquear, esgotado hoje, revogar convite. Mostra o erro do servidor e aceita `size` e `variant`. |
+| Passo da operação (Começar preparo, Pronto, Entregue) | `useOptimisticSteps`, `StepForm`, `StepError` (`src/components/ordering/optimistic-step.tsx`) | O pedido muda na tela no toque e volta com o aviso se o servidor recusar (spec 020). Motivo em `04-desempenho.md` (regra 11). |
+| Tela que se atualiza sozinha | `AutoRefresh` com `stamp` | Pergunta o carimbo antes de buscar a tela (regra 12); sem rede, avisa e não troca a tela pela página de erro do navegador. |
 | Link no meio do texto ou da tabela | `TextLink` | Nunca `<a>` ou `<Link>` com classes próprias. |
 | Qualquer link interno | `Link` de `@/components/ui/link` | O `next/link` sem pré-carga; o lint recusa importar `next/link` direto. Motivo em `04-desempenho.md` (regra 10). |
 | Situação curta (inativo, esgotado, atrasado) | `Badge` com `tone` | `neutral`, `primary`, `success`, `warning`, `danger`, `info`. |
@@ -77,6 +79,8 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
   `href`, `label`, a permissão (`action`), a área (`stock`, `operation` ou `settings`) e um ícone do
   Lucide. A ordem e as permissões de `navFor` são as mesmas da tela inicial de cada papel
   (`homeFor`).
+- O ícone do item do menu é o `NavIcon`: do clique até a página nova chegar, ele vira o indicador
+  de carregando (`useLinkStatus`). As telas não têm `loading.tsx` (regra 10 de `04-desempenho.md`).
 
 ## Telas
 

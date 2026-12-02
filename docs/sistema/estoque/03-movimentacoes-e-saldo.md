@@ -83,9 +83,10 @@ Uma movimentação só pode ser estornada uma vez (índice único em `reverses_i
 cozinha: RECEIVED → PREPARING (changeStatus, order.kitchen)
   → recordOrderSale(orderId), na MESMA transação da mudança de situação
        1. consumo do pedido (consumptionFor → orderConsumption da 010, pelas cópias do envio)
-       2. para cada item, em ordem de id: lockItem (SELECT … FOR UPDATE)
+       2. lockItems(todos os itens): itens e saldos travados em ordem de id (SELECT … FOR UPDATE)
        3. domínio: planSale(item, quantidade) — 4 casas, custo médio do momento, sem bloqueio
-       4. writeMovement: SALE_RECIPE com order_id, sem motivo; atualiza stock_balances
+       4. writeMovements: as linhas SALE_RECIPE com order_id, sem motivo, numa inserção; os saldos
+          num UPDATE … FROM (VALUES …); unidades e auditoria numa consulta cada (spec 020)
   → se qualquer passo falhar, nem a baixa nem a mudança de situação ficam
 ```
 
@@ -100,10 +101,14 @@ Cancelar depois do preparo (`cancelOrder` com `ingredientsUsed`, mesma transaç�
 
 ```text
 reverseOrderSale(orderId, ingredientsUsed)
-  para cada venda do pedido (salesForOrder), em ordem de item: lockItem
+  lockItems(itens das vendas do pedido), em ordem de id; para cada venda (salesForOrder):
     planCancelledSale → REVERSAL "Pedido cancelado" (+ a quantidade, reverses_id = venda)
                       → se usados: LOSS "Pedido cancelado" (− a mesma quantidade e custo, order_id)
+  writeMovements: tudo de uma vez, como na venda
 ```
+
+O número de consultas da baixa e do estorno não cresce com o número de itens do pedido
+(`tests/integration/performance/order-sale.test.ts`).
 
 Estorno e perda saem com o custo da venda, não o de agora, e não são barrados por saldo: com
 "Sim" o saldo final é o mesmo de antes do cancelamento; com "Não" volta ao de antes do preparo.

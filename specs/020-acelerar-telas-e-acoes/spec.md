@@ -1,6 +1,6 @@
 # Feature 020 — Acelerar telas e ações da equipe
 
-**Branch**: `claude/project-thread-tv442o` · **Criada**: 2026-12-02 · **Status**: em implementação
+**Branch**: `claude/project-thread-tv442o` · **Criada**: 2026-12-02 · **Status**: implementada
 
 **Pedido do dono** (2026-12-01): "diminuir o tempo que o usuário percebe ao abrir e navegar entre
 telas" e "o tempo de resposta das Server Actions (envio de pedido, cozinha, caixa, estoque) e das
@@ -47,8 +47,12 @@ toque, para não tocar de novo achando que não pegou.
 ### US3 — Navegar mostra retorno imediato (P2)
 
 1. Ao tocar um item do menu, ele mostra que está carregando no mesmo instante.
-2. As telas de pedidos, caixa e estoque mostram o título e um esqueleto enquanto os dados chegam.
-3. A atualização automática nunca mostra o esqueleto (a tela antiga fica até a nova chegar).
+2. ~~As telas de pedidos, caixa e estoque mostram o título e um esqueleto enquanto os dados
+   chegam.~~ Retirado depois de medir (2026-12-02): o esqueleto (`loading.tsx`) fazia o React segurar
+   a tela nova por 300 ms, e as telas que abriam em 64 a 122 ms passaram a 324 a 340 ms
+   ([research.md](research.md#6-depois-medido)). O retorno do cenário 1 basta.
+3. A atualização automática nunca troca a tela por um carregando (a tela antiga fica até a nova
+   chegar).
 4. A pré-carga continua desligada (regra 10 de `04-desempenho.md`).
 
 ### US4 — Atualização automática leve (P2)
@@ -67,7 +71,8 @@ toque, para não tocar de novo achando que não pegou.
   erro.
 - **FR-003** Casco numa consulta; sessão numa consulta; `begin` + `set_config` numa ida.
 - **FR-004** Conta da mesa lida só para a mesa pedida no Lançar pedido.
-- **FR-005** Indicador no item do menu e `loading.tsx` por grupo de telas, sem pré-carga.
+- **FR-005** Indicador no item do menu, sem pré-carga e sem `loading.tsx` (medido: atrasava as
+  telas rápidas).
 - **FR-006** Carimbo por tela antes da atualização automática; atualização completa ao menos a cada
   60 s.
 - **FR-007** Roteiros de medição novos em `scripts/perf/` e `04-desempenho.md` com a profundidade
@@ -77,7 +82,9 @@ toque, para não tocar de novo achando que não pegou.
 
 - **SC-001** "Começar preparo" de um pedido com 1 e com 5 itens de estoque faz o mesmo número de
   consultas (teste); com o banco a 20 ms, o clique até a tela mudar fica abaixo de 100 ms.
-- **SC-002** Profundidade de garçom, caixa e itens cai de ~10 para no máximo 7.
+- **SC-002** Profundidade de garçom, caixa e itens cai de ~10 para no máximo 7. Medido: garçom 6,4
+  e itens 6,4; caixa 8,6 (o caminho mais longo agora é a situação do caixa, com 4 consultas em
+  série; fica para depois).
 - **SC-003** Atualização da cozinha sem novidade: no máximo 7 consultas e menos de 1 kB.
 - **SC-004** Clique no menu até a primeira mudança: abaixo de 100 ms com o banco a 20 ms.
 - **SC-005** Nenhum teste existente enfraquecido; isolamento entre restaurantes continua verde.
