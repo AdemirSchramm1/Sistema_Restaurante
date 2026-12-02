@@ -22,7 +22,10 @@ describe("sessão numa consulta (spec 020, FR-003)", () => {
     const auth = counting.deps.betterAuth;
     const email = `sessao-${Date.now()}@teste.com.br`;
     await auth.api.signUpEmail({ body: { email, password: "senha-forte-123", name: "Ana" } });
-    const res = await auth.api.signInEmail({ body: { email, password: "senha-forte-123" }, asResponse: true });
+    const res = await auth.api.signInEmail({
+      body: { email, password: "senha-forte-123" },
+      asResponse: true,
+    });
     const cookie = res.headers
       .getSetCookie()
       .map((c) => c.split(";")[0])
