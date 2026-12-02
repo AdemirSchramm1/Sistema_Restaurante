@@ -5,7 +5,7 @@ import { Package } from "lucide-react";
 import { NavIcon } from "./nav-icon";
 
 const status = vi.hoisted(() => ({ pending: false }));
-vi.mock("@/components/ui/link", () => ({ useLinkStatus: () => status }));
+vi.mock("@/components/ui/link-status", () => ({ useLinkStatus: () => status }));
 
 afterEach(() => {
   cleanup();
