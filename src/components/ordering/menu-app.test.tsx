@@ -576,3 +576,17 @@ describe("topo com logo e capa (spec 016, US1)", () => {
     expect(within(banner).getByText("Cantina da Nona")).toBeTruthy();
   });
 });
+
+describe("ao sair da tela, nenhum relógio fica rodando (CI de 2026-12-03)", () => {
+  it("o destaque da linha do carrinho para junto com a tela", () => {
+    vi.useFakeTimers();
+    try {
+      const { unmount } = render(<MenuApp menu={menu} orders={[]} submit={vi.fn()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Pôr Suco no carrinho" }));
+      unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

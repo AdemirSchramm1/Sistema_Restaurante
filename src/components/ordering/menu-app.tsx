@@ -170,6 +170,8 @@ export function MenuApp(
   const [announce, setAnnounce] = useState("");
   const [highlight, setHighlight] = useState<string | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // O destaque para junto com a tela (o tablet remonta o cardápio a cada cliente).
+  useEffect(() => () => clearTimeout(highlightTimer.current), []);
   /** Põe no carrinho, anuncia o total para o leitor de tela e destaca a linha (US3-3). */
   const put = (data: CartLineData) => {
     const next = addToCart(lines, data);
