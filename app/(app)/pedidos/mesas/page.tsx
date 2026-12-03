@@ -100,6 +100,23 @@ export default async function Page() {
         </Card>
       )}
 
+      {settings.ok && (
+        <Card className="grid gap-2" aria-label="Comandas">
+          <CardTitle>Comandas</CardTitle>
+          {settings.value.tabMode === "CARD" ? (
+            <p className="text-sm">
+              Modo Comanda: cada cliente pede e paga pela própria comanda. O QR code das mesas mostra
+              &quot;Use o QR code da sua comanda para pedir.&quot; e os tablets pedem com a comanda.
+            </p>
+          ) : (
+            <p className="text-sm">
+              Modo Conta por mesa. Para cada cliente ter a própria conta, use comandas com número e QR code.
+            </p>
+          )}
+          <TextLink href="/pedidos/comandas">Comandas e modo de conta</TextLink>
+        </Card>
+      )}
+
       <Card className="grid gap-4">
         <CardTitle>Nova mesa</CardTitle>
         <ActionForm action={createTableAction} submitLabel="Criar mesa" aria-label="Criar uma mesa">

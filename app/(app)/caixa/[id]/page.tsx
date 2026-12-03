@@ -111,7 +111,7 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
                 version: t.version,
                 remaining: view.remaining,
                 blockers: t.blockers,
-                tableName: t.tableName,
+                tableName: t.tableName ?? undefined,
               }}
               action={closeTabAction}
             />

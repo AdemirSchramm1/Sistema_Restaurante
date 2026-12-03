@@ -47,7 +47,7 @@ Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaura
 | `card_id` (nova) | `uuid` → `tab_cards.id`, nulo |
 | Check `table_tabs_one_owner` | `num_nonnulls(table_id, card_id) = 1` |
 | Índice `table_tabs_one_open` | Sem mudança: `(restaurant_id, table_id) where status = 'OPEN'` |
-| Índice novo `table_tabs_one_open_card` | Único `(restaurant_id, card_id) where status = 'OPEN'`: uma conta aberta por comanda. `TABLE_HAS_OPEN_TAB` vira `CARD_HAS_OPEN_TAB` na reabertura |
+| Índice novo `table_tabs_one_open_card` | Único `(restaurant_id, card_id) where status = 'OPEN' and card_id is not null`: uma conta aberta por comanda, só com as contas de comanda (as consultas do modo mesa não mudam de plano; research R1). `TABLE_HAS_OPEN_TAB` vira `CARD_HAS_OPEN_TAB` na reabertura |
 | Índice novo `table_tabs_card` | `(restaurant_id, card_id, closed_day) where card_id is not null`: Contas fechadas por comanda |
 | Gatilho `app_tab_fixed` | Também não deixa trocar `card_id` |
 

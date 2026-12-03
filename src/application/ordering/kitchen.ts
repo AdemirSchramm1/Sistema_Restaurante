@@ -33,25 +33,28 @@ export type OrderLineSummary = {
 /** De onde veio (spec 015, US2): "QR code" ou o nome de quem lançou. */
 type Placed = { source: OrderSource; placedById: string | null; placedByName: string | null };
 
-export type KitchenOrder = Placed & {
-  id: string;
-  number: number;
-  tableName: string;
-  submittedAt: Date;
-  status: OrderStatus;
-  late: boolean;
-  version: number;
-  lines: OrderLineSummary[];
-};
+/** Mesa e comanda do pedido (spec 021): a mesa é nula só no pedido do celular pela comanda. */
+type Place = { tableName: string | null; cardNumber: number | null };
 
-export type ReadyOrder = Placed & {
-  id: string;
-  number: number;
-  tableName: string;
-  readyAt: Date;
-  version: number;
-  lines: OrderLineSummary[];
-};
+export type KitchenOrder = Placed &
+  Place & {
+    id: string;
+    number: number;
+    submittedAt: Date;
+    status: OrderStatus;
+    late: boolean;
+    version: number;
+    lines: OrderLineSummary[];
+  };
+
+export type ReadyOrder = Placed &
+  Place & {
+    id: string;
+    number: number;
+    readyAt: Date;
+    version: number;
+    lines: OrderLineSummary[];
+  };
 
 const lines = (o: OrderRecord): OrderLineSummary[] =>
   o.lines.map(({ quantity, productName, changes, kitchenNote }) => ({
@@ -61,7 +64,9 @@ const lines = (o: OrderRecord): OrderLineSummary[] =>
     kitchenNote,
   }));
 
-const placed = (o: OrderRecord): Placed => ({
+const placed = (o: OrderRecord): Placed & Place => ({
+  tableName: o.tableName,
+  cardNumber: o.cardNumber,
   source: o.source,
   placedById: o.placedById,
   placedByName: o.placedByName,
@@ -82,7 +87,6 @@ export async function listKitchenOrders(
       orders: rows.map((o) => ({
         id: o.id,
         number: o.number,
-        tableName: o.tableName,
         ...placed(o),
         submittedAt: o.submittedAt,
         status: o.status,
@@ -111,7 +115,6 @@ export async function listReadyOrders(
         .map((o) => ({
           id: o.id,
           number: o.number,
-          tableName: o.tableName,
           ...placed(o),
           readyAt: o.statusChangedAt,
           version: o.version,

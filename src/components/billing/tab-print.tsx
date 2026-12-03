@@ -1,4 +1,5 @@
 import { d } from "@/domain/shared/decimal";
+import { tabOwnerLabel } from "@/domain/ordering/order-origin";
 import { brl } from "@/components/ordering/format";
 import { LineChanges } from "@/components/ordering/line-changes";
 import type { TabDetailView } from "./tab-detail";
@@ -34,14 +35,15 @@ export function TabPrint({
   const paid = d(tab.paid);
   const remaining = d(tab.remaining);
   const date = new Date(printedAt).toLocaleDateString("pt-BR", { timeZone: timezone });
+  const owner = tabOwnerLabel({ tableName: tab.tableName, cardNumber: tab.cardNumber ?? null });
   return (
     <article
       className="tab-print mx-auto grid max-w-sm gap-3 font-mono text-sm"
-      aria-label={`Conta da mesa ${tab.tableName}`}
+      aria-label={tab.cardNumber == null ? `Conta da mesa ${tab.tableName}` : `Conta da ${owner}`}
     >
       <header className="grid gap-0.5 text-center">
         <h1 className="text-base font-bold">{restaurantName}</h1>
-        <p>{`Mesa ${tab.tableName}`}</p>
+        <p>{owner}</p>
         <p>{`${date} ${timeIn(printedAt, timezone)}`}</p>
       </header>
       <ul className="grid gap-1 border-y border-dashed border-foreground py-2">

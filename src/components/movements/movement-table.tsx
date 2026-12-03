@@ -6,17 +6,26 @@ import { Table, Td, Th } from "@/components/ui/table";
 import type { MovementView } from "@/application/inventory/movements";
 import { MOVEMENT_TYPE_LABELS } from "@/domain/inventory/movement";
 import { manualReasons } from "@/domain/inventory/movement-reasons";
+import { orderPlace } from "@/domain/ordering/order-origin";
 import { formatBrDecimal, formatBrl, type Decimal } from "@/domain/shared/decimal";
 
 const qty = (v: Decimal) => `${v.gt(0) ? "+" : ""}${formatBrDecimal(v, { maxPlaces: 4 })}`;
 const money = (v: Decimal) => formatBrl(v);
 const REVERSAL_REASONS = manualReasons("REVERSAL");
 
+/** "7, Mesa 12"; pedido de comanda: "7, Mesa 12 · Comanda 045" ou "9, Comanda 047 · celular" (021). */
+function orderRef(o: NonNullable<MovementView["order"]>): string {
+  const place =
+    o.cardNumber === undefined
+      ? `Mesa ${o.tableName}`
+      : orderPlace({ tableName: o.tableName, source: o.source ?? "QR", cardNumber: o.cardNumber });
+  return `${o.number}, ${place}`;
+}
+
 /** Motivo, pedido (venda e cancelamento, spec 011) ou fornecedor. */
 function source(m: MovementView): string {
-  if (m.type === "SALE_RECIPE" && m.order) return `Pedido ${m.order.number}, Mesa ${m.order.tableName}`;
-  if (m.reasonLabel)
-    return m.order ? `${m.reasonLabel} · pedido ${m.order.number}, Mesa ${m.order.tableName}` : m.reasonLabel;
+  if (m.type === "SALE_RECIPE" && m.order) return `Pedido ${orderRef(m.order)}`;
+  if (m.reasonLabel) return m.order ? `${m.reasonLabel} · pedido ${orderRef(m.order)}` : m.reasonLabel;
   return m.supplierName ? `De ${m.supplierName}` : "—";
 }
 

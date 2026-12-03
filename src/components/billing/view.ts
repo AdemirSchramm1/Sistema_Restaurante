@@ -6,6 +6,7 @@ export function tabDetailView(t: TabView): TabDetailView {
   return {
     id: t.id,
     tableName: t.tableName,
+    cardNumber: t.cardNumber ?? null,
     status: t.status,
     openedAt: t.openedAt.toISOString(),
     closedAt: t.closedAt?.toISOString() ?? null,
@@ -19,6 +20,7 @@ export function tabDetailView(t: TabView): TabDetailView {
       total: o.total.toFixed(2),
       source: o.source,
       placedByName: o.placedByName,
+      tableName: o.tableName ?? null,
       lines: o.lines.map((l) => ({ ...l, unitPrice: l.unitPrice.toFixed(2) })),
     })),
     subtotal: t.subtotal.toFixed(2),

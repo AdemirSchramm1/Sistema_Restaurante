@@ -26,7 +26,12 @@ export const TAB_ENTITY = "table_tab";
 
 export type OpenTabView = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableName: string | null;
+  cardNumber: number | null;
+  /** Comanda: mesas onde ela pediu, em ordem, e se pediu pelo celular (spec 021, US4-6). */
+  tables: string[];
+  phone: boolean;
   openedAt: Date;
   total: Decimal;
   paid: Decimal;
@@ -46,13 +51,18 @@ export type TabOrderView = {
   /** Quem lançou (spec 015): o QR code ou a pessoa da equipe. */
   source: OrderSource;
   placedByName: string | null;
+  /** Mesa do pedido; nula no pedido do celular pela comanda (spec 021). */
+  tableName?: string | null;
   lines: OrderLineView[];
 };
 
 export type TabView = {
   id: string;
-  tableId: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableId: string | null;
+  tableName: string | null;
+  cardId?: string | null;
+  cardNumber?: number | null;
   restaurantName: string;
   timezone: string;
   status: TabStatus;
@@ -95,6 +105,9 @@ export async function listOpenTabs(
         return {
           id: t.id,
           tableName: t.tableName,
+          cardNumber: t.cardNumber,
+          tables: [...new Set(t.orders.flatMap((o) => (o.tableName === null ? [] : [o.tableName])))],
+          phone: t.orders.some((o) => o.tableId === null),
           openedAt: t.openedAt,
           total: totals.total,
           paid: totals.paid,
@@ -125,6 +138,8 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
     id: tab.id,
     tableId: tab.tableId,
     tableName: tab.tableName,
+    cardId: tab.cardId,
+    cardNumber: tab.cardNumber,
     restaurantName: settings.restaurantName,
     timezone: settings.timezone,
     status: tab.status,
@@ -142,6 +157,7 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
       submittedAt: o.submittedAt,
       source: o.source,
       placedByName: o.placedByName,
+      tableName: o.tableName,
       lines: o.lines,
     })),
     ...totals,
@@ -270,7 +286,9 @@ export async function closeTab(
       },
       audit,
     );
-    await repos.menuAccesses.endOpenForTable(tab.tableId, audit.at, "TAB_CLOSED");
+    // O próximo pedido abre uma conta nova: a comanda fica livre (spec 021, US4-4).
+    if (tab.cardId) await repos.menuAccesses.endOpenForCard(tab.cardId, audit.at, "TAB_CLOSED");
+    else await repos.menuAccesses.endOpenForTable(tab.tableId!, audit.at, "TAB_CLOSED");
     await repos.tabs.addEvent({
       id: deps.ids.next(),
       tabId: tab.id,

@@ -2,6 +2,7 @@ import type { Result } from "@/domain/shared/result";
 import type { Decimal } from "@/domain/shared/decimal";
 import type { PaymentMethod } from "@/domain/billing/payment";
 import type { TabOrder, TabPayment } from "@/domain/billing/tab";
+import type { TabMode } from "@/domain/ordering/tab-mode";
 import type { Audit } from "../access/ports";
 
 /** Repositórios da conta da mesa (spec 011, data-model.md). */
@@ -19,10 +20,16 @@ export type TabEventKind =
 /** Valores gravados no fechamento (retrato para a consulta). */
 export type ClosedTotals = { subtotal: Decimal; serviceCharge: Decimal; total: Decimal };
 
-export type TabRecord = {
+/** Dono da conta (spec 021): a mesa ("Conta por mesa") ou a comanda ("Comanda"), nunca os dois. */
+export type TabOwner = {
+  tableId: string | null;
+  tableName: string | null;
+  cardId: string | null;
+  cardNumber: number | null;
+};
+
+export type TabRecord = TabOwner & {
   id: string;
-  tableId: string;
-  tableName: string;
   status: TabStatus;
   openedAt: Date;
   serviceRate: Decimal | null;
@@ -54,23 +61,22 @@ export type TabEventRecord = {
   at: Date;
 };
 
+/** Pedido da conta aberta: situação, total e a mesa onde foi feito (nula no celular, spec 021). */
+export type OpenTabOrder = TabOrder & { tableId: string | null; tableName: string | null };
+
 /** Conta aberta com o que o domínio precisa para o total. */
-export type OpenTabRow = {
+export type OpenTabRow = TabOwner & {
   id: string;
-  tableId: string;
-  tableName: string;
   openedAt: Date;
   serviceRate: Decimal | null;
   serviceWaived: boolean;
   version: number;
-  orders: TabOrder[];
+  orders: OpenTabOrder[];
   payments: TabPayment[];
 };
 
-export type ClosedTabRow = {
+export type ClosedTabRow = TabOwner & {
   id: string;
-  tableId: string;
-  tableName: string;
   openedAt: Date;
   closedAt: Date;
   closedDay: string;
@@ -80,8 +86,8 @@ export type ClosedTabRow = {
   total: Decimal;
 };
 
-/** Dias locais do fechamento, de/até, e mesa opcional. */
-export type TabFilter = { fromDay: string; toDay: string; tableId?: string };
+/** Dias locais do fechamento, de/até, e mesa ou número da comanda opcionais. */
+export type TabFilter = { fromDay: string; toDay: string; tableId?: string; cardNumber?: number };
 
 export type NewPayment = {
   id: string;
@@ -115,6 +121,12 @@ export interface TabRepo {
     at: Date,
     serviceRate: Decimal | null,
   ): Promise<{ id: string; opened: boolean }>;
+  /** O mesmo, para a conta da comanda (spec 021): uma aberta por comanda (`table_tabs_one_open_card`). */
+  openForCardOrder(
+    cardId: string,
+    at: Date,
+    serviceRate: Decimal | null,
+  ): Promise<{ id: string; opened: boolean }>;
   get(id: string): Promise<TabRecord | null>;
   /** Conta travada até o fim da transação (SELECT … FOR UPDATE). */
   lock(id: string): Promise<TabRecord | null>;
@@ -123,6 +135,8 @@ export interface TabRepo {
   listOpen(): Promise<OpenTabRow[]>;
   /** A conta aberta de uma mesa, com pedidos e pagamentos, numa consulta só (spec 020, FR-004). */
   openForTable(tableId: string): Promise<OpenTabRow | null>;
+  /** Contas de comanda abertas com pedido não cancelado nesta mesa, por número (spec 021). */
+  openCardTabsAtTable(tableId: string): Promise<OpenTabRow[]>;
   payments(tabId: string): Promise<TabPaymentRecord[]>;
   events(tabId: string): Promise<TabEventRecord[]>;
   paymentByClientRequest(tabId: string, clientRequestId: string): Promise<TabPaymentRecord | null>;
@@ -141,7 +155,7 @@ export interface TabRepo {
   ): Promise<void>;
   /** Quantas mesas têm conta aberta (aviso do fechamento do caixa, spec 014). */
   countOpen(): Promise<number>;
-  /** `TABLE_HAS_OPEN_TAB` se a mesa já tem outra conta aberta. */
+  /** `TABLE_HAS_OPEN_TAB` se a mesa já tem outra conta aberta; `CARD_HAS_OPEN_TAB`, a comanda (spec 021). */
   reopen(id: string, audit: Audit): Promise<Result<void>>;
   listClosed(filter: TabFilter): Promise<ClosedTabRow[]>;
   /** Pagamentos não tirados das contas fechadas no período, por forma. */
@@ -152,6 +166,11 @@ export type BillingSettings = { serviceChargeRate: Decimal | null; version: numb
 
 export interface BillingSettingsRepo {
   get(): Promise<BillingSettings>;
+  /**
+   * Taxa e modo de conta para gravar um pedido, com a linha do restaurante travada (`for key share`):
+   * a troca do modo espera o pedido terminar, e o pedido espera a troca (spec 021, research R4).
+   */
+  forOrder(): Promise<{ serviceChargeRate: Decimal | null; tabMode: TabMode }>;
   setServiceChargeRate(rate: Decimal | null, version: number, audit: Audit): Promise<Result<void>>;
 }
 

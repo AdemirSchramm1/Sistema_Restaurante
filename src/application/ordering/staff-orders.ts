@@ -188,7 +188,8 @@ const againOf = (l: OrderRecord["lines"][number]): AgainLine => ({
   kitchenNote: l.kitchenNote,
 });
 
-const stored = (o: OrderRecord): StaffRequest => ({ tableId: o.tableId, lines: o.lines.map(againOf) });
+/** O pedido da equipe sempre tem mesa (`orders_owner_shape`, spec 021). */
+const stored = (o: OrderRecord): StaffRequest => ({ tableId: o.tableId!, lines: o.lines.map(againOf) });
 
 /**
  * Lança o pedido da mesa (FR-004 a FR-007, FR-011). Mesmas conferências do QR code, sem acesso, sem
@@ -221,7 +222,7 @@ export async function placeStaffOrder(
           orderId: o.id,
           number: o.number,
           total: o.total.toFixed(2),
-          tableName: o.tableName,
+          tableName: o.tableName!,
           previousTabClosed: tabIdSeen !== null && tabIdSeen !== o.tabId,
         })
       : err("REQUEST_REUSED");
@@ -247,7 +248,7 @@ export async function placeStaffOrder(
     const priced = checkOrder(lines, catalog, 0);
     if (!priced.ok) return priced;
 
-    const saved = await saveOrder(deps, repos, {
+    const result = await saveOrder(deps, repos, {
       tableId,
       origin: { source: "STAFF", placedBy: ctx.userId },
       clientRequestId,
@@ -255,6 +256,8 @@ export async function placeStaffOrder(
       now,
       lines: priced.value,
     });
+    if (!result.ok) return result;
+    const saved = result.value;
     if (!saved) {
       // Outro toque com o mesmo envio chegou primeiro.
       // O índice único só recusa quando o mesmo (pessoa, envio) já está gravado: ele existe.

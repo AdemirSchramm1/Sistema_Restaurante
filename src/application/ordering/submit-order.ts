@@ -1,5 +1,5 @@
 import type { Deps } from "../ports";
-import { accessFromCookie, loadAccess, type MenuCookies } from "./menu-access";
+import { accessFromCookie, loadAccess, modeChangedError, type MenuCookies } from "./menu-access";
 import { parseOrderInput } from "./order-input";
 import { saveOrder } from "./save-order";
 import { canSubmitWith, ordersLimit } from "@/domain/ordering/menu-access";
@@ -38,6 +38,8 @@ export async function submitOrder(
     if (access.endReason === "LINK_ROTATED") return err("TABLET_LINK_INVALID");
     // Conta fechada pelo caixa (spec 011): o celular precisa ler o QR code de novo.
     if (access.endReason === "TAB_CLOSED") return err("TABLE_TAB_CLOSED");
+    // Modo de conta trocado com o cardápio aberto (spec 021, US1-4).
+    if (access.endReason === "MODE_CHANGED") return err(modeChangedError(access));
     if (!canSubmitWith(access, now)) return err("ACCESS_EXPIRED");
 
     const same = await repos.orders.findByClientRequest(access.id, input.value.clientRequestId);
@@ -54,7 +56,7 @@ export async function submitOrder(
     const priced = checkOrder(input.value.lines, catalog, sent);
     if (!priced.ok) return priced;
 
-    const saved = await saveOrder(deps, repos, {
+    const result = await saveOrder(deps, repos, {
       tableId: table.id,
       origin: { source: access.kind, menuAccessId: access.id },
       clientRequestId: input.value.clientRequestId,
@@ -62,6 +64,9 @@ export async function submitOrder(
       now,
       lines: priced.value,
     });
+    // O modo mudou com o cardápio aberto: o celular diz o modo novo (spec 021, US1-4).
+    if (!result.ok) return access.kind === "QR" ? err(modeChangedError(access)) : result;
+    const saved = result.value;
     if (!saved) {
       // Outro toque com o mesmo id chegou primeiro e já gravou: o índice único só recusa pedido que existe.
       const first = (await repos.orders.findByClientRequest(access.id, input.value.clientRequestId))!;

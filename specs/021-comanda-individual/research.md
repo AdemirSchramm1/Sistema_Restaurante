@@ -9,7 +9,11 @@ Decisões técnicas do [plano](plan.md). Cada uma com a escolha, o porquê e as 
 exatamente um (`num_nonnulls(table_id, card_id) = 1`). O índice `table_tabs_one_open
 (restaurant_id, table_id) where status = 'OPEN'` continua como está (na conta da comanda o
 `table_id` é nulo, e nulo não repete no índice único); entra `table_tabs_one_open_card
-(restaurant_id, card_id) where status = 'OPEN'`.
+(restaurant_id, card_id) where status = 'OPEN' and card_id is not null`. O `card_id is not null` deixa
+o índice só com as contas de comanda: com `where status = 'OPEN'` apenas, ele também servia para "as
+contas abertas do restaurante", o PostgreSQL passou a escolhê-lo nessa consulta, a ordem das linhas
+mudou e o dia sorteado de `cash/reconciliation-random.test.ts` (semente 3) ficou sem cancelamento.
+No modo mesa, nenhuma consulta ganha índice novo para escolher.
 
 **Por quê** (o critério do dono: menor impacto em pagamentos, `cash_session_id`, relatórios e
 testes da 011 e da 014):

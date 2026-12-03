@@ -69,9 +69,10 @@ export const tableTabs = pgTable(
     uniqueIndex("table_tabs_one_open")
       .on(t.restaurantId, t.tableId)
       .where(sql`status = 'OPEN'`),
+    // Só as contas de comanda: as consultas do modo mesa não ganham um índice novo para escolher.
     uniqueIndex("table_tabs_one_open_card")
       .on(t.restaurantId, t.cardId)
-      .where(sql`status = 'OPEN'`),
+      .where(sql`status = 'OPEN' and card_id is not null`),
     index("table_tabs_card")
       .on(t.restaurantId, t.cardId, t.closedDay)
       .where(sql`card_id is not null`),

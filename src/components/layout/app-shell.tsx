@@ -23,6 +23,7 @@ export function AppShell({
   roles,
   reorderCount,
   negativeCount = 0,
+  cardMode = false,
   signOut,
   children,
 }: {
@@ -31,6 +32,8 @@ export function AppShell({
   roles: readonly Role[];
   reorderCount: number;
   negativeCount?: number;
+  /** Restaurante no modo Comanda (spec 021): o menu do gerente ganha Comandas. */
+  cardMode?: boolean;
   signOut: (formData: FormData) => void | Promise<void>;
   children: React.ReactNode;
 }) {
@@ -88,6 +91,7 @@ export function AppShell({
               roles={roles}
               reorderCount={reorderCount}
               negativeCount={negativeCount}
+              cardMode={cardMode}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
             />

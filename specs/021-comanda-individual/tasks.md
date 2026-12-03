@@ -20,37 +20,37 @@ texto (clarify Q3).
 
 ## Fase 1: Ferramentas
 
-- [ ] T001 `vitest.config.mts`: modo `comandas` com cobertura 100% em `src/domain/ordering/{tab-card,tab-mode,order-origin}.ts`, `src/application/ordering/{tab-cards,tab-mode}.ts`, `src/components/{tab-cards,qr-reader}/**` e `src/infra/db/repositories/tab-card-repository.ts`; script `test:comandas` no `package.json`
-- [ ] T002 `.github/workflows/ci.yml`: parte `comandas` na matriz `integracao` (`pnpm test:comandas`); `docs/sistema/06-ci-cd.md` cita a parte nova
-- [ ] T003 [P] `stryker.config.json`: nada a mudar (`src/domain/**` já entra); conferir que `tab-card.ts`, `tab-mode.ts` e `order-origin.ts` caem na parte `resto`
-- [ ] T004 [P] Dependência `jsqr@1.4.0` (só `import()` no leitor)
-- [ ] T005 [P] `tests/support/qr-y4m.mjs`: gera `.y4m` (YUV 4:2:0, sem ffmpeg) com o QR code de um texto, para a câmera falsa do Chromium; teste do próprio gerador decodificando o primeiro quadro com o jsQR
+- [X] T001 `vitest.config.mts`: modo `comandas` com cobertura 100% em `src/domain/ordering/{tab-card,tab-mode,order-origin}.ts`, `src/application/ordering/{tab-cards,tab-mode}.ts`, `src/components/{tab-cards,qr-reader}/**` e `src/infra/db/repositories/tab-card-repository.ts`; script `test:comandas` no `package.json`
+- [X] T002 `.github/workflows/ci.yml`: parte `comandas` na matriz `integracao` (`pnpm test:comandas`); `docs/sistema/06-ci-cd.md` cita a parte nova
+- [X] T003 [P] `stryker.config.json`: nada a mudar (`src/domain/**` já entra); conferir que `tab-card.ts`, `tab-mode.ts` e `order-origin.ts` caem na parte `resto`
+- [X] T004 [P] Dependência `jsqr@1.4.0` (só `import()` no leitor)
+- [X] T005 [P] `tests/support/qr-video.ts`: gera `.y4m` (YUV 4:2:0, sem ffmpeg) com o QR code de um texto, para a câmera falsa do Chromium; teste do próprio gerador decodificando o primeiro quadro com o jsQR
 
 ## Fase 2: Base (bloqueia todas as histórias)
 
-- [ ] T006 [P] [teste] `src/domain/access/permissions.test.ts`: `card.manage` e `tab.mode` só do gerente
-- [ ] T007 [P] Ações `card.manage` e `tab.mode` em `src/domain/access/permissions.ts`
-- [ ] T008 [P] [teste] `src/domain/ordering/tab-card.test.ts`: `cardRange` (1 a 9999, até 500, `INVALID_CARD_RANGE`); `formatCardNumber` ("045", "1234"); `cardLabel` ("Comanda 045"); `parseCardNumber` ("45", "045", " 45 " → 45; "0", "10000", "4a", "" → nulo); `readCardInput` (endereço `/c/{código}` de qualquer host, código sozinho de 43 letras, número digitado, e "Este QR code não é de uma comanda." para o resto, inclusive `/m/{código}` da mesa); `numberRanges` ("45 a 50, 52")
-- [ ] T009 [P] `src/domain/ordering/tab-card.ts` (verde o T008)
-- [ ] T010 [P] [teste] `src/domain/ordering/tab-mode.test.ts`: `checkModeChange` (mesmo modo `NO_CHANGE`; conta aberta `OPEN_TABS_EXIST`); `ownerFits(mode, owner)`; `TAB_MODES` e rótulos ("Conta por mesa", "Comanda")
-- [ ] T011 [P] `src/domain/ordering/tab-mode.ts` (verde o T010)
-- [ ] T012 [P] [teste] `src/domain/ordering/order-origin.test.ts`: `orderPlace` = "Mesa 12", "Mesa 12 · tablet" (igual à 016), "Mesa 12 · Comanda 045", "Mesa 12 · tablet · Comanda 045", "Comanda 045 · celular"; `tabOwnerLabel` = "Mesa 12" ou "Comanda 045"
-- [ ] T013 [P] `src/domain/ordering/order-origin.ts` (verde o T012)
-- [ ] T014 [P] Códigos novos em `src/domain/shared/result.ts` e textos em `src/components/forms/error-messages.ts` com teste antes em `error-messages.test.ts`: `INVALID_CARD_RANGE`, `OPEN_TABS_EXIST`, `CARD_INVALID`, `CARD_NOT_FOUND` (com o número), `CARD_INACTIVE` (com o número), `CARD_REQUIRED`, `CARD_MODE_OFF`, `CARD_MODE`, `CARD_FREE` (com o número), `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `TAB_MODE_CHANGED`, `NOT_A_CARD`
-- [ ] T015 [teste] `tests/integration/comandas/schema.test.ts`, cada regra do [data-model](data-model.md): `tab_cards` (número 1 a 9999, único no restaurante e não entre restaurantes, `qr_token` único, gatilho não troca número nem apaga); `restaurants.tab_mode` padrão `TABLE`; `table_tabs_one_owner`, `table_tabs_one_open` (mesa, sem mudança) e `table_tabs_one_open_card`; gatilho da conta não troca `card_id`; `orders_owner_shape` (mesa; comanda sem mesa só com `QR`; sem os dois recusado) e gatilho não troca `card_id`; `menu_accesses_owner` (QR com mesa ou comanda, nunca os dois; tablet só com mesa) e gatilho não troca `card_id`; `MODE_CHANGED` e `CARD_ROTATED`; `app_tab_card_by_qr_token`; RLS de `tab_cards`; linhas de antes da migração continuam válidas
-- [ ] T016 Schema (`src/infra/db/schema/ordering.ts`, `billing.ts`, `access.ts`) e migração `0018_tab_cards` (gerada pelo drizzle-kit e completada com RLS, `GRANT`, gatilhos e a função `SECURITY DEFINER`) (verde o T015); `tests/integration/harness.ts` limpa `tab_cards`
-- [ ] T017 [teste] `tests/integration/comandas/repository.test.ts`: `tabCards.insertMany` (as que faltam, devolve as criadas), `list` com a conta aberta e o total numa consulta, `byToken`, `byNumber`, `setActive`, `rotateQr` com trava otimista; `tabs.openForOrder` com dono comanda (dois ao mesmo tempo abrem uma conta só); `tabs.openForCard` lê comanda e conta numa consulta; `menuAccesses.endOpenForCard`; `orders.insert` com `cardId` e mesa nula; `orders` e `tabs` devolvem o número da comanda
-- [ ] T018 Repositórios (`tab-card-repository.ts` novo; `ordering-repository.ts`, `billing-repository.ts`, `public-ordering.ts`), portas e `src/infra/deps.ts` (verde o T017)
+- [X] T006 [P] [teste] `src/domain/access/permissions.test.ts`: `card.manage` e `tab.mode` só do gerente
+- [X] T007 [P] Ações `card.manage` e `tab.mode` em `src/domain/access/permissions.ts`
+- [X] T008 [P] [teste] `src/domain/ordering/tab-card.test.ts`: `cardRange` (1 a 9999, até 500, `INVALID_CARD_RANGE`); `formatCardNumber` ("045", "1234"); `cardLabel` ("Comanda 045"); `parseCardNumber` ("45", "045", " 45 " → 45; "0", "10000", "4a", "" → nulo); `readCardInput` (endereço `/c/{código}` de qualquer host, código sozinho de 43 letras, número digitado, e "Este QR code não é de uma comanda." para o resto, inclusive `/m/{código}` da mesa); `numberRanges` ("45 a 50, 52")
+- [X] T009 [P] `src/domain/ordering/tab-card.ts` (verde o T008)
+- [X] T010 [P] [teste] `src/domain/ordering/tab-mode.test.ts`: `checkModeChange` (mesmo modo `NO_CHANGE`; conta aberta `OPEN_TABS_EXIST`); `ownerFits(mode, owner)`; `TAB_MODES` e rótulos ("Conta por mesa", "Comanda")
+- [X] T011 [P] `src/domain/ordering/tab-mode.ts` (verde o T010)
+- [X] T012 [P] [teste] `src/domain/ordering/order-origin.test.ts`: `orderPlace` = "Mesa 12", "Mesa 12 · tablet" (igual à 016), "Mesa 12 · Comanda 045", "Mesa 12 · tablet · Comanda 045", "Comanda 045 · celular"; `tabOwnerLabel` = "Mesa 12" ou "Comanda 045"
+- [X] T013 [P] `src/domain/ordering/order-origin.ts` (verde o T012)
+- [X] T014 [P] Códigos novos em `src/domain/shared/result.ts` e textos em `src/components/forms/error-messages.ts` com teste antes em `error-messages.test.ts`: `INVALID_CARD_RANGE`, `OPEN_TABS_EXIST`, `CARD_INVALID`, `CARD_NOT_FOUND` (com o número), `CARD_INACTIVE` (com o número), `CARD_REQUIRED`, `CARD_MODE_OFF`, `CARD_MODE`, `CARD_FREE` (com o número), `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `TAB_MODE_CHANGED`, `NOT_A_CARD`
+- [X] T015 [teste] `tests/integration/comandas/schema.test.ts`, cada regra do [data-model](data-model.md): `tab_cards` (número 1 a 9999, único no restaurante e não entre restaurantes, `qr_token` único, gatilho não troca número nem apaga); `restaurants.tab_mode` padrão `TABLE`; `table_tabs_one_owner`, `table_tabs_one_open` (mesa, sem mudança) e `table_tabs_one_open_card`; gatilho da conta não troca `card_id`; `orders_owner_shape` (mesa; comanda sem mesa só com `QR`; sem os dois recusado) e gatilho não troca `card_id`; `menu_accesses_owner` (QR com mesa ou comanda, nunca os dois; tablet só com mesa) e gatilho não troca `card_id`; `MODE_CHANGED` e `CARD_ROTATED`; `app_tab_card_by_qr_token`; RLS de `tab_cards`; linhas de antes da migração continuam válidas
+- [X] T016 Schema (`src/infra/db/schema/ordering.ts`, `billing.ts`, `access.ts`) e migração `0018_tab_cards` (gerada pelo drizzle-kit e completada com RLS, `GRANT`, gatilhos e a função `SECURITY DEFINER`) (verde o T015); `tests/integration/harness.ts` limpa `tab_cards`
+- [X] T017 [teste] `tests/integration/comandas/repository.test.ts`: `tabCards.insertMany` (as que faltam, devolve as criadas), `list` com a conta aberta e o total numa consulta, `byToken`, `byNumber`, `setActive`, `rotateQr` com trava otimista; `tabs.openForOrder` com dono comanda (dois ao mesmo tempo abrem uma conta só); `tabs.openForCard` lê comanda e conta numa consulta; `menuAccesses.endOpenForCard`; `orders.insert` com `cardId` e mesa nula; `orders` e `tabs` devolvem o número da comanda
+- [X] T018 Repositórios (`tab-card-repository.ts` novo; `ordering-repository.ts`, `billing-repository.ts`, `public-ordering.ts`), portas e `src/infra/deps.ts` (verde o T017)
 - [ ] T019 Medir antes: `scripts/perf/statements.mjs` no Caixa, Lançar pedido, mesa do Lançar pedido, Cozinha e Garçom; anotar em `research.md` (seção Medição)
 
 **Ponto de controle**: `pnpm test` e `pnpm test:integration` verdes sem mexer em teste antigo.
 
 ## Fase 3: US1 — Modo de conta (P1)
 
-- [ ] T020 [teste] `tests/integration/comandas/tab-mode.test.ts`: só o gerente troca (`FORBIDDEN` com auditoria `DENIED`); recusa com conta de mesa aberta (`OPEN_TABS_EXIST`); troca encerra acessos `QR` abertos (`MODE_CHANGED`) e não os tablets; auditoria `tabMode: [TABLE, CARD]`; `STALE_RECORD`; corrida troca × primeiro pedido (as duas ordens: ou a troca é recusada, ou o pedido de mesa é recusado com `TAB_MODE_CHANGED`, e nunca fica conta de mesa aberta no modo Comanda)
-- [ ] T021 `src/application/ordering/tab-mode.ts` (`getTabMode`, `setTabMode`) e o modo travado (`for key share`) no envio do pedido (`saveOrder`) (verde o T020)
-- [ ] T022 [teste] Componente `src/components/tab-cards/mode-switch.test.tsx`: mostra o modo, pede confirmação, mostra a recusa
-- [ ] T023 `mode-switch.tsx` e a ação em `src/actions/tab-cards.ts` (verde o T022)
+- [X] T020 [teste] `tests/integration/comandas/tab-mode.test.ts`: só o gerente troca (`FORBIDDEN` com auditoria `DENIED`); recusa com conta de mesa aberta (`OPEN_TABS_EXIST`); troca encerra acessos `QR` abertos (`MODE_CHANGED`) e não os tablets; auditoria `tabMode: [TABLE, CARD]`; `STALE_RECORD`; corrida troca × primeiro pedido (as duas ordens: ou a troca é recusada, ou o pedido de mesa é recusado com `TAB_MODE_CHANGED`, e nunca fica conta de mesa aberta no modo Comanda)
+- [X] T021 `src/application/ordering/tab-mode.ts` (`getTabMode`, `setTabMode`) e o modo travado (`for key share`) no envio do pedido (`saveOrder`) (verde o T020)
+- [X] T022 [teste] Componente `src/components/tab-cards/mode-switch.test.tsx`: mostra o modo, pede confirmação, mostra a recusa
+- [X] T023 `mode-switch.tsx` e a ação em `src/actions/tab-cards.ts` (verde o T022)
 
 ## Fase 4: US2 — Cadastro e impressão das comandas (P1)
 
@@ -72,8 +72,8 @@ texto (clarify Q3).
 - [ ] T033 `staff-orders.ts`, `staff-order-input.ts`, `save-order.ts` com o dono da conta (verde o T032)
 - [ ] T034 [teste] `src/components/staff-ordering/card-step.test.tsx`: abre a câmera traseira, número digitado, lista das comandas da mesa, recusa com a mensagem e o carrinho intacto; `table-screen.test.tsx` ganha casos só do modo Comanda (conferência "Mesa 12 · Comanda 045", aviso de conta nova da comanda); `table-grid.test.tsx` ("2 comandas · R$ 120,00")
 - [ ] T035 `card-step.tsx`, `table-screen.tsx`, `table-grid.tsx`, `table-orders.tsx` e ações (verde o T034)
-- [ ] T036 [teste] Origem nas telas: `kitchen-board`, `ready-list`, `tab-detail`, consulta de Pedidos e Lançamentos do estoque mostram "Mesa 12 · Comanda 045" / "Comanda 045 · celular"; o modo mesa continua igual
-- [ ] T037 Origem nas telas e nos repositórios (verde o T036)
+- [X] T036 [teste] Origem nas telas: `kitchen-board`, `ready-list`, `tab-detail`, consulta de Pedidos e Lançamentos do estoque mostram "Mesa 12 · Comanda 045" / "Comanda 045 · celular"; o modo mesa continua igual
+- [X] T037 Origem nas telas e nos repositórios (verde o T036)
 
 ## Fase 7: US4 — Caixa recebe pela comanda (P1)
 

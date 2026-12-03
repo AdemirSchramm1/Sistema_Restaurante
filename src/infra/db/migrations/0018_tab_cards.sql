@@ -30,7 +30,7 @@ ALTER TABLE "orders" ADD CONSTRAINT "orders_card_id_tab_cards_id_fk" FOREIGN KEY
 ALTER TABLE "table_tabs" ADD CONSTRAINT "table_tabs_card_id_tab_cards_id_fk" FOREIGN KEY ("card_id") REFERENCES "public"."tab_cards"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "menu_accesses_card" ON "menu_accesses" USING btree ("restaurant_id","card_id","expires_at") WHERE card_id is not null;--> statement-breakpoint
 CREATE INDEX "orders_card_day" ON "orders" USING btree ("restaurant_id","card_id","business_day") WHERE card_id is not null;--> statement-breakpoint
-CREATE UNIQUE INDEX "table_tabs_one_open_card" ON "table_tabs" USING btree ("restaurant_id","card_id") WHERE status = 'OPEN';--> statement-breakpoint
+CREATE UNIQUE INDEX "table_tabs_one_open_card" ON "table_tabs" USING btree ("restaurant_id","card_id") WHERE status = 'OPEN' and card_id is not null;--> statement-breakpoint
 CREATE INDEX "table_tabs_card" ON "table_tabs" USING btree ("restaurant_id","card_id","closed_day") WHERE card_id is not null;--> statement-breakpoint
 ALTER TABLE "menu_accesses" ADD CONSTRAINT "menu_accesses_owner" CHECK ((kind = 'QR' and num_nonnulls(table_id, card_id) = 1) or (kind = 'TABLET' and table_id is not null and card_id is null));--> statement-breakpoint
 ALTER TABLE "orders" ADD CONSTRAINT "orders_owner_shape" CHECK (table_id is not null or (card_id is not null and source = 'QR'));--> statement-breakpoint

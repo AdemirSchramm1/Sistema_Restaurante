@@ -32,12 +32,14 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
   const to = firstParam(sp.ate) ?? today;
   const tableId = firstParam(sp.mesa);
 
-  // As mesas do filtro são as que fecharam conta no período.
+  // As mesas do filtro são as que fecharam conta no período (a conta da comanda não tem mesa).
   const all = await listTabs(deps, ctx, { from, to });
   const tables = all.ok
-    ? [...new Map(all.value.tabs.map((t) => [t.tableId, t.tableName])).entries()].sort((a, b) =>
-        a[1].localeCompare(b[1], "pt-BR", { numeric: true }),
-      )
+    ? [
+        ...new Map(
+          all.value.tabs.flatMap((t) => (t.tableId === null ? [] : [[t.tableId, t.tableName!] as const])),
+        ).entries(),
+      ].sort((a, b) => a[1].localeCompare(b[1], "pt-BR", { numeric: true }))
     : [];
   const r = tableId && all.ok ? await listTabs(deps, ctx, { from, to, tableId }) : all;
 
@@ -75,6 +77,7 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
           tabs={r.value.tabs.map((t) => ({
             id: t.id,
             tableName: t.tableName,
+            cardNumber: t.cardNumber,
             openedAt: t.openedAt.toISOString(),
             closedAt: t.closedAt.toISOString(),
             closedByName: t.closedByName,

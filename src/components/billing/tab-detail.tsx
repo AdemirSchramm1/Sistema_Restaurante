@@ -1,5 +1,6 @@
 import type { CancelReason, OrderSource, OrderStatus } from "@/domain/ordering/order";
 import { CANCEL_REASON_LABELS, ORDER_STATUS_LABELS } from "@/domain/ordering/order";
+import { orderPlace } from "@/domain/ordering/order-origin";
 import type { CloseBlocker } from "@/domain/billing/tab";
 import { PAYMENT_METHOD_LABELS, isPaymentMethod, type PaymentMethod } from "@/domain/billing/payment";
 import { d } from "@/domain/shared/decimal";
@@ -14,7 +15,9 @@ import { pendingText, percent, timeIn } from "./format";
 /** Conta da mesa como a tela recebe: dinheiro em string decimal, datas em ISO. */
 export type TabDetailView = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableName: string | null;
+  cardNumber?: number | null;
   status: "OPEN" | "CLOSED";
   openedAt: string;
   closedAt: string | null;
@@ -29,6 +32,8 @@ export type TabDetailView = {
     /** Quem lançou (spec 015): sem a origem, a tela não diz. */
     source?: OrderSource;
     placedByName?: string | null;
+    /** Mesa do pedido, para a origem na conta da comanda (spec 021); nula no pedido do celular. */
+    tableName?: string | null;
     lines: {
       quantity: number;
       productName: string;
@@ -101,7 +106,8 @@ function eventText(e: TabEvent): string {
   }
 }
 
-function OrderBlock({ order }: { order: Order }) {
+/** `place`: a origem do pedido na conta da comanda, "Mesa 12 · Comanda 045" (spec 021, FR-006). */
+function OrderBlock({ order, place }: { order: Order; place?: string }) {
   const cancelled = order.status === "CANCELLED";
   const total = brl(d(order.total));
   return (
@@ -111,6 +117,7 @@ function OrderBlock({ order }: { order: Order }) {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Pedido {order.number}</h3>
+        {place && <span className="text-sm font-medium">{place}</span>}
         {order.source && (
           <span className="text-sm text-muted-foreground">
             {placedByText({ source: order.source, placedByName: order.placedByName ?? null })}
@@ -199,7 +206,19 @@ export function TabDetail({
             </p>
           )}
           {tab.orders.map((o) => (
-            <OrderBlock key={o.id} order={o} />
+            <OrderBlock
+              key={o.id}
+              order={o}
+              place={
+                tab.cardNumber == null
+                  ? undefined
+                  : orderPlace({
+                      tableName: o.tableName ?? null,
+                      source: o.source ?? "QR",
+                      cardNumber: tab.cardNumber,
+                    })
+              }
+            />
           ))}
         </Card>
 

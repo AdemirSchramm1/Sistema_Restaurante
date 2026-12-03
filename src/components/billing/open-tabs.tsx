@@ -3,11 +3,16 @@ import { CookingPot, Wallet } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { d } from "@/domain/shared/decimal";
 import { brl } from "@/components/ordering/format";
-import { pendingText, sinceText } from "./format";
+import { tabOwnerLabel } from "@/domain/ordering/order-origin";
+import { cardPlacesText, pendingText, sinceText } from "./format";
 
 export type OpenTabCard = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda com as mesas onde pediu e o celular (spec 021). */
+  tableName: string | null;
+  cardNumber?: number | null;
+  tables?: string[];
+  phone?: boolean;
   openedAt: string;
   total: string;
   remaining: string;
@@ -41,9 +46,16 @@ export function OpenTabs({ tabs, serverNow }: { tabs: OpenTabCard[]; serverNow: 
               className="grid gap-1.5 rounded-xl border border-border bg-card p-4 shadow-xs transition hover:border-primary hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span className="flex items-baseline justify-between gap-2">
-                <strong className="font-display text-2xl font-semibold">Mesa {t.tableName}</strong>
+                <strong className="font-display text-2xl font-semibold">
+                  {tabOwnerLabel({ tableName: t.tableName, cardNumber: t.cardNumber ?? null })}
+                </strong>
                 <span className="text-sm text-muted-foreground">{sinceText(t.openedAt, serverNow)}</span>
               </span>
+              {t.cardNumber != null && (
+                <span className="text-sm text-muted-foreground">
+                  {cardPlacesText(t.tables ?? [], t.phone ?? false)}
+                </span>
+              )}
               <span className="text-xl font-semibold tabular-nums">{brl(d(t.total))}</span>
               {state && <span className="text-sm font-medium">{state}</span>}
               {t.pendingOrders > 0 && (

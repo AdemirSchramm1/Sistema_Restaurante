@@ -13,12 +13,15 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { brl } from "@/components/ordering/format";
 import { timeIn } from "./format";
 import { TextLink } from "@/components/ui/text-link";
+import { tabOwnerLabel } from "@/domain/ordering/order-origin";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
 export type ClosedTabView = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableName: string | null;
+  cardNumber?: number | null;
   openedAt: string;
   closedAt: string;
   closedByName: string | null;
@@ -28,6 +31,13 @@ export type ClosedTabView = {
 };
 
 const money = (v: string) => brl(d(v));
+
+/** "Mesa"; no modo Comanda, "Comanda"; no dia da troca de modo, as duas (spec 021, US4-6). */
+function ownerHeader(tabs: ClosedTabView[]): string {
+  const cards = tabs.filter((t) => t.cardNumber != null).length;
+  if (cards === 0) return "Mesa";
+  return cards === tabs.length ? "Comanda" : "Mesa ou comanda";
+}
 
 /** Contas fechadas no período (spec 011, US6): resumo por forma de pagamento e a lista. */
 export function TabsReport({
@@ -79,7 +89,7 @@ export function TabsReport({
         <thead>
           <tr>
             <Th>Dia</Th>
-            <Th>Mesa</Th>
+            <Th>{ownerHeader(tabs)}</Th>
             <Th>Abriu</Th>
             <Th>Fechou</Th>
             <Th>Quem fechou</Th>
@@ -92,7 +102,9 @@ export function TabsReport({
             <tr key={t.id}>
               <Td>{day(t.closedAt)}</Td>
               <Td>
-                <TextLink href={`/caixa/${t.id}`}>{`Mesa ${t.tableName}`}</TextLink>
+                <TextLink href={`/caixa/${t.id}`}>
+                  {tabOwnerLabel({ tableName: t.tableName, cardNumber: t.cardNumber ?? null })}
+                </TextLink>
               </Td>
               <Td>{timeIn(t.openedAt, timezone)}</Td>
               <Td>{timeIn(t.closedAt, timezone)}</Td>

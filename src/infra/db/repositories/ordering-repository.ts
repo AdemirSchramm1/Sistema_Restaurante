@@ -21,7 +21,7 @@ import { refKey } from "@/domain/inventory/recipe";
 import { compareTableNames } from "@/domain/ordering/table-name";
 import { describeChanges } from "@/domain/ordering/customization";
 import { isOnMenu } from "@/domain/ordering/menu";
-import { SUBMIT_GRACE_SECONDS } from "@/domain/ordering/menu-access";
+import { SUBMIT_GRACE_SECONDS, type MenuAccessEndReason } from "@/domain/ordering/menu-access";
 import { HEARTBEAT_SECONDS } from "@/domain/ordering/tablet-signal";
 import { err, ok, type Result } from "@/domain/shared/result";
 import type { Tx } from "../db";
@@ -42,6 +42,7 @@ import {
   recipes,
   recipeVersions,
   restaurants,
+  tabCards,
   users,
 } from "../schema";
 import { dec, isUniqueViolation, UNIT_CODE_BY_ID, withSavepoint } from "./util";
@@ -146,9 +147,30 @@ export function diningTableRepository(tx: Tx, restaurantId: string): DiningTable
 }
 
 export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRepo {
+  /** Encerra os acessos do QR code ainda abertos (da mesa, da comanda ou todos). */
+  async function endOpenQr(owner: SQL | undefined, at: Date, reason: MenuAccessEndReason) {
+    // Inclui quem ainda está na tolerância do "Confirmar" do último segundo.
+    const graceStart = new Date(at.getTime() - SUBMIT_GRACE_SECONDS * 1000);
+    const r = await tx
+      .update(menuAccesses)
+      .set({ endedAt: at, endReason: reason })
+      .where(
+        and(
+          owner,
+          eq(menuAccesses.restaurantId, restaurantId),
+          eq(menuAccesses.kind, "QR"),
+          sql`${menuAccesses.endedAt} is null`,
+          gt(menuAccesses.expiresAt, graceStart),
+        ),
+      )
+      .returning({ id: menuAccesses.id });
+    return r.length;
+  }
+
   const cols = {
     id: menuAccesses.id,
     tableId: menuAccesses.tableId,
+    cardId: menuAccesses.cardId,
     kind: menuAccesses.kind,
     openedAt: menuAccesses.openedAt,
     expiresAt: menuAccesses.expiresAt,
@@ -163,6 +185,7 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
         restaurantId,
         createdAt: a.openedAt,
         tableId: a.tableId,
+        cardId: a.cardId ?? null,
         tokenHash: a.tokenHash,
         kind: a.kind,
         openedAt: a.openedAt,
@@ -182,23 +205,9 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
         .set({ endedAt: at, endReason: reason })
         .where(and(eq(menuAccesses.id, id), sql`${menuAccesses.endedAt} is null`));
     },
-    async endOpenForTable(tableId, at, reason) {
-      // Inclui quem ainda está na tolerância do "Confirmar" do último segundo.
-      const graceStart = new Date(at.getTime() - SUBMIT_GRACE_SECONDS * 1000);
-      const r = await tx
-        .update(menuAccesses)
-        .set({ endedAt: at, endReason: reason })
-        .where(
-          and(
-            eq(menuAccesses.tableId, tableId),
-            eq(menuAccesses.kind, "QR"),
-            sql`${menuAccesses.endedAt} is null`,
-            gt(menuAccesses.expiresAt, graceStart),
-          ),
-        )
-        .returning({ id: menuAccesses.id });
-      return r.length;
-    },
+    endOpenForTable: (tableId, at, reason) => endOpenQr(eq(menuAccesses.tableId, tableId), at, reason),
+    endOpenForCard: (cardId, at, reason) => endOpenQr(eq(menuAccesses.cardId, cardId), at, reason),
+    endOpenQr: (at, reason) => endOpenQr(undefined, at, reason),
     async insertTablet(a) {
       const r = await tx
         .insert(menuAccesses)
@@ -251,6 +260,14 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
 }
 
 export function orderingSettingsRepository(tx: Tx, restaurantId: string): OrderingSettingsRepo {
+  async function optimistic(set: Partial<typeof restaurants.$inferInsert>, version: number, audit: Audit) {
+    const r = await tx
+      .update(restaurants)
+      .set({ ...set, version: version + 1, updatedAt: audit.at, updatedBy: audit.by })
+      .where(and(eq(restaurants.id, restaurantId), eq(restaurants.version, version)))
+      .returning({ id: restaurants.id });
+    return r.length ? ok(undefined) : err("STALE_RECORD");
+  }
   return {
     async get() {
       const [r] = await tx
@@ -258,6 +275,7 @@ export function orderingSettingsRepository(tx: Tx, restaurantId: string): Orderi
           restaurantName: restaurants.name,
           timezone: restaurants.timezone,
           acceptingQrOrders: restaurants.acceptingQrOrders,
+          tabMode: restaurants.tabMode,
           version: restaurants.version,
           logoBase: restaurants.logoBase,
           logoWidths: restaurants.logoWidths,
@@ -275,14 +293,18 @@ export function orderingSettingsRepository(tx: Tx, restaurantId: string): Orderi
         appearance: { logo: photo(logoBase, logoWidths), cover: photo(coverBase, coverWidths) },
       };
     },
-    async setAcceptingQrOrders(accepting, version, audit) {
-      const r = await tx
-        .update(restaurants)
-        .set({ acceptingQrOrders: accepting, version: version + 1, updatedAt: audit.at, updatedBy: audit.by })
-        .where(and(eq(restaurants.id, restaurantId), eq(restaurants.version, version)))
-        .returning({ id: restaurants.id });
-      return r.length ? ok(undefined) : err("STALE_RECORD");
+    setAcceptingQrOrders: (accepting, version, audit) =>
+      optimistic({ acceptingQrOrders: accepting }, version, audit),
+    async lockTabMode() {
+      const [r] = await tx
+        .select({ tabMode: restaurants.tabMode, version: restaurants.version })
+        .from(restaurants)
+        .where(eq(restaurants.id, restaurantId))
+        .for("update");
+      // Dentro da transação do restaurante, ele existe.
+      return r!;
     },
+    setTabMode: (tabMode, version, audit) => optimistic({ tabMode }, version, audit),
   };
 }
 
@@ -295,6 +317,10 @@ const periodWhere = (f: OrderFilter): SQL | undefined =>
     gte(orders.businessDay, f.fromDay),
     lte(orders.businessDay, f.toDay),
     f.tableId ? eq(orders.tableId, f.tableId) : undefined,
+    f.cardNumber
+      ? sql`${orders.cardId} = (select c.id from ${tabCards} c where c.restaurant_id = ${orders.restaurantId}
+              and c.number = ${f.cardNumber})`
+      : undefined,
     f.placedBy === "QR" || f.placedBy === "TABLET"
       ? eq(orders.source, f.placedBy)
       : f.placedBy
@@ -311,6 +337,8 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         businessDay: orders.businessDay,
         tableId: orders.tableId,
         tableName: diningTables.name,
+        cardId: orders.cardId,
+        cardNumber: tabCards.number,
         menuAccessId: orders.menuAccessId,
         tabId: orders.tabId,
         source: orders.source,
@@ -325,7 +353,9 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         version: orders.version,
       })
       .from(orders)
-      .innerJoin(diningTables, eq(diningTables.id, orders.tableId))
+      // Pedido do celular pela comanda não tem mesa (spec 021).
+      .leftJoin(diningTables, eq(diningTables.id, orders.tableId))
+      .leftJoin(tabCards, eq(tabCards.id, orders.cardId))
       .leftJoin(placer, eq(placer.id, orders.placedBy))
       .where(where)
       .orderBy(...order);
@@ -400,6 +430,7 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
       createdAt: o.submittedAt,
       createdBy: placedBy,
       tableId: o.tableId,
+      cardId: o.cardId ?? null,
       tabId: o.tabId,
       source: o.origin.source,
       placedBy,
@@ -601,6 +632,15 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
     listForAccess: (menuAccessId) =>
       load(eq(orders.menuAccessId, menuAccessId), [desc(orders.submittedAt), desc(orders.number)]),
     listForTab: (tabId) => load(eq(orders.tabId, tabId), [asc(orders.submittedAt), asc(orders.number)]),
+    listOpenCardsAtTable: (tableId) =>
+      load(
+        and(
+          eq(orders.tableId, tableId),
+          sql`${orders.tabId} in (select t.id from table_tabs t
+                where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and t.card_id is not null)`,
+        ),
+        [asc(orders.submittedAt), asc(orders.number)],
+      ),
     async tabletStamp(tableId) {
       const r = await tx.execute<{
         rv: number;

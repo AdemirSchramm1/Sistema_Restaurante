@@ -131,7 +131,7 @@ export async function listAccessOrders(deps: Deps, cookie: MenuCookies): Promise
     const orders =
       access.kind === "TABLET"
         ? await (async () => {
-            const { tabId } = await repos.orders.tabletStamp(access.tableId);
+            const { tabId } = await repos.orders.tabletStamp(access.tableId!);
             return tabId ? (await repos.orders.listForTab(tabId)).reverse() : [];
           })()
         : await repos.orders.listForAccess(access.id);

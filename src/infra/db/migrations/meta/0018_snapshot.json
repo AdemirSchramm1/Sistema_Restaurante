@@ -6762,7 +6762,7 @@
             }
           ],
           "isUnique": true,
-          "where": "status = 'OPEN'",
+          "where": "status = 'OPEN' and card_id is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

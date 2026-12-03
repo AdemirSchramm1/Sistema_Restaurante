@@ -36,9 +36,12 @@ export async function openMenuAccess(
   const table = input.qrToken ? await deps.global.tableByQrToken(input.qrToken) : null;
   if (!table) return err("NOT_FOUND");
   if (!table.active) return err("TABLE_INACTIVE");
-  const paused = await deps.tenant(table.restaurantId, async (repos) =>
-    (await repos.orderingSettings.get()).acceptingQrOrders ? ok(undefined) : err("ORDERING_PAUSED"),
-  );
+  const paused = await deps.tenant(table.restaurantId, async (repos) => {
+    const settings = await repos.orderingSettings.get();
+    // No modo Comanda o cliente pede pelo QR code da comanda, nunca pelo da mesa (spec 021).
+    if (settings.tabMode === "CARD") return err("CARD_MODE");
+    return settings.acceptingQrOrders ? ok(undefined) : err("ORDERING_PAUSED");
+  });
   if (!paused.ok) return paused;
 
   await endPrevious(deps, input.previousCookie);
@@ -87,21 +90,33 @@ export async function accessFromCookie(
  * trocado; celular de conta fechada; prazo do QR code.
  */
 export function closedAccessError(
-  access: { kind: MenuAccessKind; endReason: MenuAccessEndReason | null } & MenuAccessTimes,
+  access: {
+    kind: MenuAccessKind;
+    endReason: MenuAccessEndReason | null;
+    cardId?: string | null;
+  } & MenuAccessTimes,
   now: Date,
 ) {
   if (access.endReason === "RELEASED") return "TABLET_RELEASED" as const;
   if (access.endReason === "LINK_ROTATED") return "TABLET_LINK_INVALID" as const;
   if (access.endReason === "TAB_CLOSED") return "TABLE_TAB_CLOSED" as const;
+  if (access.endReason === "MODE_CHANGED") return modeChangedError(access);
   if (!isAccessOpen(access, now)) return "ACCESS_EXPIRED" as const;
   return null;
 }
+
+/**
+ * Celular com o cardápio aberto quando o modo de conta mudou (spec 021, US1-4): pelo QR code da mesa,
+ * o restaurante agora usa comandas; pelo da comanda, voltou a usar a conta por mesa.
+ */
+export const modeChangedError = (access: { cardId?: string | null }) =>
+  access.cardId ? ("CARD_MODE_OFF" as const) : ("CARD_MODE" as const);
 
 /** Dentro da transação do restaurante: acesso, mesa e chave, na ordem das conferências. */
 export async function loadAccess(repos: Repos, menuAccessId: string) {
   const access = await repos.menuAccesses.get(menuAccessId);
   if (!access) return err("ACCESS_EXPIRED");
-  const table = await repos.tables.get(access.tableId);
+  const table = access.tableId ? await repos.tables.get(access.tableId) : null;
   if (!table) return err("ACCESS_EXPIRED");
   const settings = await repos.orderingSettings.get();
   return ok({ access, table, settings });

@@ -24,9 +24,11 @@ export type MenuAccessTimes = {
 
 /**
  * Por que o acesso acabou antes do prazo: QR code lido de novo no celular, conta fechada (011),
- * tablet liberado pelo gerente ou link do tablet trocado (016).
+ * tablet liberado pelo gerente ou link do tablet trocado (016), modo de conta trocado ou QR code da
+ * comanda trocado (021).
  */
-export type MenuAccessEndReason = "RESCAN" | "TAB_CLOSED" | "RELEASED" | "LINK_ROTATED";
+export type MenuAccessEndReason =
+  "RESCAN" | "TAB_CLOSED" | "RELEASED" | "LINK_ROTATED" | "MODE_CHANGED" | "CARD_ROTATED";
 
 export const accessExpiresAt = (openedAt: Date): Date =>
   new Date(openedAt.getTime() + MENU_ACCESS_MINUTES * 60_000);

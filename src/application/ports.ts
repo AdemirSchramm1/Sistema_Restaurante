@@ -12,6 +12,7 @@ import type { OrderingRepos } from "./ordering/ports";
 import type { BillingRepos } from "./billing/ports";
 import type { CashRepos } from "./cash/ports";
 import type { MenuRepos, PhotoProcessor, PhotoStorage } from "./menu/ports";
+import type { TabMode } from "@/domain/ordering/tab-mode";
 
 export interface Clock {
   now(): Date;
@@ -111,6 +112,8 @@ export interface ExceptionReviewRepo {
 export type ShellRow = {
   name: string;
   timezone: string;
+  /** Modo de conta (spec 021), na mesma consulta. */
+  tabMode: TabMode;
   /** Só com `stock`. */
   reorderCount: number | null;
   negativeCount: number | null;
@@ -169,6 +172,8 @@ export interface GlobalLookups {
   tableByTabletToken(
     token: string,
   ): Promise<{ restaurantId: string; tableId: string; active: boolean } | null>;
+  /** Restaurante e comanda pelo código do QR code da comanda (spec 021). Devolve só o mínimo. */
+  tabCardByQrToken(token: string): Promise<{ restaurantId: string; cardId: string; active: boolean } | null>;
 }
 
 export type Deps = {
