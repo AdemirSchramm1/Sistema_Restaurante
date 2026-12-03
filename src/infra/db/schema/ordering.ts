@@ -37,6 +37,10 @@ export const menuAccessEndReasonEnum = pgEnum("menu_access_end_reason", [
   "RELEASED",
   /** O gerente trocou o link do tablet (spec 016). */
   "LINK_ROTATED",
+  /** O gerente trocou o modo de conta (spec 021): o acesso pelo QR code da mesa ou da comanda acaba. */
+  "MODE_CHANGED",
+  /** O gerente trocou o QR code da comanda (spec 021). */
+  "CARD_ROTATED",
 ]);
 /** Acesso pelo QR code (20 minutos) ou pelo tablet fixo na mesa (spec 016, sem prazo). */
 export const menuAccessKindEnum = pgEnum("menu_access_kind", ["QR", "TABLET"]);
@@ -77,6 +81,28 @@ export const diningTables = pgTable(
 );
 
 /**
+ * Comanda individual (spec 021, data-model.md): cartão com número e QR code, da pessoa enquanto a
+ * conta dela está aberta. O código do QR code fica em texto, como o da mesa: está impresso e pode ser
+ * reimpresso (research R3, aprovado pelo dono). Não é apagada (gatilho `tab_cards_fixed`).
+ */
+export const tabCards = pgTable(
+  "tab_cards",
+  {
+    ...base,
+    ...editable,
+    number: integer("number").notNull(),
+    qrToken: text("qr_token").notNull(),
+    qrRotatedAt: timestamp("qr_rotated_at", { withTimezone: true }).notNull(),
+    active: boolean("active").notNull().default(true),
+  },
+  (t) => [
+    uniqueIndex("tab_cards_number").on(t.restaurantId, t.number),
+    uniqueIndex("tab_cards_qr_token").on(t.qrToken),
+    check("tab_cards_number_range", sql`number between 1 and 9999`),
+  ],
+);
+
+/**
  * Acesso ao cardápio: 20 minutos desde a leitura do QR code (research R2) ou, no tablet fixo na
  * mesa, sem prazo até o gerente liberar (spec 016). Só `ended_at`, `end_reason` e `last_seen_at`
  * mudam depois de ligar (gatilho `menu_accesses_frozen` na migração 0016).
@@ -85,9 +111,10 @@ export const menuAccesses = pgTable(
   "menu_accesses",
   {
     ...base,
-    tableId: uuid("table_id")
-      .notNull()
-      .references(() => diningTables.id),
+    /** Mesa do QR code ou do tablet; nula no acesso pelo QR code da comanda (spec 021). */
+    tableId: uuid("table_id").references(() => diningTables.id),
+    /** Comanda do QR code (spec 021); nula nos acessos da mesa. */
+    cardId: uuid("card_id").references(() => tabCards.id),
     tokenHash: text("token_hash").notNull().unique(),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -102,6 +129,13 @@ export const menuAccesses = pgTable(
   (t) => [
     index("menu_accesses_open").on(t.restaurantId, t.expiresAt),
     index("menu_accesses_table").on(t.restaurantId, t.tableId, t.expiresAt),
+    index("menu_accesses_card")
+      .on(t.restaurantId, t.cardId, t.expiresAt)
+      .where(sql`card_id is not null`),
+    check(
+      "menu_accesses_owner",
+      sql`(kind = 'QR' and num_nonnulls(table_id, card_id) = 1) or (kind = 'TABLET' and table_id is not null and card_id is null)`,
+    ),
     uniqueIndex("menu_accesses_one_tablet")
       .on(t.tableId)
       .where(sql`kind = 'TABLET' and ended_at is null`),
@@ -118,9 +152,10 @@ export const orders = pgTable(
   "orders",
   {
     ...base,
-    tableId: uuid("table_id")
-      .notNull()
-      .references(() => diningTables.id),
+    /** Mesa do pedido; nula só no pedido do celular pelo QR code da comanda (spec 021). */
+    tableId: uuid("table_id").references(() => diningTables.id),
+    /** Comanda do pedido (spec 021), a mesma da conta; nula no modo "Conta por mesa". */
+    cardId: uuid("card_id").references(() => tabCards.id),
     /** Só no pedido pelo QR code (spec 015). */
     menuAccessId: uuid("menu_access_id").references(() => menuAccesses.id),
     clientRequestId: uuid("client_request_id").notNull(),
@@ -152,6 +187,10 @@ export const orders = pgTable(
       sql`(source::text in ('QR', 'TABLET') and menu_access_id is not null and placed_by is null) or (source = 'STAFF' and menu_access_id is null and placed_by is not null)`,
     ),
     index("orders_tab").on(t.tabId),
+    index("orders_card_day")
+      .on(t.restaurantId, t.cardId, t.businessDay)
+      .where(sql`card_id is not null`),
+    check("orders_owner_shape", sql`table_id is not null or (card_id is not null and source = 'QR')`),
     uniqueIndex("orders_day_number").on(t.restaurantId, t.businessDay, t.number),
     index("orders_open").on(t.restaurantId, t.status, t.submittedAt),
     index("orders_day").on(t.restaurantId, t.businessDay),

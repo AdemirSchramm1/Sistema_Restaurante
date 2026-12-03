@@ -24,6 +24,8 @@ export const roleEnum = pgEnum("role", [
   "WAITER",
   "CASHIER",
 ]);
+/** Modo de conta (spec 021): "Conta por mesa" (padrão) ou "Comanda". */
+export const tabModeEnum = pgEnum("tab_mode", ["TABLE", "CARD"]);
 export const invitationStatusEnum = pgEnum("invitation_status", [
   "PENDING",
   "ACCEPTED",
@@ -49,6 +51,8 @@ export const restaurants = pgTable(
     coverWidths: smallint("cover_widths").array(),
     /** Modo operação pequena (spec 019, US2): o gerente pode aprovar o próprio acerto. */
     smallOperation: boolean("small_operation").notNull().default(false),
+    /** Modo de conta (spec 021, FR-001); só muda sem nenhuma conta aberta. */
+    tabMode: tabModeEnum("tab_mode").notNull().default("TABLE"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     createdBy: uuid("created_by"),
     ...editable,

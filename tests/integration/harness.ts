@@ -43,6 +43,7 @@ const TABLES = [
   "table_tabs",
   "order_day_counters",
   "menu_accesses",
+  "tab_cards",
   "dining_tables",
   "supplier_items",
   "suppliers",
