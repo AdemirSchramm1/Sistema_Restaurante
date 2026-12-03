@@ -94,3 +94,23 @@ describe("grade de mesas do garçom (spec 015, US1-1, US5-4)", () => {
     expect(html).not.toContain("Carrinho");
   });
 });
+
+describe("grade de mesas no modo Comanda (spec 021, US3-6)", () => {
+  it("quantas comandas abertas pediram na mesa e a soma do que pediram ali", () => {
+    grid({
+      tables: [
+        { id: "m4", name: "4", tab: null, cards: null, readyCount: 0 },
+        { id: "m7", name: "7", tab: null, cards: { count: 1, amount: "9.00" }, readyCount: 0 },
+        { id: "m12", name: "12", tab: null, cards: { count: 2, amount: "120.00" }, readyCount: 1 },
+      ],
+    });
+    const list = screen.getByRole("list", { name: "Mesas" });
+    const twelve = within(list).getByRole("link", { name: /Mesa 12/ });
+    expect(twelve.textContent).toBe("Mesa 122 comandas · R$ 120,001 pronto");
+    expect(twelve.className).toContain("bg-primary-soft");
+    expect(within(list).getByRole("link", { name: /Mesa 7/ }).textContent).toBe("Mesa 71 comanda · R$ 9,00");
+    const four = within(list).getByRole("link", { name: /Mesa 4/ });
+    expect(four.textContent).toBe("Mesa 4Livre");
+    expect(four.className).not.toContain("bg-primary-soft");
+  });
+});

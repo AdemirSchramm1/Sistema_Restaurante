@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { StaffMenuView, TableOrdersView } from "@/application/ordering/staff-orders";
 import { TableScreen, type PlaceFn } from "./table-screen";
+import type { PeekFn } from "./card-step";
 import { cartKey, loadCart, saveCart } from "./cart-storage";
 import { UNCERTAIN_TEXT } from "./send-state";
 import type { ErrorCode } from "@/domain/shared/result";
@@ -478,5 +479,150 @@ describe("mesa no Lançar pedido: mais caminhos (spec 015)", () => {
     });
     expect(screen.getByRole("button", { name: "Lista" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: "Bebidas" })).toBeTruthy();
+  });
+});
+
+describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
+  const cardMenu: StaffMenuView = { ...menu, cards: [] };
+  const card45 = { number: 45, label: "Comanda 045", tabId: "t45" };
+  const peeked = () => vi.fn<PeekFn>(async () => ({ ok: true, data: card45, at: 1 }));
+  const onCard = { ...sent, cardLabel: "Comanda 045" };
+  const sentWith = (data = onCard) => vi.fn<PlaceFn>(async () => ({ ok: true, data, at: 1 }));
+  const step = () => screen.getByRole("dialog", { name: "Leia a comanda do cliente" });
+
+  /** Chope no carrinho, Enviar pedido e a Comanda 045 pelo número. */
+  const toConfirm = async (place: PlaceFn, peek: PeekFn = peeked()) => {
+    screenWith(place, { menu: cardMenu, peek });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
+    toCart();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.change(within(step()).getByLabelText("Número da comanda"), { target: { value: "45" } });
+    await act(async () => fireEvent.click(within(step()).getByRole("button", { name: "Usar o número" })));
+  };
+  const confirm = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirmar" })));
+
+  it('Enviar pede a comanda; o Conferir diz "Mesa 12 · Comanda 045" e o pedido vai na comanda', async () => {
+    const place = sentWith();
+    await toConfirm(place);
+    expect(screen.queryByRole("dialog", { name: "Leia a comanda do cliente" })).toBeNull();
+    const dialog = screen.getByRole("dialog", { name: "Conferir: Mesa 12 · Comanda 045" });
+    expect(within(dialog).getByRole("heading").textContent).toBe("Conferir: Mesa 12 · Comanda 045");
+    await confirm();
+    expect(place).toHaveBeenCalledWith(
+      expect.objectContaining({ tableId: "m12", card: { number: 45 }, tabIdSeen: "t45" }),
+    );
+    expect(screen.getByText("Mesa 12 · Comanda 045 · R$ 24,00")).toBeTruthy();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("escolhe uma das comandas que já pediram nesta mesa, sem ler", async () => {
+    const peek = peeked();
+    const place = sentWith({ ...sent, cardLabel: "Comanda 046" });
+    screenWith(place, {
+      menu: { ...menu, cards: [{ number: 46, label: "Comanda 046", tabId: "t46", total: "12.00" }] },
+      peek,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
+    toCart();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(within(step()).getByRole("button", { name: "Comanda 046 · R$ 12,00" }));
+    expect(screen.getByRole("dialog", { name: "Conferir: Mesa 12 · Comanda 046" })).toBeTruthy();
+    await confirm();
+    expect(place).toHaveBeenCalledWith(expect.objectContaining({ card: { number: 46 }, tabIdSeen: "t46" }));
+    expect(peek).not.toHaveBeenCalled();
+  });
+
+  it("Voltar da comanda ou do Conferir: o carrinho continua e o próximo envio pede a comanda de novo", async () => {
+    const place = sentWith();
+    await toConfirm(place);
+    fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    fireEvent.click(within(step()).getByRole("button", { name: "Voltar ao carrinho" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByLabelText("Quantidade de Chope").textContent).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    expect(step()).toBeTruthy();
+    expect(place).not.toHaveBeenCalled();
+  });
+
+  it("comanda recusada no envio: o carrinho continua com o motivo e o próximo envio pede a comanda", async () => {
+    const place = vi.fn<PlaceFn>(async () => ({
+      ok: false,
+      error: {
+        code: "CARD_INACTIVE",
+        message: "Comanda 045 inativa. Use outra comanda.",
+        details: { number: 45 },
+      },
+      at: 1,
+    }));
+    await toConfirm(place);
+    await confirm();
+    expect(screen.getByText("Comanda 045 inativa. Use outra comanda.")).toBeTruthy();
+    expect(screen.getByLabelText("Quantidade de Chope").textContent).toBe("1");
+    expect(loadCart(localStorage, key, Date.now())?.card).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    expect(step()).toBeTruthy();
+  });
+
+  it("resposta não veio: a comanda fica guardada e Enviar de novo usa a mesma comanda e o mesmo envio", async () => {
+    const place = vi
+      .fn<PlaceFn>()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({ ok: true, data: onCard, at: 1 });
+    await toConfirm(place);
+    await confirm();
+    expect(loadCart(localStorage, key, Date.now())?.card).toEqual(card45);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar de novo" })));
+    const [first, second] = place.mock.calls.map((c) => c[0]);
+    expect(second).toEqual(first);
+    expect(second).toMatchObject({ card: { number: 45 } });
+    expect(screen.getByText("Mesa 12 · Comanda 045 · R$ 24,00")).toBeTruthy();
+  });
+
+  it("carrinho travado com a comanda volta ao abrir a mesa de novo e envia nela", async () => {
+    saveCart(localStorage, key, {
+      lines: [
+        {
+          key: "chope",
+          productId: "chope",
+          name: "Chope",
+          basePrice: "12.00",
+          quantity: 1,
+          addons: [],
+          removals: [],
+        },
+      ],
+      clientRequestId: "c1",
+      tabIdSeen: "t45",
+      card: card45,
+      savedAt: Date.now(),
+      send: { state: "uncertain", pendingSince: Date.now() },
+    });
+    const place = sentWith();
+    screenWith(place, { menu: cardMenu, peek: peeked() });
+    fireEvent.click(screen.getByRole("button", { name: "Ver carrinho" }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar de novo" })));
+    expect(place).toHaveBeenCalledWith(
+      expect.objectContaining({ clientRequestId: "c1", card: { number: 45 }, tabIdSeen: "t45" }),
+    );
+  });
+
+  it("a conta anterior da comanda fechou: o pedido abriu outra e avisa", async () => {
+    await toConfirm(sentWith({ ...onCard, previousTabClosed: true }));
+    await confirm();
+    expect(
+      screen.getByText("A conta anterior desta comanda foi fechada. Este pedido abriu uma conta nova."),
+    ).toBeTruthy();
+  });
+
+  it("sem rede: nem pede a comanda", () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    screenWith(vi.fn(), { menu: cardMenu, peek: peeked() });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
+    toCart();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    expect(screen.getByText("Sem conexão. O pedido não foi enviado.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

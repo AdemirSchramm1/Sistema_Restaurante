@@ -145,3 +145,31 @@ describe("Pedidos da mesa (spec 015, US3, US4, US6)", () => {
     expect(screen.getByText("Taxa de serviço")).toBeTruthy();
   });
 });
+
+describe("Pedidos da mesa no modo Comanda (spec 021, US3-7)", () => {
+  const onCards: TableOrdersView = {
+    table: { id: "m12", name: "12" },
+    tab: null,
+    cards: [
+      { number: 45, label: "Comanda 045", tabId: "t45", total: "84.70" },
+      { number: 46, label: "Comanda 046", tabId: "t46", total: "70.40" },
+    ],
+    orders: [order({ id: "o2", number: 5, cardLabel: "Comanda 046" }), order({ cardLabel: "Comanda 045" })],
+  };
+
+  it("cada pedido com a comanda; a conta de cada comanda com Ver conta", () => {
+    show(onCards);
+    const card = screen.getByRole("article", { name: "Pedido 5" });
+    expect(within(card).getByRole("heading").textContent).toBe("Pedido 5 · Comanda 046 · 20:10 · João");
+    expect(screen.queryByRole("region", { name: "Conta da mesa" })).toBeNull();
+    const accounts = screen.getByRole("list", { name: "Comandas nesta mesa" });
+    expect(
+      within(accounts)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["Comanda 045 · R$ 84,70Ver conta", "Comanda 046 · R$ 70,40Ver conta"]);
+    expect(
+      within(accounts).getByRole("link", { name: "Ver conta da Comanda 046" }).getAttribute("href"),
+    ).toBe("/caixa/t46");
+  });
+});
