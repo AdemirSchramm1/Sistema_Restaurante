@@ -113,3 +113,24 @@ describe("casco da tela (spec 012, US2)", () => {
     expect(within(brand).getAllByText("Sistema Restaurante")).toHaveLength(1);
   });
 });
+
+describe("casco no modo Comanda (spec 021)", () => {
+  it("o menu do gerente ganha Comandas", () => {
+    render(
+      <AppShell
+        restaurantName="Cantina da Ana"
+        userName="Ana"
+        roles={["MANAGER"]}
+        reorderCount={0}
+        cardMode
+        signOut={async () => {}}
+      >
+        <h1>Comandas</h1>
+      </AppShell>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Menu principal" });
+    expect(within(nav).getByRole("link", { name: "Comandas" }).getAttribute("href")).toBe(
+      "/pedidos/comandas",
+    );
+  });
+});

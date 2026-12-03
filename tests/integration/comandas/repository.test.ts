@@ -37,7 +37,7 @@ async function cards(env: TestEnv, m: RequestContext, numbers: number[]) {
 async function order(
   env: TestEnv,
   m: RequestContext,
-  s: Awaited<ReturnType<typeof orderingScenario>>,
+  s: { suco: string; sucoVersion: string },
   o: { tabId: string; tableId: string | null; cardId: string | null; total: string; accessId?: string },
 ) {
   const id = env.deps.ids.next();
@@ -275,6 +275,37 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
         [],
       );
     });
+    // Lançamentos do estoque: a venda do pedido diz a comanda, com ou sem mesa (FR-006).
+    await inRepos(env, m, (repos) =>
+      repos.movements.insertMany(
+        [atTable, phone].map((orderId) => ({
+          id: env.deps.ids.next(),
+          type: "SALE_RECIPE" as const,
+          itemId: s.queijo,
+          quantity: d("-0.03"),
+          enteredQuantity: d("0.03"),
+          enteredUnit: "kg",
+          unitCost: d("50"),
+          totalCost: d("-1.5"),
+          reasonId: null,
+          notes: null,
+          occurredAt: env.clock.now(),
+          recordedBy: m.userId,
+          recordedAt: env.clock.now(),
+          reversesId: null,
+          approvedBy: null,
+          idempotencyKey: null,
+          orderId,
+        })),
+      ),
+    );
+    const sales = await inRepos(env, m, (repos) => repos.movements.list({ type: "SALE_RECIPE" }));
+    expect(sales.map((x) => x.order)).toEqual(
+      expect.arrayContaining([
+        { id: atTable, number: 1, tableName: "12", cardNumber: 45, source: "STAFF" },
+        { id: phone, number: 2, tableName: null, cardNumber: 45, source: "QR" },
+      ]),
+    );
   });
 
   it("garçom no modo Comanda: as contas abertas de comanda com pedido nesta mesa e os pedidos delas aqui", async () => {
@@ -420,11 +451,14 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
     for (const t of [t45, t46, table]) await close(t.id);
     await inRepos(env, m, async (repos) => {
       const all = await repos.tabs.listClosed({ fromDay: "2026-10-31", toDay: "2026-10-31" });
-      expect(all.map((t) => [t.tableName, t.cardNumber]).sort()).toEqual([
-        ["12", null],
-        [null, 45],
-        [null, 46],
-      ]);
+      expect(all.map((t) => [t.tableName, t.cardNumber])).toEqual(
+        expect.arrayContaining([
+          ["12", null],
+          [null, 45],
+          [null, 46],
+        ]),
+      );
+      expect(all).toHaveLength(3);
       const only45 = await repos.tabs.listClosed({
         fromDay: "2026-10-31",
         toDay: "2026-10-31",

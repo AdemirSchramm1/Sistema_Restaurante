@@ -63,3 +63,45 @@ describe("caixa: mesas com conta aberta (spec 011, US1)", () => {
     expect(within(screen.getByRole("link", { name: /Mesa 5/ })).getByText("Pago a mais")).toBeTruthy();
   });
 });
+
+describe("caixa: comandas com conta aberta (spec 021, US4-4)", () => {
+  it("mostra a comanda e as mesas onde ela pediu, ou o celular, com link para a conta", () => {
+    render(
+      <OpenTabs
+        serverNow={NOW}
+        tabs={[
+          {
+            id: "c45",
+            tableName: null,
+            cardNumber: 45,
+            tables: ["12", "14"],
+            phone: false,
+            openedAt: "2026-11-11T20:25:00.000Z",
+            total: "74.80",
+            remaining: "74.80",
+            pendingOrders: 0,
+          },
+          {
+            id: "c47",
+            tableName: null,
+            cardNumber: 47,
+            tables: [],
+            phone: true,
+            openedAt: NOW,
+            total: "9.00",
+            remaining: "9.00",
+            pendingOrders: 1,
+          },
+        ]}
+      />,
+    );
+    const c45 = screen.getByRole("link", { name: /Comanda 045/ });
+    expect(c45.getAttribute("href")).toBe("/caixa/c45");
+    expect(within(c45).getByText("Mesas 12 e 14")).toBeTruthy();
+    expect(within(c45).getByText("R$ 74,80")).toBeTruthy();
+    expect(within(c45).getByText("há 35 min")).toBeTruthy();
+    const c47 = screen.getByRole("link", { name: /Comanda 047/ });
+    expect(within(c47).getByText("celular")).toBeTruthy();
+    expect(within(c47).getByText("1 pedido ainda não foi entregue")).toBeTruthy();
+  });
+});

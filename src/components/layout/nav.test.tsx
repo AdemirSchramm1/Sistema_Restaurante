@@ -223,3 +223,31 @@ describe("entrada Vendas no menu (spec 014, US6)", () => {
       expect(labels([role])).not.toContain("Vendas");
   });
 });
+
+describe("menu no modo Comanda (spec 021, US1 e US2)", () => {
+  const sectionsOf = (roles: Parameters<typeof navSections>[0]) =>
+    navSections(roles, { cardMode: true }).map((s) => [s.label, s.entries.map((e) => e.label)]);
+
+  it("o gerente vê Comandas depois de Mesas; no modo mesa o menu não muda", () => {
+    expect(sectionsOf(["MANAGER"]).at(-1)).toEqual([
+      "Configuração",
+      ["Mesas", "Comandas", "Adicionais", "Equipe", "Auditoria"],
+    ]);
+    expect(navFor(["MANAGER"], { cardMode: false })).toEqual(navFor(["MANAGER"]));
+    expect(navFor(["MANAGER"]).map((n) => n.label)).not.toContain("Comandas");
+  });
+
+  it("só o gerente vê Comandas", () => {
+    for (const r of ["CHEF", "STOCKKEEPER", "BUYER", "ADMINISTRATIVE", "WAITER", "CASHIER"] as const)
+      expect(navFor([r], { cardMode: true }).map((n) => n.label)).not.toContain("Comandas");
+  });
+
+  it("o link vai para a tela das comandas e fica marcado nela", () => {
+    render(<MainNav roles={["MANAGER"]} reorderCount={0} cardMode pathname="/pedidos/comandas/imprimir" />);
+    const link = within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole("link", {
+      name: "Comandas",
+    });
+    expect(link.getAttribute("href")).toBe("/pedidos/comandas");
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+});

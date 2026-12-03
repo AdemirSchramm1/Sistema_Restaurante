@@ -244,6 +244,42 @@ describe("conta da mesa (spec 011, US1)", () => {
   });
 });
 
+describe("conta da comanda: a origem de cada pedido (spec 021, FR-006)", () => {
+  it("cada pedido diz a mesa e a comanda, ou que veio do celular", () => {
+    const [o7, o8, o9] = tab().orders;
+    render(
+      <TabDetail
+        tab={tab({
+          tableName: null,
+          cardNumber: 45,
+          orders: [
+            { ...o7!, source: "STAFF", placedByName: "João", tableName: "12" },
+            { ...o8!, source: "TABLET", placedByName: null, tableName: "3" },
+            { ...o9!, source: "QR", placedByName: null, tableName: null },
+          ],
+        })}
+        timezone="America/Sao_Paulo"
+      />,
+    );
+    const place = (name: string) =>
+      within(screen.getByRole("article", { name })).getByText(/Comanda/).textContent;
+    expect(place("Pedido 7")).toBe("Mesa 12 · Comanda 045");
+    expect(place("Pedido 8")).toBe("Mesa 3 · tablet · Comanda 045");
+    expect(place("Pedido 9 (cancelado)")).toBe("Comanda 045 · celular");
+  });
+
+  it("na conta da mesa, o pedido não repete a mesa", () => {
+    const [o7] = tab().orders;
+    render(
+      <TabDetail
+        tab={tab({ orders: [{ ...o7!, source: "STAFF", placedByName: "João", tableName: "12" }] })}
+        timezone="America/Sao_Paulo"
+      />,
+    );
+    expect(within(screen.getByRole("article", { name: "Pedido 7" })).queryByText(/Mesa/)).toBeNull();
+  });
+});
+
 describe("conta da mesa: casos raros (spec 018, US1)", () => {
   it("cancelado com observação; detalhe faltando no histórico não quebra a tela", () => {
     render(

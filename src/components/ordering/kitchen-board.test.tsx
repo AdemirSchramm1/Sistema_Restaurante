@@ -265,3 +265,26 @@ describe("cozinha: o próximo botão espera o servidor (spec 020, US1)", () => {
     await act(async () => resolve({ ok: true, data: null, at: 1 }));
   });
 });
+
+describe("cozinha com comanda (spec 021, FR-006)", () => {
+  it("mostra a mesa, o canal e a comanda; o pedido do celular não tem mesa", () => {
+    render(
+      <KitchenBoard
+        {...props}
+        orders={[
+          order({ id: "a", number: 1, source: "STAFF", cardNumber: 45 }),
+          order({ id: "b", number: 2, source: "TABLET", cardNumber: 46 }),
+          order({ id: "c", number: 3, source: "QR", tableName: null, cardNumber: 47 }),
+        ]}
+      />,
+    );
+    for (const [n, place] of [
+      [1, "Mesa 12 · Comanda 045"],
+      [2, "Mesa 12 · tablet · Comanda 046"],
+      [3, "Comanda 047 · celular"],
+    ] as const) {
+      const card = screen.getByRole("article", { name: `Pedido ${n}, ${place}` });
+      expect(within(card).getByText(place)).toBeTruthy();
+    }
+  });
+});
