@@ -13,6 +13,11 @@ import {
   peekCard,
   placeStaffOrder,
 } from "../../../src/application/ordering/staff-orders";
+import { closeTab, getTab, listOpenTabs, listTabs, openCardTab } from "../../../src/application/billing/tabs";
+import { addPayment } from "../../../src/application/billing/payments";
+import { getCashClosing } from "../../../src/application/cash/closing";
+import { salesReport } from "../../../src/application/cash/sales";
+import { d } from "../../../src/domain/shared/decimal";
 
 /**
  * Spec 021, FR-015: as telas do modo Comanda consultam por índice, como as do modo mesa (spec 012,
@@ -48,7 +53,7 @@ describe("modo Comanda consulta por índice (spec 021, FR-015)", () => {
     unwrap(await placeStaffOrder(env.deps, b.waiter, input(47, seven.tableId)));
     await explaining.analyze("tab_cards", "table_tabs", "orders");
 
-    const { deps, fullScans, planCount } = explaining;
+    const { deps } = explaining;
     const tableId = b.s.table.tableId;
     const screens: Record<string, () => Promise<unknown>> = {
       "ler a comanda pelo código": () => peekCard(deps, b.waiter, { code: card!.qrToken }),
@@ -58,6 +63,57 @@ describe("modo Comanda consulta por índice (spec 021, FR-015)", () => {
       "mesa do Lançar pedido": () => getStaffMenu(deps, b.waiter, tableId),
       "pedidos da mesa": () => listTableOrders(deps, b.waiter, tableId),
     };
+    expect(await scansOf(screens)).toEqual([]);
+  });
+
+  it("caixa: ler a comanda, contas abertas, a conta, Contas fechadas e Vendas da comanda, Fechar caixa", async () => {
+    const b = await billingScenario(env);
+    const { version } = unwrap(await getTabMode(env.deps, b.m));
+    unwrap(await setTabMode(env.deps, b.m, { mode: "CARD", version }));
+    unwrap(await createCards(env.deps, b.m, { from: 45, to: 47 }));
+    const [card] = await inRepos(env, b.m, (repos) => repos.tabCards.codes(45, 45));
+    const input = (number: number) => ({
+      tableId: b.s.table.tableId,
+      clientRequestId: crypto.randomUUID(),
+      tabIdSeen: null,
+      card: { number },
+      lines: [{ ...b.s.juice(), kitchenNote: null }],
+    });
+    unwrap(await placeStaffOrder(env.deps, b.waiter, input(45)));
+    const done = unwrap(await placeStaffOrder(env.deps, b.waiter, input(46)));
+    await b.deliver(done.orderId);
+    const { tabId } = unwrap(await openCardTab(env.deps, b.cashier, { number: 46 }));
+    unwrap(
+      await addPayment(env.deps, b.cashier, {
+        tabId,
+        method: "PIX",
+        amount: d("9.90"),
+        received: null,
+        clientRequestId: crypto.randomUUID(),
+      }),
+    );
+    const { version: tabVersion } = unwrap(await getTab(env.deps, b.cashier, tabId));
+    unwrap(await closeTab(env.deps, b.cashier, { tabId, version: tabVersion }));
+    await explaining.analyze("tab_cards", "table_tabs", "orders", "tab_payments");
+
+    const { deps } = explaining;
+    const day = "2026-10-31";
+    expect(
+      await scansOf({
+        "ler a comanda pelo código": () => openCardTab(deps, b.cashier, { code: card!.qrToken }),
+        "ler a comanda pelo número": () => openCardTab(deps, b.cashier, { number: 45 }),
+        "contas abertas": () => listOpenTabs(deps, b.cashier),
+        "conta da comanda": () => getTab(deps, b.cashier, tabId),
+        "contas fechadas da comanda": () => listTabs(deps, b.m, { from: day, to: day, cardNumber: 46 }),
+        "vendas da comanda": () => salesReport(deps, b.m, { from: day, to: day, cardNumber: 46 }),
+        "fechar caixa": () => getCashClosing(deps, b.cashier),
+      }),
+    ).toEqual([]);
+  });
+
+  /** Roda cada tela e devolve as leituras da tabela inteira, "tela: tabela ← consulta". */
+  async function scansOf(screens: Record<string, () => Promise<unknown>>): Promise<string[]> {
+    const { fullScans, planCount } = explaining;
     const problems: string[] = [];
     for (const [screen, load] of Object.entries(screens)) {
       fullScans();
@@ -66,6 +122,6 @@ describe("modo Comanda consulta por índice (spec 021, FR-015)", () => {
       expect(planCount(), `${screen}: nenhum plano capturado`).toBeGreaterThan(0);
       problems.push(...fullScans().map((s) => `${screen}: ${s}`));
     }
-    expect(problems).toEqual([]);
-  });
+    return problems;
+  }
 });
