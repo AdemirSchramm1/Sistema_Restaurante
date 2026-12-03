@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testEnv, type TestEnv } from "../harness";
-import { tableWithQr, unwrap } from "../ordering/fixtures";
+import { tablet, tableWithQr, unwrap } from "../ordering/fixtures";
 import { billingScenario } from "../billing/fixtures";
 import { explainingEnv } from "../performance/explain";
 import { inRepos } from "./fixtures";
@@ -14,6 +14,8 @@ import {
   placeStaffOrder,
 } from "../../../src/application/ordering/staff-orders";
 import { closeTab, getTab, listOpenTabs, listTabs, openCardTab } from "../../../src/application/billing/tabs";
+import { submitOrder } from "../../../src/application/ordering/submit-order";
+import { listTabletCardOrders, peekTabletCard } from "../../../src/application/ordering/tablet-cards";
 import { addPayment } from "../../../src/application/billing/payments";
 import { getCashClosing } from "../../../src/application/cash/closing";
 import { salesReport } from "../../../src/application/cash/sales";
@@ -107,6 +109,34 @@ describe("modo Comanda consulta por índice (spec 021, FR-015)", () => {
         "contas fechadas da comanda": () => listTabs(deps, b.m, { from: day, to: day, cardNumber: 46 }),
         "vendas da comanda": () => salesReport(deps, b.m, { from: day, to: day, cardNumber: 46 }),
         "fechar caixa": () => getCashClosing(deps, b.cashier),
+      }),
+    ).toEqual([]);
+  });
+
+  it("tablet: ler a comanda, enviar para ela e os pedidos enviados dela", async () => {
+    const b = await billingScenario(env);
+    const cookie = await tablet(env, b.m, b.s.table.tableId);
+    const { version } = unwrap(await getTabMode(env.deps, b.m));
+    unwrap(await setTabMode(env.deps, b.m, { mode: "CARD", version }));
+    unwrap(await createCards(env.deps, b.m, { from: 45, to: 47 }));
+    const codes = await inRepos(env, b.m, (repos) => repos.tabCards.codes(45, 47));
+    const send = (deps: typeof env.deps, code: string) =>
+      submitOrder(deps, cookie, {
+        clientRequestId: crypto.randomUUID(),
+        lines: [b.s.juice()],
+        cardCode: code,
+      });
+    unwrap(await send(env.deps, codes[1]!.qrToken));
+    unwrap(await send(env.deps, codes[2]!.qrToken));
+    await explaining.analyze("tab_cards", "table_tabs", "orders", "menu_accesses");
+
+    const { deps } = explaining;
+    const code = codes[0]!.qrToken;
+    expect(
+      await scansOf({
+        "ler a comanda": () => peekTabletCard(deps, cookie, { code }),
+        "enviar para a comanda": () => send(deps, code),
+        "pedidos enviados da comanda": () => listTabletCardOrders(deps, cookie, { code }),
       }),
     ).toEqual([]);
   });
