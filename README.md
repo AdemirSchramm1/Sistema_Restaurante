@@ -1,6 +1,6 @@
-# Sistema Restaurante
+# OrderMenu
 
-ERP para restaurantes, entregue como SaaS. O primeiro módulo é o de **Estoque**.
+OrderMenu (repositório `Sistema_Restaurante`): ERP para restaurantes, entregue como SaaS. O primeiro módulo é o de **Estoque**.
 
 ## Stack
 

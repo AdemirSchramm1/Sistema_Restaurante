@@ -6,42 +6,87 @@
 
 ## Identidade
 
-O sistema é de restaurante, então a paleta vem da cozinha. Cada cor tem **nome por função**, nunca
-por cor: quem escreve `bg-primary` não precisa saber que é páprica, e o modo escuro troca tudo junto.
+> Desde a spec 021 o produto se chama **OrderMenu** e segue o manual de marca (versão 1, dezembro de
+> 2026). A estrutura (tokens por função, modo escuro, testes de contraste) é a da spec 012.
 
-| Função (token) | Nome | Uso |
+As cores têm **nome por função**, nunca por cor: quem escreve `bg-primary` não precisa saber que é
+o vermelho OrderMenu, e o modo escuro troca tudo junto. Regra do manual: fundo branco, texto café,
+**vermelho só no que é ação**; proporção aproximada creme + branco 60%, café 25%, vermelho 15%.
+
+| Função (token) | Cor do manual | Uso |
 |---|---|---|
-| `primary` | Páprica | ação principal, link, item ativo, destaque de preço |
-| `success` | Manjericão | deu certo, pago, pronto, entregue |
-| `warning` | Açafrão | atenção, Repor, pedido recebido |
-| `destructive` / `danger-soft` | Beterraba | erro, apagar, cancelar, atrasado |
-| `info` | Mirtilo | informação neutra |
-| `background`, `card`, `muted` | Creme | fundos |
-| `foreground`, `muted-foreground` | Café | texto |
-| `sidebar*` | Lousa | menu lateral (lousa de cardápio) |
-| `chart-1` a `chart-4` | Páprica, açafrão, manjericão, mirtilo | barras dos gráficos |
+| `primary` | Vermelho OrderMenu `#D93A1F` | ação principal, link, destaque de preço, logo |
+| `primary-hover` | Vermelho escuro `#B02E17` | botão principal no hover e pressionado |
+| `primary-soft` / `primary-soft-foreground` | Pêssego `#FCE3DA` / vermelho escuro | fundo suave, item selecionado; **texto vermelho pequeno é sempre o vermelho escuro** |
+| `background`, `card`, `sidebar` | Branco `#FFFFFF` | fundo das telas, cartões, menu lateral |
+| `muted` | Creme `#FFF6EC` | fundo suave, painel das telas de entrada |
+| `foreground` / `muted-foreground` | Café `#1C1410` / café médio `#6B574B` | texto e texto secundário (no lugar do preto e do cinza) |
+| `border`, `secondary` | Areia `#EADBCB` | bordas, divisórias, linhas de tabela, botão secundário |
+| `info` | Azul `#2563EB` | pedido novo, aviso neutro |
+| `warning` | Âmbar `#E09B12` (texto café) | em preparo, atenção, estoque baixo, Repor |
+| `success` | Verde (ver exceções) | pronto, pago, entregue |
+| `destructive` / `danger-soft` | Vinho `#9B1C2C` | erro, apagar, cancelar; vinho para não confundir com a marca, **sempre com ícone ou texto** |
+| `sidebar-accent` / `sidebar-primary` | Pêssego / vermelho escuro | item ativo do menu |
+| `chart-1` a `chart-4` | Vermelho, âmbar, verde, azul | barras dos gráficos |
 
-- As cores ficam em OKLCH nas variáveis de `app/globals.css`, com uma segunda tabela para
-  `prefers-color-scheme: dark`. O modo escuro segue o sistema da pessoa; não há botão.
+As quatro cores de status (azul, âmbar, verde, vinho) são só da plataforma: não vão para
+Instagram nem material de venda.
+
+**Exceções de contraste** (a cor do manual não passa no teste; usamos um tom vizinho):
+
+| Token | Manual | Usado | Por quê |
+|---|---|---|---|
+| `success`, `chart-3` | `#1E8E4E` | `#1B8548` | texto branco sobre o verde do manual dá 4,2:1 (mínimo 4,5) |
+| `input` | areia `#EADBCB` | café claro `#9C887C` | borda de campo em areia dá 1,4:1 com o branco (mínimo 3) |
+| `chart-2` | `#E09B12` | `#B87A0A` | barra âmbar sobre o creme dá 2,2:1 (mínimo 3) |
+
+- As cores ficam em OKLCH nas variáveis de `app/globals.css` (o hexadecimal do manual fica no
+  comentário), com uma segunda tabela para `prefers-color-scheme: dark`. O modo escuro segue o
+  sistema da pessoa; não há botão. Ele não está no manual: é a adaptação da spec 021, com fundo café
+  `#1C1410`, cartão `#261C17`, texto creme e o vermelho clareado (`#F0664B`) com texto café nos
+  botões.
+- `tokens.test.ts` confere que cada token claro é a cor do manual (ou a exceção da tabela acima).
+  Mudou o manual? Mude o teste junto.
 - Cada função tem a cor cheia (`bg-success`, com `text-success-foreground`) e a suave
   (`bg-success-soft`, com `text-success-soft-foreground`). Selo, aviso e fundo de linha usam a suave;
   botão usa a cheia.
 - **Cor crua é proibida** em `app/` e `src/components/`: uma classe da paleta do Tailwind
   (`bg-red-500`, `text-white`, `bg-black/40`…) faz `src/components/ui/no-raw-colors.test.ts` falhar.
-  Cor em hexadecimal só existe na regra de impressão de `globals.css` e na cor da barra do navegador
-  (`themeColor`, em `app/layout.tsx`), que não aceita variável.
+  Cor em hexadecimal só existe na regra de impressão de `globals.css`, na cor da barra do navegador
+  (`themeColor`, em `app/layout.tsx`), que não aceita variável, e no ícone do navegador
+  (`app/icon.svg`).
 - **Contraste**: todo par de texto e fundo passa 4,5:1 e toda cor que não é texto (borda de campo,
   anel de foco, barras dos gráficos) passa 3:1, nos dois modos. Quem confere é
   `src/components/ui/tokens.test.ts`, que converte OKLCH para sRGB (`src/lib/contrast.ts`).
 
+### Marca
+
+- `BrandMark` é o símbolo (cloche + comanda), em SVG com `currentColor`; detalhes vazados por
+  máscara. Principal: `text-primary` (padrão). Negativa: branco sobre o vermelho. Fundo escuro:
+  vermelho, com o nome em creme.
+- `BrandLogo` é a logo horizontal (símbolo + "Order" + "Menu" em `text-primary`, Space Grotesk
+  Bold). `Brand` é a logo com o nome do restaurante embaixo (menu lateral e telas de entrada).
+- Regras do manual: respiro de metade da altura do ícone em volta; logo horizontal com no mínimo
+  120 px de largura; ícone sozinho com no mínimo 24 px. Não esticar, girar, trocar cor, aplicar
+  sombra, contorno ou degradê, nem mudar a fonte do nome.
+- Ícones do navegador: `app/icon.svg`, `app/favicon.ico` e `app/apple-icon.png` (cloche branco no
+  quadrado vermelho). Mudou o símbolo? Gere os três de novo a partir do `icon.svg`.
+- O cardápio do cliente (QR e tablet) mostra o **restaurante**, não a marca OrderMenu.
+
 ### Fontes
 
 - **Inter** no texto, com números tabulares (`tabular-nums`) em valores e tabelas.
-- **Fraunces** (`font-display`), serifada como um cardápio, só em títulos: o `h1` da tela (já vem no
-  `PageHeader`), o nome da mesa e os títulos das telas de operação (cozinha, garçom, caixa,
-  cardápio do cliente).
+- **Space Grotesk** (`font-display`) na logo, nos títulos e em números grandes: o `h1` da tela (já
+  vem no `PageHeader`), o nome da mesa e os títulos das telas de operação (cozinha, garçom, caixa,
+  cardápio do cliente). Pesos 500, 600 e 700.
 - As duas vêm do `next/font` (`app/layout.tsx`): baixadas no build e servidas pelo próprio domínio,
   sem chamada ao Google quando a tela abre e sem salto de layout.
+
+### Forma
+
+- Cantos pelo tema do Tailwind (`@theme` em `globals.css`): `rounded-lg` = 10 px em botões, campos
+  e itens do menu; `rounded-xl` = 16 px em cartões e tabelas; `rounded-full` em selos.
+- Espaçamento em múltiplos de 8 px; ícones do Lucide com 24 px no desenho e traço 2 px.
 
 ## Componentes
 
@@ -64,7 +109,7 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
 | Campos | `Input`, `Select`, `Textarea`, `Label`, `Checkbox` | 40 px de altura; `aria-invalid` pinta a borda de beterraba. |
 | Tabela | `Table`, `Th`, `Td` | `Td numeric` para valores (direita e números tabulares). |
 | Barras de gráfico | `BarList` | `color` de 1 a 4 escolhe a cor do gráfico. |
-| Marca | `Brand`, `BrandMark` | Menu lateral, telas de entrada e "não encontrado". |
+| Marca | `Brand`, `BrandLogo`, `BrandMark` | Menu lateral, telas de entrada e "não encontrado" (ver "Marca" acima). |
 | Campo de 44 px | `Input`, `Select`, `Textarea` com `size="lg"` | Cardápio do cliente e tela Cardápio, onde todo alvo de toque tem 44 px. |
 | Foto do produto | `ProductPhoto` (`src/components/ordering/product-photo.tsx`) | Sempre 4:3, `srcset` das larguras guardadas, `sizes` da largura real do cartão, `lazy` fora das duas primeiras. Sem foto, não desenha nada. |
 | Cartão do produto | `ProductCard` | Foto e nome abrem a tela do prato; descrição em 3 linhas (`data-clamp`); botão "Adicionar". |
@@ -73,8 +118,9 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
 
 ### Casco da tela
 
-- `AppShell` monta o menu lateral (a partir de 1024 px) e, no celular, a barra do topo com o botão
-  "Menu". Tem o link "Pular para o conteúdo" e o `main id="conteudo"`.
+- `AppShell` monta o menu lateral claro (a partir de 1024 px), com a logo OrderMenu e o restaurante
+  embaixo, e, no celular, a barra do topo com o botão "Menu". O item ativo fica em pêssego com texto
+  vermelho escuro. Tem o link "Pular para o conteúdo" e o `main id="conteudo"`.
 - O menu vem de `NAV` em `src/components/layout/nav.tsx`. **Tela nova no menu** = uma entrada com
   `href`, `label`, a permissão (`action`), a área (`stock`, `operation` ou `settings`) e um ícone do
   Lucide. A ordem e as permissões de `navFor` são as mesmas da tela inicial de cada papel
