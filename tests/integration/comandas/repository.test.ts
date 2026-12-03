@@ -255,15 +255,14 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
     );
   });
 
-  it("garçom no modo Comanda: as contas abertas de comanda com pedido nesta mesa e os pedidos delas aqui", async () => {
+  it("garçom: as contas abertas da mesa (a dela, ou as de comanda com pedido nela) e os pedidos das comandas aqui", async () => {
     const env = testEnv();
     const { m, s } = await scenario(env);
     const c = await cards(env, m, [45, 46, 47]);
-    const other = unwrap(
-      await (
-        await import("../../../src/application/ordering/tables")
-      ).createTable(env.deps, m, { name: "14" }),
-    ).id;
+    const { createTable } = await import("../../../src/application/ordering/tables");
+    const other = unwrap(await createTable(env.deps, m, { name: "14" })).id;
+    const own = unwrap(await createTable(env.deps, m, { name: "15" })).id;
+    const ownTab = await inRepos(env, m, (repos) => repos.tabs.openForOrder(own, env.clock.now(), null));
     const tab = (n: number) =>
       inRepos(env, m, (repos) => repos.tabs.openForCardOrder(c.id(n), env.clock.now(), null));
     const t45 = await tab(45);
@@ -278,9 +277,13 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
     await order(env, m, s, { tabId: t45.id, tableId: other, cardId: c.id(45), total: "9.00" });
     await order(env, m, s, { tabId: t46.id, tableId: other, cardId: c.id(46), total: "9.00" });
     await inRepos(env, m, async (repos) => {
-      const atTable = await repos.tabs.openCardTabsAtTable(s.table.tableId);
+      const atTable = await repos.tabs.openAtTable(s.table.tableId);
       expect(atTable.map((t) => [t.cardNumber, t.orders.length])).toEqual([[45, 2]]);
-      expect((await repos.tabs.openCardTabsAtTable(other)).map((t) => t.cardNumber)).toEqual([45, 46]);
+      expect((await repos.tabs.openAtTable(other)).map((t) => t.cardNumber)).toEqual([45, 46]);
+      // A conta da própria mesa (modo mesa) vem pela mesma consulta, sem precisar saber o modo.
+      expect((await repos.tabs.openAtTable(own)).map((t) => [t.id, t.tableId, t.cardNumber])).toEqual([
+        [ownTab.id, own, null],
+      ]);
       expect(
         (await repos.orders.listOpenCardsAtTable(s.table.tableId)).map((o) => [o.id, o.cardNumber]),
       ).toEqual([[here, 45]]);

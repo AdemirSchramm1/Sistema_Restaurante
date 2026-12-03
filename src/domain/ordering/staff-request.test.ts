@@ -80,3 +80,13 @@ describe("mesmo envio (spec 015, FR-011)", () => {
     for (const r of changed) expect(sameRequest(stored, r)).toBe(false);
   });
 });
+
+describe("mesmo envio na comanda (spec 021, US3-3)", () => {
+  it("a mesma comanda é o mesmo envio; outra comanda, ou sem comanda, não é", () => {
+    const onCard: StaffRequest = { ...stored, cardNumber: 45 };
+    expect(sameRequest(onCard, { ...onCard, lines: [chope, burger] })).toBe(true);
+    expect(sameRequest(onCard, { ...onCard, cardNumber: 46 })).toBe(false);
+    expect(sameRequest(onCard, stored)).toBe(false);
+    expect(sameRequest(stored, { ...stored, cardNumber: null })).toBe(true);
+  });
+});
