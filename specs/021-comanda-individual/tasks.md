@@ -61,10 +61,10 @@ texto (clarify Q3).
 
 ## Fase 5: Leitor de QR code
 
-- [ ] T028 [teste] `src/components/qr-reader/decode-frame.test.ts`: decodifica um quadro gerado do QR code pelo jsQR quando não há `BarcodeDetector`; usa o `BarcodeDetector` quando ele tem `qr_code`; carrega o jsQR só quando precisa
-- [ ] T029 `decode-frame.ts` (verde o T028)
-- [ ] T030 [teste] `src/components/qr-reader/qr-reader.test.tsx`: pede a câmera com `facingMode`; entrega o texto lido uma vez e para a câmera; mensagens para permissão negada, sem câmera, sem HTTPS e câmera ocupada; para a câmera ao desmontar
-- [ ] T031 `qr-reader.tsx` e `lazy-qr-reader.tsx` (carregado com `import()`) (verde o T030)
+- [X] T028 [teste] `src/components/qr-reader/decode-frame.test.ts`: decodifica um quadro gerado do QR code pelo jsQR quando não há `BarcodeDetector`; usa o `BarcodeDetector` quando ele tem `qr_code`; carrega o jsQR só quando precisa
+- [X] T029 `decode-frame.ts` (verde o T028)
+- [X] T030 [teste] `src/components/qr-reader/qr-reader.test.tsx`: pede a câmera com `facingMode`; entrega o texto lido uma vez e para a câmera; mensagens para permissão negada, sem câmera, sem HTTPS e câmera ocupada; para a câmera ao desmontar
+- [X] T031 `qr-reader.tsx` e `lazy-qr-reader.tsx` (carregado com `import()`) (verde o T030)
 
 ## Fase 6: US3 — Garçom lança na comanda (P1)
 
