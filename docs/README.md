@@ -1,4 +1,4 @@
-# Documentação — Sistema Restaurante
+# Documentação — OrderMenu
 
 A documentação tem duas partes:
 

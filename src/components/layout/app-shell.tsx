@@ -6,14 +6,15 @@ import { usePathname } from "next/navigation";
 import { LogOut, Menu, X } from "lucide-react";
 import { ROLE_LABELS, type Role } from "@/domain/access/permissions";
 import { cn } from "@/lib/utils";
-import { Brand, PRODUCT_NAME } from "./brand";
+import { Brand } from "./brand";
 import { MainNav } from "./nav";
 import { clearAllCarts, deviceStorage } from "@/components/staff-ordering/cart-storage";
 
 const PANEL_ID = "menu-lateral";
 
 /**
- * Casco das telas da equipe (spec 012, US2). A partir de 1024 px, menu lateral fixo na lousa; abaixo
+ * Casco das telas da equipe (spec 012, US2). A partir de 1024 px, menu lateral fixo (claro desde a
+ * spec 021, com a logo OrderMenu e o restaurante embaixo); abaixo
  * disso, barra do topo com o botão "Menu", que abre e fecha a mesma lista (um `<nav>` só). Escolher
  * uma tela ou apertar Esc fecha o menu. Na impressão, só o conteúdo.
  */
@@ -58,7 +59,7 @@ export function AppShell({
         className="no-print sticky top-0 z-40 bg-sidebar text-sidebar-foreground lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-sidebar-border"
       >
         <div className="flex h-14 items-center justify-between gap-3 px-4 lg:h-auto lg:px-5 lg:pb-5 lg:pt-6">
-          <Brand name={restaurantName ?? PRODUCT_NAME} caption={restaurantName ? PRODUCT_NAME : undefined} />
+          <Brand restaurant={restaurantName} />
           <button
             ref={toggle}
             type="button"

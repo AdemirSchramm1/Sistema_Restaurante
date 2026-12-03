@@ -1,123 +1,140 @@
 @import "tailwindcss";
 
 /*
- * Tema do Sistema Restaurante (spec 012). Paleta de comida em OKLCH, com nome por função, nunca por
- * cor: páprica (ação), manjericão (deu certo), açafrão (atenção), beterraba (erro), mirtilo
- * (informação), creme (fundo), café (texto) e lousa (menu lateral). Todo par de texto e fundo tem
- * contraste ≥ 4,5:1 (src/components/ui/tokens.test.ts). Guia em docs/sistema/03-padroes-do-front.md.
+ * Tema OrderMenu (spec 021), do manual de marca versão 1 (dezembro de 2026), sobre a estrutura da
+ * spec 012: cada cor tem nome por função, nunca por cor. Branco e creme para respirar, café no lugar
+ * do preto, vermelho OrderMenu só no que é ação, e as quatro cores de status só dentro da plataforma.
+ * Valores em OKLCH convertidos do hexadecimal do manual (o hex fica no comentário). Todo par de
+ * texto e fundo tem contraste ≥ 4,5:1 (src/components/ui/tokens.test.ts, que também confere as
+ * cores do manual). Guia em docs/sistema/03-padroes-do-front.md.
  */
 :root {
-  /* Creme e café */
-  --background: oklch(0.985 0.008 85);
-  --foreground: oklch(0.25 0.025 50);
-  --card: oklch(1 0 0);
-  --muted: oklch(0.955 0.012 80);
-  --muted-foreground: oklch(0.47 0.025 60);
-  --border: oklch(0.9 0.016 75);
-  --input: oklch(0.64 0.02 70);
-  --ring: oklch(0.6 0.16 42);
+  /* Branco, creme e café (manual: fundo das telas branco, café no lugar do preto, areia nas bordas) */
+  --background: oklch(1 0 0); /* #FFFFFF */
+  --foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+  --card: oklch(1 0 0); /* #FFFFFF */
+  --muted: oklch(0.9774 0.0164 70.54); /* #FFF6EC */
+  --muted-foreground: oklch(0.4734 0.0325 52.64); /* #6B574B */
+  --border: oklch(0.8992 0.0271 69.27); /* #EADBCB */
+  --input: oklch(0.6414 0.0301 52.93); /* #9C887C */
+  --ring: oklch(0.5864 0.1997 32.13); /* #D93A1F */
 
-  /* Páprica: ação principal, links, destaque */
-  --primary: oklch(0.53 0.17 40);
-  --primary-foreground: oklch(0.99 0.006 85);
-  --primary-soft: oklch(0.95 0.035 55);
-  --primary-soft-foreground: oklch(0.45 0.15 38);
+  /* Vermelho OrderMenu: ação principal, links, destaque; vermelho escuro no hover e no texto pequeno */
+  --primary: oklch(0.5864 0.1997 32.13); /* #D93A1F */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF */
+  --primary-hover: oklch(0.5023 0.1702 32.34); /* #B02E17 */
+  --primary-soft: oklch(0.9337 0.0302 40.88); /* #FCE3DA */
+  --primary-soft-foreground: oklch(0.5023 0.1702 32.34); /* #B02E17 */
 
-  /* Ação secundária: creme mais escuro */
-  --secondary: oklch(0.94 0.018 80);
-  --secondary-foreground: oklch(0.3 0.03 50);
+  /* Ação secundária: areia */
+  --secondary: oklch(0.8992 0.0271 69.27); /* #EADBCB */
+  --secondary-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
 
-  /* Beterraba: erro, apagar, cancelar */
-  --destructive: oklch(0.5 0.19 15);
-  --destructive-foreground: oklch(0.99 0.006 85);
-  --danger-soft: oklch(0.95 0.03 15);
-  --danger-soft-foreground: oklch(0.45 0.17 15);
+  /* Vinho: erro, apagar, cancelar (não confunde com a marca) */
+  --destructive: oklch(0.4505 0.161 20.68); /* #9B1C2C */
+  --destructive-foreground: oklch(1 0 0); /* #FFFFFF */
+  --danger-soft: oklch(0.9402 0.0242 11.29); /* #FBE5E7 */
+  --danger-soft-foreground: oklch(0.4505 0.161 20.68); /* #9B1C2C */
 
-  /* Manjericão: deu certo, pago, pronto */
-  --success: oklch(0.48 0.11 150);
-  --success-foreground: oklch(0.99 0.006 85);
-  --success-soft: oklch(0.95 0.04 150);
-  --success-soft-foreground: oklch(0.38 0.09 150);
+  /* Verde: pronto, pago, deu certo */
+  --success: oklch(0.5444 0.1317 152.41); /* #1B8548 */
+  --success-foreground: oklch(1 0 0); /* #FFFFFF */
+  --success-soft: oklch(0.9495 0.0215 158.59); /* #E3F3E9 */
+  --success-soft-foreground: oklch(0.4662 0.1114 152.92); /* #146B3A */
 
-  /* Açafrão: atenção, Repor, recebido */
-  --warning: oklch(0.8 0.15 80);
-  --warning-foreground: oklch(0.3 0.06 60);
-  --warning-soft: oklch(0.96 0.05 90);
-  --warning-soft-foreground: oklch(0.42 0.09 65);
+  /* Âmbar: em preparo, atenção, Repor */
+  --warning: oklch(0.7386 0.1517 76.18); /* #E09B12 */
+  --warning-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+  --warning-soft: oklch(0.9578 0.0365 86.17); /* #FCF0D6 */
+  --warning-soft-foreground: oklch(0.4709 0.0967 75.46); /* #7A5206 */
 
-  /* Mirtilo: informação */
-  --info: oklch(0.5 0.1 250);
-  --info-soft: oklch(0.95 0.025 250);
-  --info-soft-foreground: oklch(0.42 0.09 255);
+  /* Azul: novo, informação */
+  --info: oklch(0.5461 0.2152 262.88); /* #2563EB */
+  --info-soft: oklch(0.9475 0.022 263.19); /* #E6EEFD */
+  --info-soft-foreground: oklch(0.4882 0.2172 264.38); /* #1D4ED8 */
 
-  /* Lousa de cardápio: menu lateral */
-  --sidebar: oklch(0.24 0.025 45);
-  --sidebar-foreground: oklch(0.94 0.015 80);
-  --sidebar-muted: oklch(0.74 0.03 70);
-  --sidebar-accent: oklch(0.32 0.035 45);
-  --sidebar-primary: oklch(0.74 0.14 52);
-  --sidebar-border: oklch(0.32 0.025 45);
+  /* Menu lateral claro: item ativo em pêssego */
+  --sidebar: oklch(1 0 0); /* #FFFFFF */
+  --sidebar-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+  --sidebar-muted: oklch(0.4734 0.0325 52.64); /* #6B574B */
+  --sidebar-accent: oklch(0.9337 0.0302 40.88); /* #FCE3DA */
+  --sidebar-primary: oklch(0.5023 0.1702 32.34); /* #B02E17 */
+  --sidebar-border: oklch(0.8992 0.0271 69.27); /* #EADBCB */
 
   /* Gráficos e sobreposição */
-  --chart-1: oklch(0.6 0.16 42);
-  --chart-2: oklch(0.64 0.13 72);
-  --chart-3: oklch(0.58 0.12 150);
-  --chart-4: oklch(0.58 0.1 250);
-  --overlay: oklch(0.2 0.02 50 / 0.55);
+  --chart-1: oklch(0.5864 0.1997 32.13); /* #D93A1F */
+  --chart-2: oklch(0.6286 0.1315 73.03); /* #B87A0A */
+  --chart-3: oklch(0.5444 0.1317 152.41); /* #1B8548 */
+  --chart-4: oklch(0.5461 0.2152 262.88); /* #2563EB */
+
+  --overlay: oklch(0.2 0.0154 47.93 / 0.55);
   /* Texto sobre a capa escurecida do cardápio (spec 016, R9): branco nos dois modos. */
   --on-photo: oklch(1 0 0);
 }
 
+/* Modo escuro adaptado (spec 021): fundo café, texto creme, vermelho e status clareados. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.19 0.012 50);
-    --foreground: oklch(0.94 0.012 80);
-    --card: oklch(0.23 0.014 50);
-    --muted: oklch(0.27 0.015 50);
-    --muted-foreground: oklch(0.77 0.02 70);
-    --border: oklch(0.33 0.016 50);
-    --input: oklch(0.56 0.02 60);
-    --ring: oklch(0.72 0.14 50);
+    /* Branco, creme e café (manual: fundo das telas branco, café no lugar do preto, areia nas bordas) */
+    --background: oklch(0.2 0.0154 47.93); /* #1C1410 */
+    --foreground: oklch(0.9774 0.0164 70.54); /* #FFF6EC */
+    --card: oklch(0.2369 0.0184 47.92); /* #261C17 */
+    --muted: oklch(0.2724 0.0213 47.92); /* #30241E */
+    --muted-foreground: oklch(0.7983 0.0319 61.01); /* #CDB9A9 */
+    --border: oklch(0.3226 0.0238 47.96); /* #3E3029 */
+    --input: oklch(0.5811 0.0308 52.85); /* #8A766A */
+    --ring: oklch(0.678 0.176 32.86); /* #F0664B */
 
-    --primary: oklch(0.75 0.15 50);
-    --primary-foreground: oklch(0.2 0.03 40);
-    --primary-soft: oklch(0.3 0.06 45);
-    --primary-soft-foreground: oklch(0.86 0.09 55);
+    /* Vermelho OrderMenu: ação principal, links, destaque; vermelho escuro no hover e no texto pequeno */
+    --primary: oklch(0.678 0.176 32.86); /* #F0664B */
+    --primary-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+    --primary-hover: oklch(0.7439 0.1356 33.65); /* #F58A72 */
+    --primary-soft: oklch(0.3035 0.0652 34.84); /* #4A2117 */
+    --primary-soft-foreground: oklch(0.846 0.086 35.76); /* #FFB9A6 */
 
-    --secondary: oklch(0.3 0.015 50);
-    --secondary-foreground: oklch(0.94 0.012 80);
+    /* Ação secundária: areia */
+    --secondary: oklch(0.3226 0.0238 47.96); /* #3E3029 */
+    --secondary-foreground: oklch(0.9774 0.0164 70.54); /* #FFF6EC */
 
-    --destructive: oklch(0.73 0.16 18);
-    --destructive-foreground: oklch(0.2 0.03 20);
-    --danger-soft: oklch(0.3 0.06 18);
-    --danger-soft-foreground: oklch(0.87 0.07 18);
+    /* Vinho: erro, apagar, cancelar (não confunde com a marca) */
+    --destructive: oklch(0.7498 0.1255 13.09); /* #F28B97 */
+    --destructive-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+    --danger-soft: oklch(0.2826 0.0679 14.16); /* #45191F */
+    --danger-soft-foreground: oklch(0.8708 0.0705 10.96); /* #FFC2C9 */
 
-    --success: oklch(0.73 0.13 150);
-    --success-foreground: oklch(0.2 0.03 150);
-    --success-soft: oklch(0.28 0.05 150);
-    --success-soft-foreground: oklch(0.87 0.08 150);
+    /* Verde: pronto, pago, deu certo */
+    --success: oklch(0.7351 0.1475 154.86); /* #4CC47F */
+    --success-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+    --success-soft: oklch(0.3019 0.0416 167.47); /* #17352A */
+    --success-soft-foreground: oklch(0.871 0.0853 156.71); /* #A6E6BE */
 
-    --warning: oklch(0.82 0.14 82);
-    --warning-foreground: oklch(0.25 0.05 60);
-    --warning-soft: oklch(0.3 0.05 80);
-    --warning-soft-foreground: oklch(0.89 0.1 88);
+    /* Âmbar: em preparo, atenção, Repor */
+    --warning: oklch(0.8075 0.1472 81.22); /* #F0B53C */
+    --warning-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
+    --warning-soft: oklch(0.3112 0.0497 82.36); /* #3D2E10 */
+    --warning-soft-foreground: oklch(0.884 0.1028 85.05); /* #F8D488 */
 
-    --info: oklch(0.73 0.1 250);
-    --info-soft: oklch(0.28 0.04 250);
-    --info-soft-foreground: oklch(0.87 0.06 250);
+    /* Azul: novo, informação */
+    --info: oklch(0.719 0.1322 264.2); /* #7AA2F7 */
+    --info-soft: oklch(0.2736 0.0566 265.81); /* #1A2643 */
+    --info-soft-foreground: oklch(0.8481 0.0685 265.71); /* #B8CDFB */
 
-    --sidebar: oklch(0.16 0.012 45);
-    --sidebar-foreground: oklch(0.93 0.012 80);
-    --sidebar-muted: oklch(0.72 0.025 70);
-    --sidebar-accent: oklch(0.25 0.02 45);
-    --sidebar-primary: oklch(0.75 0.15 50);
-    --sidebar-border: oklch(0.26 0.015 45);
+    /* Menu lateral claro: item ativo em pêssego */
+    --sidebar: oklch(0.1796 0.0118 48.04); /* #16100D */
+    --sidebar-foreground: oklch(0.9774 0.0164 70.54); /* #FFF6EC */
+    --sidebar-muted: oklch(0.7638 0.0313 59.16); /* #C2AE9F */
+    --sidebar-accent: oklch(0.3035 0.0652 34.84); /* #4A2117 */
+    --sidebar-primary: oklch(0.846 0.086 35.76); /* #FFB9A6 */
+    --sidebar-border: oklch(0.2724 0.0213 47.92); /* #30241E */
 
-    --chart-1: oklch(0.72 0.15 48);
-    --chart-2: oklch(0.82 0.13 82);
-    --chart-3: oklch(0.72 0.12 150);
-    --chart-4: oklch(0.72 0.1 250);
-    --overlay: oklch(0.1 0.01 50 / 0.65);
+    /* Gráficos e sobreposição */
+    --chart-1: oklch(0.678 0.176 32.86); /* #F0664B */
+    --chart-2: oklch(0.8075 0.1472 81.22); /* #F0B53C */
+    --chart-3: oklch(0.7351 0.1475 154.86); /* #4CC47F */
+    --chart-4: oklch(0.719 0.1322 264.2); /* #7AA2F7 */
+
+    --overlay: oklch(0.1492 0.0084 49.76 / 0.65);
+
     --on-photo: oklch(1 0 0);
   }
 }
@@ -125,6 +142,9 @@
 /* Cardápio do cliente (spec 016, R10): 3 colunas a partir de 600 px; lg e xl são os do Tailwind. */
 @theme {
   --breakpoint-tab: 37.5rem;
+  /* Manual OrderMenu (spec 021): botões, campos e itens do menu com 10 px; cartões com 16 px. */
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
 }
 
 @theme inline {
@@ -138,6 +158,7 @@
   --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-foreground: var(--primary-soft-foreground);
   --color-secondary: var(--secondary);
@@ -172,7 +193,7 @@
 
   /* Fontes servidas pelo next/font (app/layout.tsx), com reserva do sistema. */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, "Times New Roman", serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {

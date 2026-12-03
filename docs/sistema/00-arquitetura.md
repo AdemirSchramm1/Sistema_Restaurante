@@ -7,7 +7,7 @@
 | Camada | Tecnologia |
 |---|---|
 | Framework | Next.js (App Router) + React + TypeScript `strict` |
-| Interface | Tailwind CSS com o tema próprio (paleta de comida em OKLCH, Inter e Fraunces) e componentes em `src/components/ui/` ([padrões do front](03-padroes-do-front.md)) |
+| Interface | Tailwind CSS com o tema OrderMenu (paleta do manual de marca em OKLCH, Inter e Space Grotesk) e componentes em `src/components/ui/` ([padrões do front](03-padroes-do-front.md)) |
 | Banco | PostgreSQL 17 no Neon, via Vercel ([ADR 0002](adr/0002-postgres-neon.md)) |
 | Acesso a dados | Drizzle ORM + drizzle-kit ([ADR 0001](adr/0001-orm-drizzle.md)) |
 | Validação | Zod (entrada de formulários, Server Actions e rotas) |

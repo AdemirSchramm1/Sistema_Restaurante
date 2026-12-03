@@ -226,7 +226,7 @@ export function MainNav({
                       "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors lg:py-1.5",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-primary",
                       active
-                        ? "bg-sidebar-accent text-sidebar-foreground"
+                        ? "bg-sidebar-accent text-sidebar-primary"
                         : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                     )}
                   >

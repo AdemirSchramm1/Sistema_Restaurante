@@ -1,31 +1,37 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
+import { PRODUCT_NAME } from "@/components/layout/brand";
 import "./globals.css";
 
 /*
- * Fontes do padrão (spec 012): Inter no texto e Fraunces, serifa de cardápio, nos títulos. O
- * next/font baixa os arquivos no build e serve do próprio sistema, sem pedido ao Google no
- * navegador e sem a página pular quando a fonte chega.
+ * Fontes do manual OrderMenu (spec 021): Inter no texto e Space Grotesk na logo, nos títulos e nos
+ * números grandes. O next/font baixa os arquivos no build e serve do próprio sistema, sem pedido ao
+ * Google no navegador e sem a página pular quando a fonte chega.
  */
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
-const fraunces = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-fraunces" });
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+  variable: "--font-space-grotesk",
+});
 
 export const metadata: Metadata = {
-  title: { default: "Sistema Restaurante", template: "%s · Sistema Restaurante" },
+  title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
   description: "Estoque, cardápio, pedidos e caixa do restaurante",
 };
 
-/** Cor da barra do navegador no celular: o creme do fundo (claro) e o café (escuro). */
+/** Cor da barra do navegador no celular: o branco do fundo (claro) e o café (escuro). */
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fdfaf4" },
-    { media: "(prefers-color-scheme: dark)", color: "#18120f" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1410" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

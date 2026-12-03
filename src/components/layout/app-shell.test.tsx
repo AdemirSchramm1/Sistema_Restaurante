@@ -97,7 +97,14 @@ describe("casco da tela (spec 012, US2)", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("sem restaurante ainda, a marca é só o nome do produto", () => {
+  it("a marca é a logo OrderMenu, com o restaurante embaixo (spec 021)", () => {
+    shell();
+    const brand = screen.getByRole("complementary");
+    expect(within(brand).getByRole("img", { name: "OrderMenu" })).toBeTruthy();
+    expect(within(brand).getByText("Cantina da Ana")).toBeTruthy();
+  });
+
+  it("sem restaurante ainda, a marca é só a logo do produto", () => {
     render(
       <AppShell
         restaurantName={null}
@@ -110,6 +117,7 @@ describe("casco da tela (spec 012, US2)", () => {
       </AppShell>,
     );
     const brand = screen.getByRole("complementary");
-    expect(within(brand).getAllByText("Sistema Restaurante")).toHaveLength(1);
+    expect(within(brand).getAllByRole("img", { name: "OrderMenu" })).toHaveLength(1);
+    expect(within(brand).queryByText("Sistema Restaurante")).toBeNull();
   });
 });
