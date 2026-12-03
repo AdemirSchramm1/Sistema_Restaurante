@@ -1,3 +1,4 @@
+import { cardLabel } from "@/domain/ordering/tab-card";
 import { d, formatBrl } from "@/domain/shared/decimal";
 import type { DomainError, ErrorCode } from "@/domain/shared/result";
 
@@ -129,6 +130,18 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   STAFF_TABLE_INACTIVE: "Esta mesa foi inativada. Fale com o gerente.",
   KITCHEN_STARTED: "A cozinha já começou. Peça ao chef ou ao gerente para cancelar.",
   REQUEST_REUSED: "Este envio já foi usado para outro pedido. Confira em Pedidos da mesa.",
+  INVALID_CARD_RANGE: "Use números de 1 a 9999, o primeiro menor que o último, até 500 comandas de uma vez.",
+  OPEN_TABS_EXIST: "Feche todas as contas antes de trocar o modo.",
+  TAB_MODE_CHANGED: "O restaurante trocou o modo de conta. Atualize a tela e envie de novo.",
+  NOT_A_CARD: "Este QR code não é de uma comanda.",
+  CARD_INVALID: "Comanda inválida.",
+  CARD_NOT_FOUND: "Não existe essa comanda.",
+  CARD_INACTIVE: "Esta comanda está inativa. Use outra comanda.",
+  CARD_FREE: "Esta comanda está sem consumo.",
+  CARD_HAS_OPEN_TAB: "A comanda já tem outra conta aberta. Feche-a antes.",
+  CARD_TAB_CLOSED: "Esta comanda foi fechada.",
+  CARD_MODE: "Use o QR code da sua comanda para pedir.",
+  CARD_MODE_OFF: "O restaurante não usa comandas agora. Chame um garçom.",
 };
 
 /** Caixa do dia (spec 014): o mesmo código com o detalhe de qual ação pediu o caixa aberto. */
@@ -208,6 +221,16 @@ export function messageFor(error: DomainError): string {
     return `Este item está em: ${(error.details.usedBy as string[]).join(", ")}. A medida só pode mudar dentro da família (kg e g, l e ml); para outra, crie outro item.`;
   if (error.code === "RECIPE_IN_USE" && Array.isArray(error.details?.usedBy))
     return `Este preparo está em uso em: ${(error.details.usedBy as string[]).join(", ")}. Tire dele primeiro.`;
+  // Comanda individual (spec 021): o número da comanda vem no detalhe, com 3 dígitos.
+  if (error.code === "OPEN_TABS_EXIST" && typeof details?.open === "number")
+    return `${base} Há ${details.open === 1 ? "1 conta aberta" : `${details.open} contas abertas`}.`;
+  if (error.code === "NO_CHANGE" && details?.tabMode) return "O restaurante já usa esse modo.";
+  if (typeof details?.number === "number") {
+    const card = cardLabel(details.number);
+    if (error.code === "CARD_NOT_FOUND") return `Não existe a ${card}.`;
+    if (error.code === "CARD_INACTIVE") return `${card} inativa. Use outra comanda.`;
+    if (error.code === "CARD_FREE") return `${card} sem consumo.`;
+  }
   if (error.code === "CNPJ_IN_USE" && error.details?.existingName)
     return `Já existe um fornecedor com este CNPJ: ${String(error.details.existingName)}.`;
   return base;
