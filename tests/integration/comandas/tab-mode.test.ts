@@ -9,6 +9,7 @@ import { getMenu } from "../../../src/application/ordering/menu";
 import { getShellInfo } from "../../../src/application/shell";
 import { ok } from "../../../src/domain/shared/result";
 import { openMenuAccess } from "../../../src/application/ordering/menu-access";
+import { screenStamp } from "../../../src/application/screen-stamp";
 
 /** Spec 021, US1 (T020): o gerente escolhe "Conta por mesa" ou "Comanda". */
 
@@ -281,6 +282,24 @@ describe("modo de conta (spec 021, US1)", () => {
     const tenant = vi.spyOn(env.deps, "tenant");
     expect(unwrap(await getShellInfo(env.deps, b.waiter))).toMatchObject({ tabMode: "CARD" });
     expect(tenant).toHaveBeenCalledTimes(1);
+  });
+
+  it("a troca atualiza sozinhas as telas do Lançar pedido e do Caixa; cozinha e garçom não mudam", async () => {
+    const env = testEnv();
+    const b = await scenario(env);
+    const stamps = async () => ({
+      lancar: unwrap(await screenStamp(env.deps, b.waiter, "lancar")),
+      caixa: unwrap(await screenStamp(env.deps, b.cashier, "caixa")),
+      cozinha: unwrap(await screenStamp(env.deps, b.chef, "cozinha")),
+      garcom: unwrap(await screenStamp(env.deps, b.waiter, "garcom")),
+    });
+    const before = await stamps();
+    unwrap(await setTabMode(env.deps, b.m, { mode: "CARD", version: await b.version() }));
+    const after = await stamps();
+    expect(after.lancar).not.toBe(before.lancar);
+    expect(after.caixa).not.toBe(before.caixa);
+    expect(after.cozinha).toBe(before.cozinha);
+    expect(after.garcom).toBe(before.garcom);
   });
 
   it("a troca de um restaurante não muda o modo nem encerra os acessos de outro", async () => {
