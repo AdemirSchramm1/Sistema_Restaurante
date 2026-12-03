@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { Cart, type SubmitFn } from "./cart";
+import { Cart, type PeekCardFn, type SubmitFn } from "./cart";
 import { CartBar } from "./cart-bar";
 import type { CartLine } from "./cart-state";
 import type { SubmitOrderResult } from "@/application/ordering/submit-order";
@@ -25,6 +25,7 @@ export function CartPanel({
   onSent,
   highlight,
   onLockChange,
+  card,
 }: {
   lines: CartLine[];
   onChange: (lines: CartLine[]) => void;
@@ -32,6 +33,8 @@ export function CartPanel({
   onSent?: () => void;
   highlight: string | null;
   onLockChange?: (locked: boolean) => void;
+  /** Tablet no modo Comanda (spec 021, US5): a comanda a cada envio. */
+  card?: { peek: PeekCardFn };
 }) {
   const [over, setOver] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -85,6 +88,7 @@ export function CartPanel({
             setLocked(l);
             onLockChange?.(l);
           }}
+          card={card}
         />
       </aside>
       {open && <div aria-hidden className="fixed inset-0 z-30 bg-overlay lg:hidden" onClick={close} />}

@@ -1,6 +1,6 @@
 import { serverDeps } from "@/infra/server";
 import { getMenu, listAccessOrders } from "@/application/ordering/menu";
-import { submitOrderAction } from "@/actions/menu";
+import { listTabletCardOrdersAction, peekTabletCardAction, submitOrderAction } from "@/actions/menu";
 import { menuCookies } from "@/actions/_menu-cookies";
 import { messageFor } from "@/components/forms/error-messages";
 import { MenuApp } from "@/components/ordering/menu-app";
@@ -24,6 +24,18 @@ export default async function Page() {
     );
   const shown = orders.ok ? orders.value : [];
   if (menu.value.mode === "TABLET")
-    return <TabletShell menu={menu.value} orders={shown} submit={submitOrderAction} />;
+    return (
+      <TabletShell
+        menu={menu.value}
+        orders={shown}
+        submit={submitOrderAction}
+        // Modo Comanda (spec 021, US5): a comanda lida a cada envio e em Pedidos enviados.
+        cards={
+          menu.value.tabMode === "CARD"
+            ? { peek: peekTabletCardAction, list: listTabletCardOrdersAction }
+            : undefined
+        }
+      />
+    );
   return <MenuApp menu={menu.value} orders={shown} submit={submitOrderAction} />;
 }

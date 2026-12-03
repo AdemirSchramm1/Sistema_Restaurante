@@ -7,7 +7,7 @@ import { normalizeDescription } from "@/domain/inventory/description";
 import { Input } from "@/components/ui/input";
 import { AccessTimer } from "./access-timer";
 import { AutoRefresh } from "./auto-refresh";
-import type { SubmitFn } from "./cart";
+import type { PeekCardFn, SubmitFn } from "./cart";
 import { CartPanel } from "./cart-panel";
 import { addToCart, cartTotal, choiceKey, type CartLine, type CartLineData } from "./cart-state";
 import { brl } from "./format";
@@ -18,6 +18,10 @@ import { DishOptions } from "./dish-options";
 import { MyOrders } from "./my-orders";
 import { ProductCard } from "./product-card";
 import { SectionBar, sectionAnchor } from "./section-bar";
+import { TabletCardOrders, type ListCardOrdersFn } from "./tablet-card-orders";
+
+/** O tablet no modo Comanda (spec 021, US5): ler a comanda antes de enviar e em Pedidos enviados. */
+export type TabletCards = { peek: PeekCardFn; list: ListCardOrdersFn };
 
 /**
  * Cartões por linha (spec 016, R10): linhas no celular, 3 colunas a partir de 600 px (e ao lado do
@@ -139,6 +143,8 @@ export function MenuApp(
         /** Tablet da mesa (spec 016, US5): avisos para a tela do tablet. */
         onSent?: () => void;
         onCartChange?: (items: number) => void;
+        /** Tablet no modo Comanda (spec 021, US5). */
+        cards?: TabletCards;
       }
     /** Pré-visualização da equipe (spec 013, US5): o mesmo cardápio, sem mesa, sem tempo e sem envio. */
     | {
@@ -308,7 +314,11 @@ export function MenuApp(
                 )}
               </>
             ))}
-          {live && <MyOrders orders={live.orders} title={tablet ? "Pedidos enviados" : "Meus pedidos"} />}
+          {live?.cards ? (
+            <TabletCardOrders list={live.cards.list} />
+          ) : (
+            live && <MyOrders orders={live.orders} title={tablet ? "Pedidos enviados" : "Meus pedidos"} />
+          )}
         </div>
         {!expired &&
           (!live || live.menu.ordersLeft === null || live.menu.ordersLeft > 0 ? (
@@ -319,6 +329,7 @@ export function MenuApp(
               onSent={live?.onSent}
               highlight={highlight}
               onLockChange={setLocked}
+              card={live?.cards}
             />
           ) : (
             <p role="status" className="rounded-xl bg-muted p-4 text-center">
