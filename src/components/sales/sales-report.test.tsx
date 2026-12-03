@@ -150,3 +150,35 @@ describe("Vendas (spec 014, US6)", () => {
     expect(screen.getByText("Soma das diferenças: Bateu")).toBeTruthy();
   });
 });
+
+describe("Vendas com comandas (spec 021, US4-6)", () => {
+  it("no modo Comanda, o filtro tem a comanda; escolhida, os produtos dizem de quem são e a planilha leva a comanda", () => {
+    render(<SalesReportPage report={{ ...report, card: { number: 45 } }} />);
+    const comanda = screen.getByLabelText("Comanda") as HTMLInputElement;
+    expect([comanda.value, comanda.name, comanda.getAttribute("inputmode")]).toEqual([
+      "45",
+      "comanda",
+      "numeric",
+    ]);
+    expect(screen.getByRole("link", { name: "Baixar planilha" }).getAttribute("href")).toBe(
+      "/vendas/planilha?de=2026-10-31&ate=2026-10-31&comanda=45",
+    );
+    expect(
+      screen.getByText("Só os pedidos da Comanda 045. O recebido e os turnos são os do período inteiro."),
+    ).toBeTruthy();
+  });
+
+  it("no modo Comanda sem comanda escolhida, o campo fica vazio e nada muda", () => {
+    render(<SalesReportPage report={{ ...report, card: { number: null } }} />);
+    expect((screen.getByLabelText("Comanda") as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("link", { name: "Baixar planilha" }).getAttribute("href")).toBe(
+      "/vendas/planilha?de=2026-10-31&ate=2026-10-31",
+    );
+    expect(screen.queryByText(/Só os pedidos/)).toBeNull();
+  });
+
+  it("no modo mesa não há o campo da comanda", () => {
+    render(<SalesReportPage report={report} />);
+    expect(screen.queryByLabelText("Comanda")).toBeNull();
+  });
+});

@@ -263,3 +263,17 @@ describe("fechar e tirar: o que faltava provar (spec 018, US1)", () => {
     expect(text).toContain("Tirado às 18:10 por ");
   });
 });
+
+describe("fechar a conta da comanda (spec 021, US4-3)", () => {
+  it("o fechamento leva o número da comanda para o aviso do Caixa", async () => {
+    const s = spy();
+    render(
+      <CloseTabForm
+        tab={{ id: "c45", version: 3, remaining: "0.00", blockers: [], cardNumber: 45 }}
+        action={s.action}
+      />,
+    );
+    await click("Fechar conta");
+    expect(s.calls).toEqual([{ tabId: "c45", version: "3", cardNumber: "45" }]);
+  });
+});

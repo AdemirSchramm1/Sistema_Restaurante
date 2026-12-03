@@ -21,6 +21,7 @@ import { closeCashSession, countCash, getCashClosing } from "../../../src/applic
 import { getCashSessionReport } from "../../../src/application/cash/reports";
 import { getCurrentCashSession } from "../../../src/application/cash/sessions";
 import { salesReport } from "../../../src/application/cash/sales";
+import { salesCsvResponse } from "../../../src/actions/_sales-csv";
 import type { PaymentMethod } from "../../../src/domain/billing/payment";
 import { d } from "../../../src/domain/shared/decimal";
 import { err } from "../../../src/domain/shared/result";
@@ -406,6 +407,30 @@ describe("Contas fechadas, Vendas e Fechar caixa com comandas (spec 021, US4-6)"
     );
     expect(await salesReport(env.deps, t.m, { from: DAY, to: DAY, cardNumber: 0 })).toEqual(
       err("INVALID_CARD_NUMBER", "cardNumber"),
+    );
+  });
+
+  it("a planilha de Vendas leva o filtro da comanda no título, nos produtos e no nome do arquivo", async () => {
+    const env = testEnv();
+    const t = await scenario(env);
+    await t.staff(45, [t.burger()]);
+    await t.staff(46, [t.juice()]);
+    const url = (q: string) => new URL(`http://localhost:3000/vendas/planilha?de=${DAY}&ate=${DAY}${q}`);
+
+    const res = await salesCsvResponse(env.deps, t.m, url("&comanda=045"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-disposition")).toBe(
+      `attachment; filename="vendas-${DAY}-a-${DAY}-comanda-045.csv"`,
+    );
+    const lines = (await res.text()).replace(/^\uFEFF/, "").split("\r\n");
+    expect(lines[0]).toBe("Vendas de 31/10/2026 a 31/10/2026 · produtos da Comanda 045");
+    expect(lines.filter((l) => /^(X-Burger|Suco);/.test(l))).toEqual(["X-Burger;1;34,00;100,0"]);
+
+    const bad = await salesCsvResponse(env.deps, t.m, url("&comanda=abc"));
+    expect([bad.status, await bad.text()]).toEqual([400, "Digite o número da comanda, de 1 a 9999."]);
+    const all = await salesCsvResponse(env.deps, t.m, url("&comanda="));
+    expect((await all.text()).replace(/^\uFEFF/, "").split("\r\n")[0]).toBe(
+      "Vendas de 31/10/2026 a 31/10/2026",
     );
   });
 
