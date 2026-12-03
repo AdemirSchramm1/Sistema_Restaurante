@@ -156,6 +156,9 @@ export async function loadAccess(repos: Repos, menuAccessId: string) {
   if (!access) return err("ACCESS_EXPIRED");
   const table = await (access.tableId ? repos.tables.get(access.tableId) : null);
   const card = await (access.cardId ? repos.tabCards.get(access.cardId) : null);
+  // Acesso sem a mesa ou a comanda dele: o banco não deixa (menu_accesses_owner e as chaves), mas o
+  // cardápio não abre sem saber de quem é a conta.
+  if (!table && !card) return err("ACCESS_EXPIRED");
   const settings = await repos.orderingSettings.get();
   return ok({ access, table, card, settings });
 }
