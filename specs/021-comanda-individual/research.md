@@ -221,6 +221,44 @@ Garçom) nos dois modos; `latency-proxy.mjs` a 5 ms para a leitura no caixa (SC-
 `js-weight.mjs` para as telas com leitura (SC-006). Os números entram em `research.md` (seção
 "Medição") e em `docs/sistema/04-desempenho.md`.
 
+## Medição
+
+Medido em 2026-12-03 na mesma máquina (4 núcleos; app de produção, banco do Docker e navegador
+juntos). Antes: `main` em `22bb69f`. Depois: este ramo. `scripts/perf/comandas.mjs` prepara dois
+restaurantes de exemplo (cenário `board` dos testes de tela), um na Conta por mesa e um no modo
+Comanda, cada um com o caixa aberto e dois pedidos da Mesa 12 lançados pelo garçom (no modo
+Comanda, nas Comandas 045 e 046), o primeiro pronto na Cozinha. A `main` lê o mesmo banco (a
+migração da 021 só acrescenta colunas que ela não usa).
+
+Consultas por carregamento (`statements.mjs`, 3 carregamentos de cada, sempre iguais), SC-005:
+
+| Tela | `main`, Conta por mesa | Ramo, Conta por mesa | Ramo, Comanda |
+|---|---|---|---|
+| `/caixa` | 18 | 18 | 18 |
+| `/pedidos/lancar` | 12 | 12 | 12 |
+| `/pedidos/lancar/[mesa]` | 27 | 27 | 26 |
+| `/pedidos/cozinha` | 13 | 13 | 13 |
+| `/pedidos/garcom` | 9 | 9 | 9 |
+| `/cardapio` (tablet da Mesa 12) | 20 | 20 | 18 |
+
+Ler a comanda no caixa (`card-read.mjs`: o endereço do cartão e o Enter, como o leitor USB, até
+"Comanda 045 · conta aberta" na tela), com o banco a 5 ms pelo `latency-proxy.mjs`, mediana de 10,
+SC-002: **200 ms** (196 a 204) e **291 ms** com a CPU 4x mais lenta (233 a 329). Meta: menos de 1 s.
+
+JS da carga inicial (`js-weight.mjs`, sem compressão / transferido), SC-006:
+
+| Tela | `main` | Ramo |
+|---|---|---|
+| Mesa do Lançar pedido | 574 kB / 181 kB | 593 kB / 188 kB |
+| `/caixa` | 557 kB | 580 kB |
+| Tablet (`/cardapio`) | 576 kB / 183 kB | 582 kB / 186 kB |
+
+O que cresce é a tela da comanda (a etapa do garçom, o Ler comanda do caixa, a etapa do tablet),
+igual nos dois modos. O leitor (2,5 kB) e o jsQR (130 kB) não estão na carga inicial de nenhuma das
+três telas: chegam só quando a câmera abre (`import()` em `lazy-qr-reader.tsx` e
+`decode-frame.ts`). O caixa mostra só o JS sem compressão: as outras telas da mesma medição já
+deixaram os arquivos em cache.
+
 Fontes consultadas: [barcode-detector](https://npmjs.com/package/barcode-detector),
 [zxing-wasm](https://npmjs.com/package/zxing-wasm),
 [comparação de bibliotecas](https://github.com/TomasHubelbauer/js-qr-scanner-library-comparison),

@@ -41,7 +41,7 @@ texto (clarify Q3).
 - [X] T016 Schema (`src/infra/db/schema/ordering.ts`, `billing.ts`, `access.ts`) e migração `0018_tab_cards` (gerada pelo drizzle-kit e completada com RLS, `GRANT`, gatilhos e a função `SECURITY DEFINER`) (verde o T015); `tests/integration/harness.ts` limpa `tab_cards`
 - [X] T017 [teste] `tests/integration/comandas/repository.test.ts`: `tabCards.insertMany` (as que faltam, devolve as criadas), `list` com a conta aberta e o total numa consulta, `byToken`, `byNumber`, `setActive`, `rotateQr` com trava otimista; `tabs.openForOrder` com dono comanda (dois ao mesmo tempo abrem uma conta só); `tabs.openForCard` lê comanda e conta numa consulta; `menuAccesses.endOpenForCard`; `orders.insert` com `cardId` e mesa nula; `orders` e `tabs` devolvem o número da comanda
 - [X] T018 Repositórios (`tab-card-repository.ts` novo; `ordering-repository.ts`, `billing-repository.ts`, `public-ordering.ts`), portas e `src/infra/deps.ts` (verde o T017)
-- [ ] T019 Medir antes: `scripts/perf/statements.mjs` no Caixa, Lançar pedido, mesa do Lançar pedido, Cozinha e Garçom; anotar em `research.md` (seção Medição)
+- [X] T019 Medir antes (`main` em `22bb69f`, mesmo banco): `scripts/perf/statements.mjs` no Caixa, Lançar pedido, mesa do Lançar pedido, Cozinha e Garçom; anotar em `research.md` (seção Medição)
 
 **Ponto de controle**: `pnpm test` e `pnpm test:integration` verdes sem mexer em teste antigo.
 
@@ -102,6 +102,6 @@ texto (clarify Q3).
 - [X] T049 Seed do e2e com as Comandas 045 a 048 e os códigos dos cartões (`seedMenu(..., "comandas")`); o vídeo de cada câmera sai do código (verde o T048)
 - [X] T050 [teste] `tests/screens/comandas.spec.ts`: Comandas, folha, etapa da comanda do garçom, tablet e caixa nos tamanhos de uso (mais a Cozinha com o pedido da comanda e o celular pela comanda); entra na parte `operacoes`
 - [X] T051 Ajustes de layout que os testes de tela pedirem (verde o T050): botões e campos de 44 px na tela Comandas e na folha
-- [ ] T052 Medir depois: `statements.mjs` (SC-005), `latency-proxy.mjs` a 5 ms na leitura do caixa (SC-002), `js-weight.mjs` (SC-006); números em `research.md` e `docs/sistema/04-desempenho.md`
+- [X] T052 Medir depois (`scripts/perf/comandas.mjs` prepara os dois restaurantes; `card-read.mjs` mede a leitura no caixa): `statements.mjs` (SC-005), `latency-proxy.mjs` a 5 ms na leitura do caixa (SC-002), `js-weight.mjs` (SC-006); números em `research.md` e `docs/sistema/04-desempenho.md`
 - [ ] T053 Docs: `docs/produto/pedidos/10-comandas.md` (novo); 00, 01, 02, 03, 05, 07, 08 e 09; `docs/produto/estoque/09-controles-e-permissoes.md`; `docs/sistema/glossario.md`, `pedidos/01-modelo-de-dados.md`, `02-regras.md`, `03-rota-publica.md`, `04-plano-de-testes.md`, `05-testes-de-tela.md`; ADR `0007-qr-code-da-comanda.md`
 - [ ] T054 Checagens locais de `docs/sistema/06-ci-cd.md` (formato, lint, tipos, unidade, integração, portões, mutação, e2e, telas) e o PR com a descrição pedida na seção 5

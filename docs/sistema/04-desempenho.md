@@ -238,6 +238,28 @@ núcleos, app, banco e navegador juntos). Antes: `main` em `9c36187`. Detalhes e
 | Atualização da cozinha sem novidade | 21 consultas, 51 kB | 5 consultas, 44 bytes |
 | Atualização da cozinha com novidade (ou a cada 60 s) | 21 consultas, 51 kB | 13 consultas, 49 kB |
 
+## Resultado da 021 (comanda individual)
+
+Mesma máquina, antes (`main` em `22bb69f`) e depois, com os dois restaurantes de exemplo de
+`scripts/perf/comandas.mjs` (Conta por mesa e Comanda, caixa aberto, pedidos da Mesa 12 em cada
+situação). Detalhes em
+[research.md](../../specs/021-comanda-individual/research.md#medição).
+
+- **Consultas por carregamento** (`statements.mjs`): Caixa 18, Lançar pedido 12, mesa do Lançar
+  pedido 27, Cozinha 13, Garçom 9 e tablet 20, iguais na `main` e no ramo na Conta por mesa; no modo
+  Comanda, as mesmas ou menos (mesa 26, tablet 18).
+- **Ler a comanda no caixa** (`card-read.mjs`, banco a 5 ms): 200 ms do Enter até a conta na tela;
+  291 ms com a CPU 4x mais lenta. Meta: menos de 1 s.
+- **JS inicial**: +19 kB sem compressão na mesa do Lançar pedido, +23 kB no Caixa e +6 kB no tablet
+  (as telas da comanda, nos dois modos). O leitor de QR code e o jsQR (130 kB) só chegam quando a
+  câmera abre.
+
+```bash
+node scripts/perf/comandas.mjs /tmp/comandas      # os dois restaurantes, cookies e caminhos
+node scripts/perf/statements.mjs /tmp/comandas/comanda.cookie /caixa /pedidos/lancar /pedidos/cozinha
+node scripts/perf/card-read.mjs http://localhost:3001 /tmp/comandas/comanda.cookie 45 <código da 045> 4
+```
+
 ## Tablet da mesa (016)
 
 60 tablets checam o restaurante a cada 10 s (60 s nas boas-vindas). A checagem é uma transação curta
