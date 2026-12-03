@@ -157,7 +157,7 @@ describe("quadro da cozinha (spec 009 US4)", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("cada etapa tem a sua cor: Recebido açafrão, Em preparo páprica, Pronto manjericão (spec 012)", () => {
+  it("cada etapa tem a cor de status do manual: Recebido azul, Em preparo âmbar, Pronto verde (spec 021)", () => {
     render(
       <KitchenBoard
         {...props}
@@ -170,13 +170,13 @@ describe("quadro da cozinha (spec 009 US4)", () => {
     );
     const stage = (name: string) => screen.getByRole("region", { name }).getAttribute("data-stage");
     expect([stage("Recebidos"), stage("Em preparo"), stage("Prontos")]).toEqual([
+      "info",
       "warning",
-      "primary",
       "success",
     ]);
     const card = (n: number) => screen.getByRole("article", { name: `Pedido ${n}, Mesa 12` }).className;
-    expect(card(1)).toContain("border-l-warning");
-    expect(card(2)).toContain("border-l-primary");
+    expect(card(1)).toContain("border-l-info");
+    expect(card(2)).toContain("border-l-warning");
     expect(card(3)).toContain("border-l-success");
   });
 
