@@ -20,5 +20,7 @@ Ordem: cada tarefa de código começa por um teste vermelho.
 ## Fase 3 — US3 Acabamento
 
 - [x] T010 `docs/sistema/03-padroes-do-front.md`, `README.md` e `docs/README.md`
-- [ ] T011 Checagens locais de `06-ci-cd.md`; imagens de referência regravadas na imagem oficial
+- [x] T011 Checagens locais de `06-ci-cd.md`; imagens de referência regravadas na imagem oficial
+- [x] T013 [US2] Teste e cozinha nas cores de status do manual (Recebido azul, Em preparo âmbar, Pronto verde)
+- [x] T014 [US3] Teste e link de texto no vermelho escuro (achado do axe no e2e do caixa: vermelho sobre o verde suave dá 4,0:1)
 - [ ] T012 PR da feature inteira para revisão do Ademir
