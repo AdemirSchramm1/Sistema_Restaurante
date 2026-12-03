@@ -16,7 +16,8 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       <aside className="relative hidden overflow-hidden border-r border-border bg-muted p-10 text-foreground lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <Brand />
+        <BrandMark className="pointer-events-none absolute -bottom-24 -right-24 size-96 text-primary-soft" />
+        <Brand className="relative" />
         <div className="relative grid max-w-md gap-8">
           <p className="font-display text-4xl font-semibold leading-[1.15] tracking-tight xl:text-5xl">
             Do estoque ao caixa, o restaurante inteiro numa tela só.
@@ -32,7 +33,6 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
             ))}
           </ul>
         </div>
-        <BrandMark className="pointer-events-none absolute -bottom-16 -right-16 size-96 text-primary-soft" />
       </aside>
       <main className="flex min-h-dvh flex-col justify-center px-4 py-10 sm:px-8">
         <div className="mx-auto grid w-full max-w-sm gap-6">

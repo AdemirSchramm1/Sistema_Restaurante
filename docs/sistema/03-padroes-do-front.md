@@ -29,6 +29,9 @@ o vermelho OrderMenu, e o modo escuro troca tudo junto. Regra do manual: fundo b
 | `sidebar-accent` / `sidebar-primary` | Pêssego / vermelho escuro | item ativo do menu |
 | `chart-1` a `chart-4` | Vermelho, âmbar, verde, azul | barras dos gráficos |
 
+Etapas do pedido: Recebido/novo `info`, Em preparo `warning`, Pronto `success`, Entregue neutro,
+Cancelado `danger` (quadro da cozinha e `STATUS_TONES`).
+
 As quatro cores de status (azul, âmbar, verde, vinho) são só da plataforma: não vão para
 Instagram nem material de venda.
 

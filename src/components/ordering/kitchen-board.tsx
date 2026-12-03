@@ -38,18 +38,18 @@ export type KitchenOrderView = {
   lines: { quantity: number; productName: string; changes: string[]; kitchenNote?: string | null }[];
 };
 
-type StageTone = "warning" | "primary" | "success";
+type StageTone = "info" | "warning" | "success";
 
-/** Colunas na ordem do preparo, cada uma com a cor da etapa (spec 012, US3). */
+/** Colunas na ordem do preparo, com as cores de status do manual OrderMenu (spec 021). */
 const COLUMNS: { status: OrderStatus; title: string; tone: StageTone }[] = [
-  { status: "RECEIVED", title: "Recebidos", tone: "warning" },
-  { status: "PREPARING", title: "Em preparo", tone: "primary" },
+  { status: "RECEIVED", title: "Recebidos", tone: "info" },
+  { status: "PREPARING", title: "Em preparo", tone: "warning" },
   { status: "READY", title: "Prontos", tone: "success" },
 ];
 
 const STAGE: Record<StageTone, { dot: string; card: string }> = {
+  info: { dot: "bg-info", card: "border-l-info" },
   warning: { dot: "bg-warning", card: "border-l-warning" },
-  primary: { dot: "bg-primary", card: "border-l-primary" },
   success: { dot: "bg-success", card: "border-l-success" },
 };
 
