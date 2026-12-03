@@ -39,9 +39,10 @@ auditoria, como hoje.
 | `GET /c/{código}` | 307 para `/cardapio/comanda/{código}` |
 | `GET /cardapio/comanda/{código}` → `openCardAccess` | Código desconhecido: "Comanda inválida. Chame um garçom."; modo `TABLE`: "O restaurante não usa comandas agora. Chame um garçom."; inativa: "Esta comanda não está recebendo pedidos. Chame um garçom."; chave desligada: mensagem da 009; encerra o acesso do cookie anterior (`RESCAN`); abre acesso `QR` de 20 min com `card_id` |
 | `openMenuAccess` (QR da mesa) | No modo `CARD`: `CARD_MODE` ("Use o QR code da sua comanda para pedir."), sem abrir acesso |
-| `peekTabletCard(cookie, { code })` | Só tablet ligado, modo `CARD`; mesmas recusas de `peekCard`; devolve `{ label }` |
-| `submitOrder` | Acesso de comanda: pedido `QR` sem mesa com `card_id`. Tablet no modo `CARD`: exige `cardCode` (`CARD_REQUIRED`) e grava `TABLET` + mesa + comanda. `TAB_CLOSED` num acesso de comanda: "Esta comanda foi fechada." `MODE_CHANGED`: mensagem do modo |
-| `listCardOrders(cookie, { code })` | Tablet, modo `CARD`: pedidos da conta aberta da comanda |
+| `peekTabletCard(cookie, { code })` (`tablet-cards.ts`) | Só o tablet ligado (o cookie do celular: `ACCESS_EXPIRED`), só o código lido (`{ number }`: `VALIDATION`). Tablet liberado ou com link trocado: as mensagens da 016; modo `TABLE`: `TAB_MODE_CHANGED` (tela velha); mesa inativa, pedidos pausados; `usableCard` (`CARD_INVALID`, `CARD_INACTIVE` com o número). Devolve `{ label }`; não grava nada |
+| `submitOrder` | Acesso de comanda: pedido `QR` sem mesa com `card_id`. Tablet: `cardCode` opcional na entrada; com ele, `usableCard` e o pedido `TABLET` com a mesa e a comanda. Pedido que não cabe no modo (sem `cardCode` no modo `CARD`, com ele no modo `TABLE`): `TAB_MODE_CHANGED`, sem gravar nada (research R4). O mesmo envio devolve o mesmo pedido; com outra comanda, `REQUEST_REUSED` (e a conta que o envio abriria é desfeita). O celular não manda `cardCode` (`VALIDATION`). `TAB_CLOSED` num acesso de comanda: "Esta comanda foi fechada." `MODE_CHANGED`: mensagem do modo |
+| `listTabletCardOrders(cookie, { code })` (`tablet-cards.ts`) | Tablet, modo `CARD`, as mesmas conferências da leitura (sem mesa e chave, que não impedem ver): `{ label, orders }` com os pedidos da conta aberta da comanda, de todos os canais, mais novo primeiro; sem conta aberta, `orders: []`; a comanda inativa ainda mostra os da conta dela |
+| `getMenu` | No modo `CARD`, `tabMode: "CARD"` (só nele): o tablet pede a comanda a cada envio e em Pedidos enviados |
 
 ## Caixa (`src/application/billing/tabs.ts`, `src/application/cash/`)
 

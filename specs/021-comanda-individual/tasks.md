@@ -86,10 +86,10 @@ texto (clarify Q3).
 
 ## Fase 8: US5 — Tablet com a comanda (P2)
 
-- [ ] T042 [teste] `tests/integration/comandas/tablet.test.ts`: `peekTabletCard` (só tablet ligado, modo Comanda; recusas); `submitOrder` do tablet com `cardCode` (pedido `TABLET` com mesa e comanda; `CARD_REQUIRED` sem código; mesmo envio não duplica); `listTabletCardOrders` (só a conta aberta da comanda); fechar a comanda não muda a conta do tablet
-- [ ] T043 `submit-order.ts`, `menu.ts`, `menu-access.ts` e ações do tablet (verde o T042)
-- [ ] T044 [teste] `src/components/ordering/tablet-card-step.test.tsx` (câmera frontal, "Enviar para a Comanda 045?", 60 s volta ao carrinho, câmera negada, sem número digitado) e `cart.test.tsx`/`tablet-shell.test.tsx` só com casos novos do modo Comanda; "Pedidos enviados" pela leitura
-- [ ] T045 `tablet-card-step.tsx`, `cart.tsx`, `cart-panel.tsx`, `menu-app.tsx`, `tablet-shell.tsx` (verde o T044)
+- [X] T042 [teste] `tests/integration/comandas/tablet.test.ts`: `peekTabletCard` (só tablet ligado, modo Comanda; recusas); `submitOrder` do tablet com `cardCode` (pedido `TABLET` com mesa e comanda; `TAB_MODE_CHANGED` sem código, research R4; mesmo envio não duplica, e com outra comanda `REQUEST_REUSED`); `listTabletCardOrders` (só a conta aberta da comanda); fechar a comanda não muda a conta do tablet
+- [X] T043 `submit-order.ts`, `menu.ts`, `menu-access.ts` e ações do tablet (verde o T042)
+- [X] T044 [teste] `src/components/ordering/tablet-card-step.test.tsx` (câmera frontal, "Enviar para a Comanda 045?", 60 s volta ao carrinho, câmera negada, sem número digitado) e `cart.test.tsx`/`tablet-shell.test.tsx` só com casos novos do modo Comanda; "Pedidos enviados" pela leitura
+- [X] T045 `tablet-card-step.tsx`, `cart.tsx`, `cart-panel.tsx`, `menu-app.tsx`, `tablet-shell.tsx` (verde o T044)
 
 ## Fase 9: US6 — Celular pelo QR code da comanda (P3)
 
