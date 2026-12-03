@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { MenuView } from "@/application/ordering/menu";
 import { renderToString } from "react-dom/server";
 import { TabletShell } from "./tablet-shell";
@@ -444,5 +444,52 @@ describe("tablet da mesa (spec 016, US5)", () => {
     );
     start();
     expect(screen.getByRole("region", { name: "Pedidos enviados" })).toBeTruthy();
+  });
+});
+
+const reader = vi.hoisted(() => ({ onRead: null as ((text: string) => void) | null }));
+vi.mock("@/components/qr-reader/lazy-qr-reader", () => ({
+  LazyQrReader: ({ onRead }: { onRead: (text: string) => void }) => {
+    reader.onRead = onRead;
+    return <p>câmera ligada</p>;
+  },
+}));
+
+describe("tablet no modo Comanda (spec 021, US5)", () => {
+  const CODE = "k".repeat(43);
+  const cardMenu: MenuView = { ...menu, tabMode: "CARD" };
+  const tableOrder = {
+    number: 3,
+    submittedAt: "2026-11-16T22:00:00.000Z",
+    status: "PREPARING" as const,
+    total: "9.00",
+    lines: [{ quantity: 1, productName: "Suco", changes: [] }],
+  };
+  const cards = () => ({
+    peek: vi.fn().mockResolvedValue({ ok: true, data: { label: "Comanda 045" }, at: 1 }),
+    list: vi.fn(),
+  });
+
+  it("Enviar pede a comanda e o pedido vai para ela; depois, o aviso de enviado como na 016", async () => {
+    const c = cards();
+    render(<TabletShell menu={cardMenu} orders={[]} submit={submit} cards={c} />);
+    start();
+    addJuice();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    expect(screen.getByRole("dialog", { name: "Leia a sua comanda" })).toBeTruthy();
+    await act(async () => reader.onRead!(`https://restaurante.app/c/${CODE}`));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    await advance(0);
+    expect(c.peek).toHaveBeenCalledWith({ code: CODE });
+    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ cardCode: CODE }));
+    expect(screen.getByTestId("tablet-sent").textContent).toBe("Pedido enviado para a cozinha");
+  });
+
+  it("Pedidos enviados pede a leitura e não mostra pedido nenhum antes dela", () => {
+    render(<TabletShell menu={cardMenu} orders={[tableOrder]} submit={submit} cards={cards()} />);
+    start();
+    const section = screen.getByRole("region", { name: "Pedidos enviados" });
+    expect(within(section).getByRole("button", { name: "Ver os pedidos da minha comanda" })).toBeTruthy();
+    expect(screen.queryByText("Pedido nº 3")).toBeNull();
   });
 });
