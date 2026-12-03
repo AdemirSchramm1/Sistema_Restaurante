@@ -74,6 +74,9 @@ describe("Server Actions conferem a sessão no servidor", () => {
     "src/actions/auth.ts#resetPasswordAction",
     "src/actions/access.ts#acceptInvitationAction",
     "src/actions/menu.ts#submitOrderAction",
+    // O tablet da mesa no modo Comanda (spec 021, US5): o caso de uso confere o cookie do tablet.
+    "src/actions/menu.ts#peekTabletCardAction",
+    "src/actions/menu.ts#listTabletCardOrdersAction",
     // Só pede a página aberta de novo; a página confere a sessão ou o cookie da mesa ao montar.
     "src/actions/refresh.ts#refreshScreenAction",
   ]);
