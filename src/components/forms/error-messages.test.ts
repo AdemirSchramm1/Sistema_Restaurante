@@ -315,3 +315,15 @@ describe("comanda individual (spec 021, contracts/use-cases.md)", () => {
     );
   });
 });
+
+describe("celular pela comanda (spec 021, US6): o cliente está com o cartão na mão", () => {
+  it("comanda trocada ou desconhecida, inativa e tempo do acesso", () => {
+    expect(messageFor({ code: "CARD_QR_INVALID" })).toBe("Comanda inválida. Chame um garçom.");
+    expect(messageFor({ code: "CARD_QR_INACTIVE" })).toBe(
+      "Esta comanda não está recebendo pedidos. Chame um garçom.",
+    );
+    expect(messageFor({ code: "CARD_QR_EXPIRED" })).toBe(
+      "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
+    );
+  });
+});

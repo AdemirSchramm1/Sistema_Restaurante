@@ -590,3 +590,42 @@ describe("ao sair da tela, nenhum relógio fica rodando (CI de 2026-12-03)", () 
     }
   });
 });
+
+describe("celular pela comanda (spec 021, US6)", () => {
+  const byCard: MenuView = { ...menu, tableName: null, cardLabel: "Comanda 045", tabMode: "CARD" };
+
+  it("o topo mostra a comanda no lugar da mesa", () => {
+    render(<MenuApp menu={byCard} orders={[]} submit={vi.fn()} />);
+    const banner = screen.getByRole("banner");
+    expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe("Comanda 045");
+    expect(screen.queryByText(/Mesa/)).toBeNull();
+    // Valem as regras do QR code da mesa (009): o tempo do acesso, o carrinho e Meus pedidos.
+    expect(screen.getByText("Faltam 20 min")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Seu pedido" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Meus pedidos" })).toBeTruthy();
+  });
+
+  it("quando o tempo acaba, pede para ler o QR code da comanda de novo", () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      render(
+        <MenuApp
+          menu={{
+            ...byCard,
+            serverNow: new Date(now).toISOString(),
+            expiresAt: new Date(now + 60_000).toISOString(),
+          }}
+          orders={[]}
+          submit={vi.fn()}
+        />,
+      );
+      act(() => vi.advanceTimersByTime(2 * 60_000));
+      expect(
+        screen.getByText("Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar."),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

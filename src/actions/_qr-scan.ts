@@ -51,3 +51,11 @@ export async function qrScanResponse(
     headers: { ...NO_STORE, Location: "/cardapio", "Set-Cookie": cookie },
   });
 }
+
+/** Esqueleto (spec 021, T047). */
+export async function cardScanResponse(
+  _deps: Deps,
+  _req: { code: string; cookie: string | null; ip: string | null; userAgent: string | null; secure: boolean },
+): Promise<Response> {
+  return messagePage("", 500);
+}

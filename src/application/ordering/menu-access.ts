@@ -201,3 +201,11 @@ export async function tabletStatus(deps: Deps, cookie: string | null): Promise<T
   });
   return r.ok ? r.value : null;
 }
+
+/** Esqueleto (spec 021, T047). */
+export async function openCardAccess(
+  _deps: Deps,
+  _input: { code: string; previousCookie: string | null; origin: AccessOrigin },
+): Promise<Result<{ cookie: string; expiresAt: Date }>> {
+  return err("NOT_FOUND");
+}
