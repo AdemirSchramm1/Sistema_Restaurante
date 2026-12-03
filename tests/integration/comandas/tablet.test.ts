@@ -353,6 +353,24 @@ describe("tablet da mesa com a comanda (spec 021, US5)", () => {
     expect([cards.mode, cards.tabMode, cards.tableName]).toEqual(["TABLET", "CARD", "12"]);
   });
 
+  it("acesso que a busca acha mas o restaurante não tem: ACCESS_EXPIRED", async () => {
+    const env = testEnv();
+    const t = await scenario(env);
+    const deps = {
+      ...env.deps,
+      global: {
+        ...env.deps.global,
+        menuAccessByTokenHash: async () => ({
+          restaurantId: t.m.restaurantId,
+          menuAccessId: crypto.randomUUID(),
+          kind: "TABLET" as const,
+        }),
+      },
+    };
+    expect(code(await peekTabletCard(deps, "x", { code: t.qr(45) }))).toBe("ACCESS_EXPIRED");
+    expect(code(await listTabletCardOrders(deps, "x", { code: t.qr(45) }))).toBe("ACCESS_EXPIRED");
+  });
+
   it("a comanda de outro restaurante não aparece nem na leitura nem nos pedidos enviados", async () => {
     const env = testEnv();
     const t = await scenario(env);

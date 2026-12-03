@@ -62,3 +62,16 @@ describe("entrada do envio do pedido (spec 009, spec 010)", () => {
     for (const raw of [null, "pedido", [], 7]) expect(code(raw)).toBe("VALIDATION");
   });
 });
+
+describe("código da comanda lido pelo tablet (spec 021, US5)", () => {
+  it("vem junto do envio só quando foi lido; texto de 1 a 100 caracteres", () => {
+    const r = parseOrderInput({ clientRequestId: ID, lines: [line()], cardCode: "a".repeat(43) });
+    expect(r.ok && r.value.cardCode).toBe("a".repeat(43));
+    const without = parseOrderInput({ clientRequestId: ID, lines: [line()] });
+    expect(without.ok && "cardCode" in without.value).toBe(false);
+    for (const cardCode of ["", "a".repeat(101), 45, null, { code: "a" }])
+      expect(code({ clientRequestId: ID, lines: [line()], cardCode }), JSON.stringify(cardCode)).toBe(
+        "VALIDATION",
+      );
+  });
+});

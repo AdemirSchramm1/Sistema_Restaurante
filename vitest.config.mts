@@ -123,7 +123,7 @@ const auditCoverage = gate("audit", [
  */
 const comandasCoverage = gate("comandas", [
   "src/domain/ordering/{tab-card,tab-mode,order-origin}.ts",
-  "src/application/ordering/{tab-cards,tab-mode}.ts",
+  "src/application/ordering/{tab-cards,tab-mode,tablet-cards}.ts",
   "src/components/{tab-cards,qr-reader}/**/*.{ts,tsx}",
   "src/infra/db/repositories/tab-card-repository.ts",
 ]);

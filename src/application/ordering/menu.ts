@@ -11,6 +11,8 @@ import {
 import type { Photo } from "@/domain/menu/photo";
 import type { Appearance } from "../menu/ports";
 import type { OrderStatus } from "@/domain/ordering/order";
+import type { TabMode } from "@/domain/ordering/tab-mode";
+import type { OrderRecord } from "./ports";
 import { err, ok, type Result } from "@/domain/shared/result";
 
 /** Cardápio do celular e "Meus pedidos" (spec 009 US2, spec 010 US3). Sem login: só o cookie. */
@@ -39,6 +41,8 @@ export type MenuView = {
   expiresAt: string | null;
   /** Nulo no tablet da mesa (spec 016): sem limite de pedidos. */
   ordersLeft: number | null;
+  /** Só no modo Comanda (spec 021, US5): o tablet pede a comanda a cada envio. */
+  tabMode?: TabMode;
 } & CustomerMenu<MenuProduct>;
 
 export type AccessOrderView = {
@@ -113,6 +117,7 @@ export async function getMenu(deps: Deps, cookie: MenuCookies): Promise<Result<M
       expiresAt: access.expiresAt?.toISOString() ?? null,
       ...menu,
       ordersLeft: limit === null ? null : Math.max(0, limit - sent),
+      ...(settings.tabMode === "CARD" && { tabMode: settings.tabMode }),
     });
   });
 }
@@ -135,14 +140,15 @@ export async function listAccessOrders(deps: Deps, cookie: MenuCookies): Promise
             return tabId ? (await repos.orders.listForTab(tabId)).reverse() : [];
           })()
         : await repos.orders.listForAccess(access.id);
-    return ok(
-      orders.map((o) => ({
-        number: o.number,
-        submittedAt: o.submittedAt.toISOString(),
-        status: o.status,
-        total: o.total.toFixed(2),
-        lines: o.lines.map(({ quantity, productName, changes }) => ({ quantity, productName, changes })),
-      })),
-    );
+    return ok(orders.map(accessOrderView));
   });
 }
+
+/** O pedido como o cliente vê: número, hora, situação, total e linhas. */
+export const accessOrderView = (o: OrderRecord): AccessOrderView => ({
+  number: o.number,
+  submittedAt: o.submittedAt.toISOString(),
+  status: o.status,
+  total: o.total.toFixed(2),
+  lines: o.lines.map(({ quantity, productName, changes }) => ({ quantity, productName, changes })),
+});
