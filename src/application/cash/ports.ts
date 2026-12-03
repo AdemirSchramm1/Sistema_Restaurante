@@ -161,8 +161,11 @@ export type PeriodSales = {
 };
 
 export interface SalesRepo {
-  /** Duas idas ao banco, qualquer que seja o número de pedidos. */
-  ofPeriod(fromDay: string, toDay: string): Promise<PeriodSales>;
+  /**
+   * Duas idas ao banco, qualquer que seja o número de pedidos. Com `cardNumber`, os produtos e
+   * adicionais são só os dos pedidos dessa comanda (spec 021, US4-6); a taxa e os pendentes, não.
+   */
+  ofPeriod(fromDay: string, toDay: string, cardNumber?: number): Promise<PeriodSales>;
 }
 
 export type CashRepos = { cashSessions: CashSessionRepo; sales: SalesRepo };

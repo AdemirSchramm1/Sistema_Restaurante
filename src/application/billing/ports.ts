@@ -156,8 +156,10 @@ export interface TabRepo {
     snapshot: ClosedTotals & { closedDay: string; cashSessionId: string | null },
     audit: Audit,
   ): Promise<void>;
-  /** Quantas mesas têm conta aberta (aviso do fechamento do caixa, spec 014). */
+  /** Quantas contas estão abertas (a troca do modo de conta pede nenhuma, spec 021). */
   countOpen(): Promise<number>;
+  /** Contas abertas das mesas e das comandas, numa consulta (aviso do fechamento do caixa, specs 014 e 021). */
+  countOpenByOwner(): Promise<{ tables: number; cards: number }>;
   /** `TABLE_HAS_OPEN_TAB` se a mesa já tem outra conta aberta; `CARD_HAS_OPEN_TAB`, a comanda (spec 021). */
   reopen(id: string, audit: Audit): Promise<Result<void>>;
   listClosed(filter: TabFilter): Promise<ClosedTabRow[]>;

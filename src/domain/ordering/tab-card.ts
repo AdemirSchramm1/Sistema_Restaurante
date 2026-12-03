@@ -23,12 +23,15 @@ export const formatCardNumber = (n: number): string => String(n).padStart(3, "0"
 /** "Comanda 045". */
 export const cardLabel = (n: number): string => `Comanda ${formatCardNumber(n)}`;
 
+/** Número de comanda: inteiro de 1 a 9999 (o filtro de Contas fechadas e Vendas, US4-6). */
+export const isCardNumber = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= CARD_NUMBER_MAX;
+
 /** Número digitado: "45", "045" e " 45 " acham a Comanda 045; fora de 1 a 9999 não é comanda. */
 export function parseCardNumber(raw: string): number | null {
   const text = raw.trim();
   if (!/^\d+$/.test(text)) return null;
   const n = Number.parseInt(text, 10);
-  return n >= 1 && n <= CARD_NUMBER_MAX ? n : null;
+  return isCardNumber(n) ? n : null;
 }
 
 /** O código do cartão: 32 bytes aleatórios em base64url, como o QR code da mesa (research R3). */

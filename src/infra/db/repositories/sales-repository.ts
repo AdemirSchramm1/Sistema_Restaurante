@@ -12,7 +12,13 @@ type SalesRow = { kind: "PRODUCT" | "ADDON"; id: string; name: string; quantity:
  */
 export function salesRepository(tx: Tx, restaurantId: string): SalesRepo {
   return {
-    async ofPeriod(fromDay, toDay): Promise<PeriodSales> {
+    async ofPeriod(fromDay, toDay, cardNumber): Promise<PeriodSales> {
+      // Vendas da comanda (spec 021): índice orders_card_day.
+      const ofCard =
+        cardNumber === undefined
+          ? sql``
+          : sql`and o.card_id = (select c.id from tab_cards c
+                                  where c.restaurant_id = ${restaurantId} and c.number = ${cardNumber})`;
       const lines = await tx.execute(sql`
         with sold as (
           select l.id, l.recipe_id, l.quantity, l.unit_price
@@ -21,6 +27,7 @@ export function salesRepository(tx: Tx, restaurantId: string): SalesRepo {
            where o.restaurant_id = ${restaurantId}
              and o.business_day between ${fromDay}::date and ${toDay}::date
              and o.status <> 'CANCELLED'
+             ${ofCard}
         )
         select 'PRODUCT' as kind, s.recipe_id as id, r.name,
                sum(s.quantity)::int as quantity, sum(s.quantity * s.unit_price) as amount

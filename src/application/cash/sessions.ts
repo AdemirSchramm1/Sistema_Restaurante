@@ -8,6 +8,7 @@ import { can } from "@/domain/access/permissions";
 import { checkOpening } from "@/domain/cash/session";
 import type { MethodAmount } from "@/domain/cash/summary";
 import { businessDay } from "@/domain/ordering/business-day";
+import type { TabMode } from "@/domain/ordering/tab-mode";
 import type { Decimal } from "@/domain/shared/decimal";
 import { err, ok, type Result } from "@/domain/shared/result";
 
@@ -39,6 +40,8 @@ export type CashStatus = {
   canOperate: boolean;
   /** Pode contar e fechar este turno (quem abriu, ou o gerente). */
   canClose: boolean;
+  /** Modo de conta do restaurante (spec 021): no modo Comanda, o Caixa lê a comanda. */
+  tabMode?: TabMode;
   serverNow: string;
 };
 
@@ -48,9 +51,10 @@ export async function getCurrentCashSession(deps: Deps, ctx: RequestContext): Pr
   if (!allowed.ok) return allowed;
   const canOperate = can(ctx.roles, "cash.operate");
   return deps.tenant<CashStatus>(ctx.restaurantId, async (repos) => {
-    const { timezone } = await repos.orderingSettings.get();
+    // As configurações já vinham pelo fuso: o modo de conta vem junto, sem outra ida ao banco.
+    const { timezone, tabMode } = await repos.orderingSettings.get();
     const now = deps.clock.now();
-    const base = { timezone, canOperate, serverNow: now.toISOString() };
+    const base = { timezone, canOperate, tabMode, serverNow: now.toISOString() };
     const session = await repos.cashSessions.current();
     if (!session) {
       const last = await repos.cashSessions.lastClosed();

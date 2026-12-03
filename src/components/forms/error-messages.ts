@@ -131,6 +131,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   KITCHEN_STARTED: "A cozinha já começou. Peça ao chef ou ao gerente para cancelar.",
   REQUEST_REUSED: "Este envio já foi usado para outro pedido. Confira em Pedidos da mesa.",
   INVALID_CARD_RANGE: "Use números de 1 a 9999, o primeiro menor que o último, até 500 comandas de uma vez.",
+  INVALID_CARD_NUMBER: "Digite o número da comanda, de 1 a 9999.",
   OPEN_TABS_EXIST: "Feche todas as contas antes de trocar o modo.",
   TAB_MODE_CHANGED: "O restaurante trocou o modo de conta. Atualize a tela e envie de novo.",
   NOT_A_CARD: "Este QR code não é de uma comanda.",

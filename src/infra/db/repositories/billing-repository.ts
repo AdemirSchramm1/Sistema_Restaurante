@@ -355,6 +355,17 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       return r!.n;
     },
 
+    async countOpenByOwner() {
+      const [r] = await tx
+        .select({
+          tables: sql<number>`(count(*) - count(${tableTabs.cardId}))::int`,
+          cards: sql<number>`count(${tableTabs.cardId})::int`,
+        })
+        .from(tableTabs)
+        .where(and(eq(tableTabs.restaurantId, restaurantId), eq(tableTabs.status, "OPEN")));
+      return r!;
+    },
+
     async reopen(id, audit) {
       try {
         await withSavepoint(tx, () =>

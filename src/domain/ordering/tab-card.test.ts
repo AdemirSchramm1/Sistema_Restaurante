@@ -7,6 +7,7 @@ import {
   cardRange,
   formatCardNumber,
   numberRanges,
+  isCardNumber,
   parseCardNumber,
   readCardInput,
 } from "./tab-card";
@@ -56,6 +57,12 @@ describe("número da comanda (clarify Q5)", () => {
   it("número fora de 1 a 9999 ou com letra não é comanda", () => {
     for (const raw of ["0", "000", "10000", "4a", "a4", "-4", "4.5", "4,5", "", "  "])
       expect(parseCardNumber(raw), raw).toBeNull();
+  });
+
+  it("filtro pelo número (Contas fechadas e Vendas, US4-6): inteiro de 1 a 9999", () => {
+    for (const n of [1, 45, 9999]) expect(isCardNumber(n), String(n)).toBe(true);
+    for (const n of [0, -1, 10000, 4.5, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(isCardNumber(n), String(n)).toBe(false);
   });
 });
 

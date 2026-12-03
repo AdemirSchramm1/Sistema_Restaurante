@@ -10,6 +10,7 @@ import {
   CARD_RANGE_BATCH,
   cardLabel,
   cardRange,
+  isCardNumber,
   numberRanges,
   parseCardNumber,
   type CardInput,
@@ -38,17 +39,27 @@ export type CardListRow = {
 export type CardCounts = { total: number; free: number; inUse: number; inactive: number };
 
 /**
- * A comanda que recebe pedido, pelo código do cartão ou pelo número (spec 021, US3-5): código que
- * não é deste restaurante (ou não existe) é "Comanda inválida." (FR-014); número que não existe e
- * comanda inativa dizem o número.
+ * A comanda pelo código do cartão ou pelo número, com a conta aberta: código que não é deste
+ * restaurante (ou não existe) é "Comanda inválida." (FR-014); número que não existe diz o número.
  */
-export async function usableCard(repos: Repos, by: CardInput): Promise<Result<TabCardRow>> {
+export async function findCard(repos: Repos, by: CardInput): Promise<Result<TabCardRow>> {
   const card = await repos.tabCards.find(by);
-  if (!card)
-    return "code" in by ? err("CARD_INVALID") : err("CARD_NOT_FOUND", undefined, { number: by.number });
-  if (!card.active) return err("CARD_INACTIVE", undefined, { number: card.number });
-  return ok(card);
+  if (card) return ok(card);
+  return "code" in by ? err("CARD_INVALID") : err("CARD_NOT_FOUND", undefined, { number: by.number });
 }
+
+/** A comanda que recebe pedido (spec 021, US3-5): como `findCard`, e a inativa diz o número. */
+export async function usableCard(repos: Repos, by: CardInput): Promise<Result<TabCardRow>> {
+  const card = await findCard(repos, by);
+  if (card.ok && !card.value.active) return err("CARD_INACTIVE", undefined, { number: card.value.number });
+  return card;
+}
+
+/** Filtro pelo número da comanda (Contas fechadas e Vendas, US4-6): sem filtro, ou de 1 a 9999. */
+export const checkCardFilter = (cardNumber: number | undefined): Result<void> =>
+  cardNumber === undefined || isCardNumber(cardNumber)
+    ? ok(undefined)
+    : err("INVALID_CARD_NUMBER", "cardNumber");
 
 const matches: Record<CardFilter, (c: CardListRow) => boolean> = {
   FREE: (c) => c.active && c.tab === null,

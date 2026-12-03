@@ -298,6 +298,12 @@ describe("comanda individual (spec 021, contracts/use-cases.md)", () => {
     expect(messageFor({ code: "CARD_FREE" })).toBe("Esta comanda está sem consumo.");
   });
 
+  it("filtro pelo número da comanda em Contas fechadas e Vendas", () => {
+    expect(messageFor({ code: "INVALID_CARD_NUMBER", field: "cardNumber" })).toBe(
+      "Digite o número da comanda, de 1 a 9999.",
+    );
+  });
+
   it("conta da comanda e celular", () => {
     expect(messageFor({ code: "CARD_HAS_OPEN_TAB" })).toBe(
       "A comanda já tem outra conta aberta. Feche-a antes.",

@@ -46,7 +46,15 @@ export type CashClosingState = {
   } | null;
   /** Mesas com conta aberta: só avisa, não segura o fechamento. */
   openTabs: number;
+  /** Comandas com conta aberta (spec 021, US4-6); só quando há. */
+  openCards?: number;
 };
+
+/** Contas abertas no fechamento do caixa: as das mesas e, se houver, as das comandas. */
+async function openTabsOf(repos: Repos): Promise<{ openTabs: number; openCards?: number }> {
+  const open = await repos.tabs.countOpenByOwner();
+  return { openTabs: open.tables, ...(open.cards > 0 && { openCards: open.cards }) };
+}
 
 /** O que a tela Fechar caixa mostra: nada do esperado antes de uma contagem que ainda vale. */
 export async function getCashClosing(deps: Deps, ctx: RequestContext): Promise<Result<CashClosingState>> {
@@ -75,7 +83,7 @@ export async function getCashClosing(deps: Deps, ctx: RequestContext): Promise<R
         result: difference && outcomeOf(difference),
         outdated,
       },
-      openTabs: await repos.tabs.countOpen(),
+      ...(await openTabsOf(repos)),
     });
   });
 }
@@ -126,7 +134,7 @@ export async function closeCashSession(
   deps: Deps,
   ctx: RequestContext,
   input: { sessionId: string; kept: Decimal | null; note: string | null },
-): Promise<Result<{ sessionId: string; openTabs: number }>> {
+): Promise<Result<{ sessionId: string; openTabs: number; openCards?: number }>> {
   if (!isId(input.sessionId)) return err("NOT_FOUND");
   const allowed = await authorize(deps, ctx, "cash.operate", CASH_ENTITY, input.sessionId);
   if (!allowed.ok) return allowed;
@@ -168,6 +176,6 @@ export async function closeCashSession(
       userId: ctx.userId,
       origin: ctx.origin,
     });
-    return ok({ sessionId: session.id, openTabs: await repos.tabs.countOpen() });
+    return ok({ sessionId: session.id, ...(await openTabsOf(repos)) });
   });
 }
