@@ -2,6 +2,7 @@ import { ITEM_TYPE_LABELS, type ItemType } from "@/domain/inventory/item";
 import { STORAGE_CLASS_LABELS, type StorageClass } from "@/domain/inventory/default-tree";
 import { ROLE_LABELS, type Role } from "@/domain/access/permissions";
 import { RECIPE_KIND_LABELS, type RecipeKind } from "@/domain/inventory/recipe";
+import { TAB_MODE_LABELS, type TabMode } from "@/domain/ordering/tab-mode";
 
 /**
  * Nome em português de cada campo que aparece no histórico.
@@ -85,6 +86,7 @@ export const FIELD_LABELS: Record<string, string> = {
   position: "Posição",
   smallOperation: "Modo operação pequena",
   selfApproved: "Aprovado por quem pediu (operação pequena)",
+  tabMode: "Modo de conta",
 };
 
 /** Campos cujo valor é um id interno ou uma lista técnica: o histórico só diz que mudou. */
@@ -99,6 +101,7 @@ function one(field: string, v: unknown): string {
   if (field === "storageClass" && v in STORAGE_CLASS_LABELS) return STORAGE_CLASS_LABELS[v as StorageClass];
   if (field === "kind" && v in RECIPE_KIND_LABELS) return RECIPE_KIND_LABELS[v as RecipeKind];
   if (field === "roles" && v in ROLE_LABELS) return ROLE_LABELS[v as Role];
+  if (field === "tabMode" && v in TAB_MODE_LABELS) return TAB_MODE_LABELS[v as TabMode];
   if (DECIMAL.test(v)) return v.replace(".", ",");
   return v;
 }

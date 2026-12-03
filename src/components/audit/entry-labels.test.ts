@@ -231,3 +231,18 @@ describe("rótulos de um registro da trilha (spec 019, FR-004: um tradutor só)"
     });
   });
 });
+
+describe("comandas na Auditoria (spec 021, US2-8)", () => {
+  it("o registro diz qual comanda ou quais comandas, nunca o código do QR code", () => {
+    expect(recordName({ cards: "1 a 50, 60" })).toBe("Comandas 1 a 50, 60");
+    expect(recordName({ card: 45, qrRotatedAt: [null, "2026-12-03T10:00:00.000Z"] })).toBe("Comanda 045");
+    expect(recordName({ card: 45, active: [true, false] })).toBe("Comanda 045");
+    expect(operationLabel("tab_card")).toBe("Mesas e QR code");
+  });
+
+  it("a troca do modo de conta diz de qual para qual", () => {
+    expect(
+      changeLines({ entity: "restaurant", action: "UPDATE", changes: { tabMode: ["TABLE", "CARD"] } }),
+    ).toEqual(["Modo de conta: Conta por mesa → Comanda"]);
+  });
+});

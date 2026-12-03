@@ -277,6 +277,11 @@ describe("comanda individual (spec 021, contracts/use-cases.md)", () => {
     );
   });
 
+  it("inativar e reativar a comanda que já está assim", () => {
+    expect(messageFor({ code: "NO_CHANGE", details: { active: false } })).toBe("A comanda já está inativa.");
+    expect(messageFor({ code: "NO_CHANGE", details: { active: true } })).toBe("A comanda já está ativa.");
+  });
+
   it("leitura da comanda: o número vem com 3 dígitos", () => {
     expect(messageFor({ code: "NOT_A_CARD" })).toBe("Este QR code não é de uma comanda.");
     expect(messageFor({ code: "CARD_INVALID" })).toBe("Comanda inválida.");

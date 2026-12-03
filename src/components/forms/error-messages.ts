@@ -225,6 +225,8 @@ export function messageFor(error: DomainError): string {
   if (error.code === "OPEN_TABS_EXIST" && typeof details?.open === "number")
     return `${base} Há ${details.open === 1 ? "1 conta aberta" : `${details.open} contas abertas`}.`;
   if (error.code === "NO_CHANGE" && details?.tabMode) return "O restaurante já usa esse modo.";
+  if (error.code === "NO_CHANGE" && typeof details?.active === "boolean")
+    return details.active ? "A comanda já está ativa." : "A comanda já está inativa.";
   if (typeof details?.number === "number") {
     const card = cardLabel(details.number);
     if (error.code === "CARD_NOT_FOUND") return `Não existe a ${card}.`;
