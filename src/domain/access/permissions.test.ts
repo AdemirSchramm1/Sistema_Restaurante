@@ -234,3 +234,21 @@ describe("nomes dos papéis e recusa (spec 018, R4)", () => {
     expect(r.ok ? null : [r.error.code, r.error.details]).toEqual(["FORBIDDEN", { action: "tab.pay" }]);
   });
 });
+
+describe("comanda individual (spec 021, FR-001 e FR-005)", () => {
+  const ALL: Role[] = ["MANAGER", "CHEF", "STOCKKEEPER", "BUYER", "ADMINISTRATIVE", "WAITER", "CASHIER"];
+  const who = (a: Parameters<typeof can>[1]) => ALL.filter((r) => can([r], a));
+
+  it("cadastrar, imprimir, trocar o QR code e inativar comandas: só o gerente", () => {
+    expect(who("card.manage")).toEqual(["MANAGER"]);
+  });
+
+  it("trocar o modo de conta (mesa ou comanda): só o gerente", () => {
+    expect(who("tab.mode")).toEqual(["MANAGER"]);
+  });
+
+  it("lançar na comanda segue order.place e receber segue tab.pay", () => {
+    expect(who("order.place")).toEqual(["MANAGER", "WAITER", "CASHIER"]);
+    expect(who("tab.pay")).toEqual(["MANAGER", "CASHIER"]);
+  });
+});
