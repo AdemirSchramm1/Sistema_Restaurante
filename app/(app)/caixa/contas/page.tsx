@@ -12,11 +12,15 @@ import { Alert } from "@/components/ui/alert";
 import { Input, Label, Select } from "@/components/ui/input";
 import { PageHeader } from "@/components/layout/page-header";
 import { firstParam } from "@/lib/search-params";
+import { parseCardNumber } from "@/domain/ordering/tab-card";
 
 export const metadata: Metadata = { title: "Contas fechadas" };
 export const dynamic = "force-dynamic";
 
-/** Contas fechadas por dia (até 31 dias) e mesa, com o resumo por forma de pagamento (spec 011, US6). */
+/**
+ * Contas fechadas por dia (até 31 dias) e mesa, com o resumo por forma de pagamento (spec 011, US6).
+ * No modo Comanda, ou com comanda no período, também pela comanda (spec 021, US4-6).
+ */
 export default async function Page({ searchParams }: PageProps<"/caixa/contas">) {
   const ctx = await requireContext();
   if (!can(ctx.roles, "tab.history")) return <NoAccess />;
@@ -31,6 +35,9 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
   const from = firstParam(sp.de) ?? today;
   const to = firstParam(sp.ate) ?? today;
   const tableId = firstParam(sp.mesa);
+  // Número digitado: "045" acha a 45; o que não é número vira o aviso "Digite o número da comanda".
+  const cardText = firstParam(sp.comanda)?.trim() ?? "";
+  const cardNumber = cardText ? (parseCardNumber(cardText) ?? Number.NaN) : undefined;
 
   // As mesas do filtro são as que fecharam conta no período (a conta da comanda não tem mesa).
   const all = await listTabs(deps, ctx, { from, to });
@@ -41,7 +48,12 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
         ).entries(),
       ].sort((a, b) => a[1].localeCompare(b[1], "pt-BR", { numeric: true }))
     : [];
-  const r = tableId && all.ok ? await listTabs(deps, ctx, { from, to, tableId }) : all;
+  const filtered = Boolean(tableId) || cardNumber !== undefined;
+  const r = filtered && all.ok ? await listTabs(deps, ctx, { from, to, tableId, cardNumber }) : all;
+  const cards =
+    (settings.ok && settings.value.tabMode === "CARD") ||
+    cardNumber !== undefined ||
+    (all.ok && all.value.tabs.some((t) => t.cardNumber !== null));
 
   return (
     <div className="grid gap-4">
@@ -66,6 +78,19 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
             ))}
           </Select>
         </div>
+        {cards && (
+          <div className="grid gap-1">
+            <Label htmlFor="comanda">Comanda</Label>
+            <Input
+              id="comanda"
+              name="comanda"
+              inputMode="numeric"
+              autoComplete="off"
+              className="w-28"
+              defaultValue={cardText}
+            />
+          </div>
+        )}
         <Button type="submit" variant="outline">
           Filtrar
         </Button>

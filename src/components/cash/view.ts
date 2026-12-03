@@ -87,6 +87,7 @@ export function closeResultView(c: CashClosingState): CloseResultView | null {
     result: outcomeOf(difference),
     counts: c.counts.map(money),
     openTabs: c.openTabs,
+    ...(c.openCards && { openCards: c.openCards }),
   };
 }
 

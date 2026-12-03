@@ -26,10 +26,25 @@ function paidState(t: OpenTabCard): string | null {
   return remaining.equals(d(t.total)) ? null : `Falta ${brl(remaining)}`;
 }
 
-/** Caixa (spec 011, US1): mesas com conta aberta, a mais antiga primeiro. */
-export function OpenTabs({ tabs, serverNow }: { tabs: OpenTabCard[]; serverNow: string }) {
+/**
+ * Caixa (spec 011, US1): mesas com conta aberta, a mais antiga primeiro. No modo Comanda (`cards`,
+ * spec 021), as comandas.
+ */
+export function OpenTabs({
+  tabs,
+  serverNow,
+  cards = false,
+}: {
+  tabs: OpenTabCard[];
+  serverNow: string;
+  cards?: boolean;
+}) {
   if (!tabs.length)
-    return (
+    return cards ? (
+      <EmptyState icon={Wallet} title="Nenhuma comanda com conta aberta.">
+        A conta abre sozinha no primeiro pedido da comanda.
+      </EmptyState>
+    ) : (
       <EmptyState icon={Wallet} title="Nenhuma mesa com conta aberta.">
         A conta abre sozinha no primeiro pedido da mesa.
       </EmptyState>

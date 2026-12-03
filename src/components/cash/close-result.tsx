@@ -12,7 +12,15 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { TextLink } from "@/components/ui/text-link";
 import { brl } from "@/components/ordering/format";
-import { OUTCOME_TONES, countsText, moneyField, openTabsText, outcomeText, parsedMoney } from "./format";
+import {
+  OUTCOME_TONES,
+  countsText,
+  moneyField,
+  openCardsText,
+  openTabsText,
+  outcomeText,
+  parsedMoney,
+} from "./format";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -26,6 +34,8 @@ export type CloseResultView = {
   /** Todas as contagens do turno, em ordem. */
   counts: string[];
   openTabs: number;
+  /** Comandas com conta aberta (spec 021, US4-6). */
+  openCards?: number;
 };
 
 /**
@@ -61,6 +71,7 @@ export function CloseResult({ closing, action }: { closing: CloseResultView; act
         </TextLink>
       </div>
       {closing.openTabs > 0 && <Alert tone="warning">{openTabsText(closing.openTabs)}</Alert>}
+      {closing.openCards ? <Alert tone="warning">{openCardsText(closing.openCards)}</Alert> : null}
       <form {...formProps} aria-label="Fechar o caixa" className="grid gap-3">
         <input type="hidden" name="sessionId" value={closing.sessionId} />
         <div className="grid gap-1.5">

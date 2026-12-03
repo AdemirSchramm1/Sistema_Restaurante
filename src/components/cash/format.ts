@@ -45,6 +45,12 @@ export const OUTCOME_TONES: Record<ClosingOutcome, BadgeTone> = {
 export const countsText = (counts: readonly string[]) =>
   counts.map((c, i) => `${i + 1}ª contagem ${brl(c)}`).join(" · ");
 
+/** O aviso do fechamento no modo Comanda (spec 021, US4-6). */
+export const openCardsText = (n: number) =>
+  n === 1
+    ? "1 comanda ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno."
+    : `${n} comandas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno.`;
+
 /** Aviso do fechamento com mesas ainda abertas (US4-5). */
 export const openTabsText = (n: number) =>
   n === 1
