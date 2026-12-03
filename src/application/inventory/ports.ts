@@ -200,8 +200,7 @@ export type MovementRecord = {
     id: string;
     number: number;
     tableName: string | null;
-    cardNumber?: number;
-    source?: OrderSource;
+    card?: { number: number; source: OrderSource };
   } | null;
 };
 export type NewMovement = {

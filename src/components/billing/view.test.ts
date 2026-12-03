@@ -125,3 +125,27 @@ describe("conta para a tela", () => {
     expect(v.serviceRate).toBeNull();
   });
 });
+
+describe("conta da comanda para a tela (spec 021, FR-006)", () => {
+  it("cada pedido diz de onde veio: a mesa e a comanda, ou o celular; na conta da mesa, nada", () => {
+    const [o] = tab.orders;
+    const v = tabDetailView({
+      ...tab,
+      tableId: null,
+      tableName: null,
+      cardNumber: 45,
+      orders: [
+        { ...o!, id: "a", source: "STAFF", tableName: "12" },
+        { ...o!, id: "b", source: "TABLET", tableName: "3" },
+        { ...o!, id: "c", source: "QR", tableName: null },
+      ],
+    });
+    expect(v.cardNumber).toBe(45);
+    expect(v.orders.map((x) => x.place)).toEqual([
+      "Mesa 12 · Comanda 045",
+      "Mesa 3 · tablet · Comanda 045",
+      "Comanda 045 · celular",
+    ]);
+    expect(tabDetailView(tab).orders[0]).not.toHaveProperty("place");
+  });
+});

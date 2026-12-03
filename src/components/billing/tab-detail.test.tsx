@@ -253,9 +253,9 @@ describe("conta da comanda: a origem de cada pedido (spec 021, FR-006)", () => {
           tableName: null,
           cardNumber: 45,
           orders: [
-            { ...o7!, source: "STAFF", placedByName: "João", tableName: "12" },
-            { ...o8!, source: "TABLET", placedByName: null, tableName: "3" },
-            { ...o9!, source: "QR", placedByName: null, tableName: null },
+            { ...o7!, source: "STAFF", placedByName: "João", place: "Mesa 12 · Comanda 045" },
+            { ...o8!, source: "TABLET", placedByName: null, place: "Mesa 3 · tablet · Comanda 045" },
+            { ...o9!, source: "QR", placedByName: null, place: "Comanda 045 · celular" },
           ],
         })}
         timezone="America/Sao_Paulo"
@@ -272,7 +272,7 @@ describe("conta da comanda: a origem de cada pedido (spec 021, FR-006)", () => {
     const [o7] = tab().orders;
     render(
       <TabDetail
-        tab={tab({ orders: [{ ...o7!, source: "STAFF", placedByName: "João", tableName: "12" }] })}
+        tab={tab({ orders: [{ ...o7!, source: "STAFF", placedByName: "João" }] })}
         timezone="America/Sao_Paulo"
       />,
     );

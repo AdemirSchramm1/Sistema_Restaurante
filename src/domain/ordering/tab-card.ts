@@ -27,7 +27,7 @@ export const cardLabel = (n: number): string => `Comanda ${formatCardNumber(n)}`
 export function parseCardNumber(raw: string): number | null {
   const text = raw.trim();
   if (!/^\d+$/.test(text)) return null;
-  const n = Number(text);
+  const n = Number.parseInt(text, 10);
   return n >= 1 && n <= CARD_NUMBER_MAX ? n : null;
 }
 

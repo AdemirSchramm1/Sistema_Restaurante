@@ -84,7 +84,9 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
             number: r.orderNumber,
             tableName: r.orderTableName,
             // Pedido de comanda (spec 021): a comanda e a origem, para "Mesa 12 · Comanda 045".
-            ...(r.orderCardNumber !== null && { cardNumber: r.orderCardNumber, source: r.orderSource! }),
+            ...(r.orderCardNumber !== null && {
+              card: { number: r.orderCardNumber, source: r.orderSource! },
+            }),
           }
         : null,
   });

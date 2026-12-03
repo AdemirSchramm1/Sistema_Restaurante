@@ -8,11 +8,10 @@ import { cardPlacesText, pendingText, sinceText } from "./format";
 
 export type OpenTabCard = {
   id: string;
-  /** Dono da conta: a mesa, ou a comanda com as mesas onde pediu e o celular (spec 021). */
+  /** Mesa dona da conta; nula na conta da comanda. */
   tableName: string | null;
-  cardNumber?: number | null;
-  tables?: string[];
-  phone?: boolean;
+  /** Comanda dona da conta, com as mesas onde pediu e se pediu pelo celular (spec 021). */
+  card?: { number: number; tables: string[]; phone: boolean } | null;
   openedAt: string;
   total: string;
   remaining: string;
@@ -47,13 +46,13 @@ export function OpenTabs({ tabs, serverNow }: { tabs: OpenTabCard[]; serverNow: 
             >
               <span className="flex items-baseline justify-between gap-2">
                 <strong className="font-display text-2xl font-semibold">
-                  {tabOwnerLabel({ tableName: t.tableName, cardNumber: t.cardNumber ?? null })}
+                  {tabOwnerLabel({ tableName: t.tableName, cardNumber: t.card?.number ?? null })}
                 </strong>
                 <span className="text-sm text-muted-foreground">{sinceText(t.openedAt, serverNow)}</span>
               </span>
-              {t.cardNumber != null && (
+              {t.card && (
                 <span className="text-sm text-muted-foreground">
-                  {cardPlacesText(t.tables ?? [], t.phone ?? false)}
+                  {cardPlacesText(t.card.tables, t.card.phone)}
                 </span>
               )}
               <span className="text-xl font-semibold tabular-nums">{brl(d(t.total))}</span>

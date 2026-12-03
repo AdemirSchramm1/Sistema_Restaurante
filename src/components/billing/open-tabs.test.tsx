@@ -73,9 +73,7 @@ describe("caixa: comandas com conta aberta (spec 021, US4-4)", () => {
           {
             id: "c45",
             tableName: null,
-            cardNumber: 45,
-            tables: ["12", "14"],
-            phone: false,
+            card: { number: 45, tables: ["12", "14"], phone: false },
             openedAt: "2026-11-11T20:25:00.000Z",
             total: "74.80",
             remaining: "74.80",
@@ -84,9 +82,7 @@ describe("caixa: comandas com conta aberta (spec 021, US4-4)", () => {
           {
             id: "c47",
             tableName: null,
-            cardNumber: 47,
-            tables: [],
-            phone: true,
+            card: { number: 47, tables: [], phone: true },
             openedAt: NOW,
             total: "9.00",
             remaining: "9.00",

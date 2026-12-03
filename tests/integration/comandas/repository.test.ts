@@ -1,18 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { sql } from "drizzle-orm";
 import { newRestaurant, ownerTestDb, testEnv, type TestEnv } from "../harness";
-import { code, orderingScenario, unwrap } from "../ordering/fixtures";
-import type { Repos } from "../../../src/application/ports";
+import { code, unwrap } from "../ordering/fixtures";
 import type { RequestContext } from "../../../src/application/context";
 import { d } from "../../../src/domain/shared/decimal";
 import { ok } from "../../../src/domain/shared/result";
+import { cardOrder as order, cardScenario as scenario, db, inRepos } from "./fixtures";
 
 /** Spec 021, T017: repositórios da comanda contra o PostgreSQL de verdade. */
-
-const inRepos = async <T>(env: TestEnv, ctx: RequestContext, fn: (repos: Repos) => Promise<T>): Promise<T> =>
-  unwrap(await env.deps.tenant(ctx.restaurantId, async (repos) => ok(await fn(repos))));
-
-const db = () => ownerTestDb().$client;
 
 /** Comandas `numbers` com código "codigo-{número}-{restaurante}". */
 async function cards(env: TestEnv, m: RequestContext, numbers: number[]) {
@@ -31,54 +26,6 @@ async function cards(env: TestEnv, m: RequestContext, numbers: number[]) {
     [m.restaurantId],
   );
   return { created, id: (n: number) => rows.rows.find((r) => r.number === n)!.id };
-}
-
-/** Pedido gravado direto pelo repositório, na conta dada. */
-async function order(
-  env: TestEnv,
-  m: RequestContext,
-  s: { suco: string; sucoVersion: string },
-  o: { tabId: string; tableId: string | null; cardId: string | null; total: string; accessId?: string },
-) {
-  const id = env.deps.ids.next();
-  await inRepos(env, m, (repos) =>
-    repos.orders.insert({
-      id,
-      tableId: o.tableId,
-      cardId: o.cardId,
-      tabId: o.tabId,
-      origin: o.accessId
-        ? { source: "QR", menuAccessId: o.accessId }
-        : { source: "STAFF", placedBy: m.userId },
-      clientRequestId: crypto.randomUUID(),
-      businessDay: "2026-10-31",
-      total: d(o.total),
-      submittedAt: env.clock.now(),
-      lines: [
-        {
-          recipeId: s.suco,
-          versionId: s.sucoVersion,
-          quantity: 1,
-          basePrice: d(o.total),
-          unitPrice: d(o.total),
-          addons: [],
-          removals: [],
-          kitchenNote: null,
-        },
-      ],
-    }),
-  );
-  return id;
-}
-
-async function scenario(env: TestEnv) {
-  const m = await newRestaurant(env);
-  const s = await orderingScenario(env, m);
-  const version = await db().query<{ id: string }>(
-    "select id from recipe_versions where recipe_id = $1 order by number desc limit 1",
-    [s.suco],
-  );
-  return { m, s: { ...s, sucoVersion: version.rows[0]!.id } };
 }
 
 describe("repositório das comandas (spec 021, data-model.md)", () => {
@@ -302,8 +249,8 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
     const sales = await inRepos(env, m, (repos) => repos.movements.list({ type: "SALE_RECIPE" }));
     expect(sales.map((x) => x.order)).toEqual(
       expect.arrayContaining([
-        { id: atTable, number: 1, tableName: "12", cardNumber: 45, source: "STAFF" },
-        { id: phone, number: 2, tableName: null, cardNumber: 45, source: "QR" },
+        { id: atTable, number: 1, tableName: "12", card: { number: 45, source: "STAFF" } },
+        { id: phone, number: 2, tableName: null, card: { number: 45, source: "QR" } },
       ]),
     );
   });
@@ -501,5 +448,12 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
       sql`select count(*)::int as n from table_tabs where card_id is not null`,
     );
     expect((n.rows[0] as { n: number }).n).toBeGreaterThan(0);
+  });
+
+  it("restaurante que não existe não tem modo de conta nem taxa para o pedido", async () => {
+    const env = testEnv();
+    await expect(
+      env.deps.tenant(crypto.randomUUID(), async (repos) => ok(await repos.billingSettings.forOrder())),
+    ).rejects.toThrow("restaurante não encontrado");
   });
 });

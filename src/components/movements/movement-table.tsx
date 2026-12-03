@@ -15,10 +15,9 @@ const REVERSAL_REASONS = manualReasons("REVERSAL");
 
 /** "7, Mesa 12"; pedido de comanda: "7, Mesa 12 · Comanda 045" ou "9, Comanda 047 · celular" (021). */
 function orderRef(o: NonNullable<MovementView["order"]>): string {
-  const place =
-    o.cardNumber === undefined
-      ? `Mesa ${o.tableName}`
-      : orderPlace({ tableName: o.tableName, source: o.source ?? "QR", cardNumber: o.cardNumber });
+  const place = o.card
+    ? orderPlace({ tableName: o.tableName, source: o.card.source, cardNumber: o.card.number })
+    : `Mesa ${o.tableName}`;
   return `${o.number}, ${place}`;
 }
 

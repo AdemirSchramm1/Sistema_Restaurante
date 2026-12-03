@@ -70,9 +70,7 @@ export default async function Page({ searchParams }: PageProps<"/caixa">) {
         tabs={r.value.tabs.map((t) => ({
           id: t.id,
           tableName: t.tableName,
-          cardNumber: t.cardNumber,
-          tables: t.tables,
-          phone: t.phone,
+          card: t.cardNumber === null ? null : { number: t.cardNumber, tables: t.tables, phone: t.phone },
           openedAt: t.openedAt.toISOString(),
           total: t.total.toFixed(2),
           remaining: t.remaining.toFixed(2),

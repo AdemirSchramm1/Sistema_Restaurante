@@ -1,6 +1,5 @@
 import type { CancelReason, OrderSource, OrderStatus } from "@/domain/ordering/order";
 import { CANCEL_REASON_LABELS, ORDER_STATUS_LABELS } from "@/domain/ordering/order";
-import { orderPlace } from "@/domain/ordering/order-origin";
 import type { CloseBlocker } from "@/domain/billing/tab";
 import { PAYMENT_METHOD_LABELS, isPaymentMethod, type PaymentMethod } from "@/domain/billing/payment";
 import { d } from "@/domain/shared/decimal";
@@ -32,8 +31,8 @@ export type TabDetailView = {
     /** Quem lançou (spec 015): sem a origem, a tela não diz. */
     source?: OrderSource;
     placedByName?: string | null;
-    /** Mesa do pedido, para a origem na conta da comanda (spec 021); nula no pedido do celular. */
-    tableName?: string | null;
+    /** Na conta da comanda, de onde veio o pedido: "Mesa 12 · Comanda 045" (spec 021, FR-006). */
+    place?: string;
     lines: {
       quantity: number;
       productName: string;
@@ -106,8 +105,7 @@ function eventText(e: TabEvent): string {
   }
 }
 
-/** `place`: a origem do pedido na conta da comanda, "Mesa 12 · Comanda 045" (spec 021, FR-006). */
-function OrderBlock({ order, place }: { order: Order; place?: string }) {
+function OrderBlock({ order }: { order: Order }) {
   const cancelled = order.status === "CANCELLED";
   const total = brl(d(order.total));
   return (
@@ -117,7 +115,7 @@ function OrderBlock({ order, place }: { order: Order; place?: string }) {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Pedido {order.number}</h3>
-        {place && <span className="text-sm font-medium">{place}</span>}
+        {order.place && <span className="text-sm font-medium">{order.place}</span>}
         {order.source && (
           <span className="text-sm text-muted-foreground">
             {placedByText({ source: order.source, placedByName: order.placedByName ?? null })}
@@ -206,19 +204,7 @@ export function TabDetail({
             </p>
           )}
           {tab.orders.map((o) => (
-            <OrderBlock
-              key={o.id}
-              order={o}
-              place={
-                tab.cardNumber == null
-                  ? undefined
-                  : orderPlace({
-                      tableName: o.tableName ?? null,
-                      source: o.source ?? "QR",
-                      cardNumber: tab.cardNumber,
-                    })
-              }
-            />
+            <OrderBlock key={o.id} order={o} />
           ))}
         </Card>
 

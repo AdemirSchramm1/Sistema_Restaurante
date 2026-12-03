@@ -100,17 +100,17 @@ describe("lançamentos com a venda da comanda (spec 021, FR-006)", () => {
           {
             ...sale,
             id: "v1",
-            order: { id: "o7", number: 7, tableName: "12", cardNumber: 45, source: "STAFF" },
+            order: { id: "o7", number: 7, tableName: "12", card: { number: 45, source: "STAFF" } },
           },
           {
             ...sale,
             id: "v2",
-            order: { id: "o8", number: 8, tableName: "3", cardNumber: 46, source: "TABLET" },
+            order: { id: "o8", number: 8, tableName: "3", card: { number: 46, source: "TABLET" } },
           },
           {
             ...sale,
             id: "v3",
-            order: { id: "o9", number: 9, tableName: null, cardNumber: 47, source: "QR" },
+            order: { id: "o9", number: 9, tableName: null, card: { number: 47, source: "QR" } },
           },
         ]}
         timezone="America/Sao_Paulo"
@@ -130,12 +130,12 @@ describe("lançamentos com a venda da comanda (spec 021, FR-006)", () => {
       totalCost: d("-7"),
       reasonId: "x",
       reasonLabel: "Pedido cancelado",
-      order: { id: "o9", number: 9, tableName: null, cardNumber: 47, source: "QR" },
+      order: { id: "o9", number: 9, tableName: null, card: { number: 47, source: "QR" } },
     });
     const tablet = {
       ...sale,
       id: "v4",
-      order: { id: "o4", number: 4, tableName: "5", source: "TABLET" as const },
+      order: { id: "o4", number: 4, tableName: "5" },
     };
     render(<MovementTable rows={[loss, tablet]} timezone="America/Sao_Paulo" canReverse={false} />);
     expect(screen.getByText("Pedido cancelado · pedido 9, Comanda 047 · celular")).toBeTruthy();
