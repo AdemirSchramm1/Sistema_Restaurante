@@ -138,7 +138,7 @@ export function QrReader({
       aria-label={label}
       muted
       playsInline
-      className="aspect-video w-full max-w-md rounded-lg bg-black object-cover"
+      className="aspect-video w-full max-w-md rounded-lg bg-muted object-cover"
     />
   );
 }
