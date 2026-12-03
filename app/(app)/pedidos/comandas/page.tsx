@@ -55,7 +55,10 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/comanda
         description="Uma conta por pessoa: cada cliente recebe na entrada uma comanda com número e QR code, e paga no caixa o que consumiu."
         actions={
           printable > 0 && (
-            <Link href="/pedidos/comandas/imprimir" className={buttonVariants({ variant: "outline" })}>
+            <Link
+              href="/pedidos/comandas/imprimir"
+              className={buttonVariants({ variant: "outline", size: "lg" })}
+            >
               <Printer aria-hidden="true" />
               Imprimir comandas
             </Link>
@@ -91,7 +94,7 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/comanda
             <form className="flex flex-wrap items-end gap-3" role="search">
               <div className="grid gap-1">
                 <Label htmlFor="situacao">Situação</Label>
-                <Select id="situacao" name="situacao" defaultValue={situacao ?? ""}>
+                <Select id="situacao" name="situacao" defaultValue={situacao ?? ""} size="lg">
                   <option value="">{`Todas (${counts.total})`}</option>
                   <option value="livre">{`Livres (${counts.free})`}</option>
                   <option value="em-uso">{`Em uso (${counts.inUse})`}</option>
@@ -100,9 +103,16 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/comanda
               </div>
               <div className="grid gap-1">
                 <Label htmlFor="busca">Número</Label>
-                <Input id="busca" name="busca" inputMode="numeric" defaultValue={busca} className="w-28" />
+                <Input
+                  id="busca"
+                  name="busca"
+                  inputMode="numeric"
+                  defaultValue={busca}
+                  size="lg"
+                  className="w-28"
+                />
               </div>
-              <Button type="submit" variant="outline">
+              <Button type="submit" variant="outline" size="lg">
                 Filtrar
               </Button>
             </form>

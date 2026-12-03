@@ -100,8 +100,8 @@ texto (clarify Q3).
 
 - [X] T048 [teste] `tests/e2e/comandas.spec.ts` (projeto `chromium`, um Chromium por câmera, research R14): SC-001 — quatro comandas na Mesa 12 pelos três canais (garçom com câmera, garçom com número, tablet com câmera, celular), cozinha entrega, caixa lê cada uma e recebe em formas e momentos diferentes; cada conta só com os próprios pedidos; axe nas telas novas
 - [X] T049 Seed do e2e com as Comandas 045 a 048 e os códigos dos cartões (`seedMenu(..., "comandas")`); o vídeo de cada câmera sai do código (verde o T048)
-- [ ] T050 [teste] `tests/screens/comandas.spec.ts`: Comandas, folha, etapa da comanda do garçom, tablet e caixa nos tamanhos de uso; entra na parte `operacoes`
-- [ ] T051 Ajustes de layout que os testes de tela pedirem (verde o T050)
+- [X] T050 [teste] `tests/screens/comandas.spec.ts`: Comandas, folha, etapa da comanda do garçom, tablet e caixa nos tamanhos de uso (mais a Cozinha com o pedido da comanda e o celular pela comanda); entra na parte `operacoes`
+- [X] T051 Ajustes de layout que os testes de tela pedirem (verde o T050): botões e campos de 44 px na tela Comandas e na folha
 - [ ] T052 Medir depois: `statements.mjs` (SC-005), `latency-proxy.mjs` a 5 ms na leitura do caixa (SC-002), `js-weight.mjs` (SC-006); números em `research.md` e `docs/sistema/04-desempenho.md`
 - [ ] T053 Docs: `docs/produto/pedidos/10-comandas.md` (novo); 00, 01, 02, 03, 05, 07, 08 e 09; `docs/produto/estoque/09-controles-e-permissoes.md`; `docs/sistema/glossario.md`, `pedidos/01-modelo-de-dados.md`, `02-regras.md`, `03-rota-publica.md`, `04-plano-de-testes.md`, `05-testes-de-tela.md`; ADR `0007-qr-code-da-comanda.md`
 - [ ] T054 Checagens locais de `docs/sistema/06-ci-cd.md` (formato, lint, tipos, unidade, integração, portões, mutação, e2e, telas) e o PR com a descrição pedida na seção 5

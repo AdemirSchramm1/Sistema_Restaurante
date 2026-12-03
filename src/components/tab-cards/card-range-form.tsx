@@ -29,13 +29,13 @@ export function CardRangeForm({ action }: { action: Action }) {
     <form {...formProps} className="flex flex-wrap items-end gap-2" aria-label="Criar comandas">
       <div className="grid gap-1">
         <Label htmlFor="card-from">Da comanda</Label>
-        <Input id="card-from" name="from" inputMode="numeric" className="w-24" required />
+        <Input id="card-from" name="from" inputMode="numeric" size="lg" className="w-24" required />
       </div>
       <div className="grid gap-1">
         <Label htmlFor="card-to">até a comanda</Label>
-        <Input id="card-to" name="to" inputMode="numeric" className="w-24" required />
+        <Input id="card-to" name="to" inputMode="numeric" size="lg" className="w-24" required />
       </div>
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending}>
         Criar comandas
       </Button>
       {done && (

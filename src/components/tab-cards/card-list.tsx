@@ -50,8 +50,9 @@ function Confirm({
         hidden={hidden}
         submitLabel={submitLabel}
         variant={destructive ? "destructive" : "default"}
+        size="lg"
       >
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+        <Button type="button" size="lg" variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
       </ActionForm>
@@ -90,11 +91,11 @@ function CardRow({
               </TextLink>
             )}
             {card.active && (
-              <Button type="button" size="sm" variant="outline" onClick={() => setAsking("rotate")}>
+              <Button type="button" size="lg" variant="outline" onClick={() => setAsking("rotate")}>
                 Trocar QR code
               </Button>
             )}
-            <Button type="button" size="sm" variant="ghost" onClick={() => setAsking("active")}>
+            <Button type="button" size="lg" variant="ghost" onClick={() => setAsking("active")}>
               {card.active ? "Inativar" : "Reativar"}
             </Button>
           </span>

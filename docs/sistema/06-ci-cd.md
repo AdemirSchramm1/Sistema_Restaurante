@@ -29,7 +29,7 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   `caixa-e-equipe`, `conta`, `estoque`, `pedido`, `auditoria` e `comandas`, cada um com os testes do
   seu escopo,
   e `todos-1` a `todos-3`, que rodam todos os testes de integração com `--shard 1/3` a `3/3`), `e2e` e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
-  cardápio escuro, `operacoes` e `resto`).
+  cardápio escuro, `operacoes` com as telas da comanda e `resto`).
 - A lista `--mutate` do Stryker é separada por vírgula: escreva cada pasta por extenso
   (`src/domain/inventory/**/*.ts,src/domain/suppliers/**/*.ts`), nunca com chaves `{a,b}`, que
   quebram o padrão e deixam a parte sem arquivo nenhum.

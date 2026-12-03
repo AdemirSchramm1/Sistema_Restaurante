@@ -41,6 +41,25 @@ menos 44 px, axe sem falha grave); sem imagem de referência, porque horários m
 | Garçom (prontos para levar) | `celular-pequeno`, `celular-android`, `celular-iphone`, `tablet-em-pe` |
 | Conta da mesa (com pagamento, divisão e taxa) e Lançamentos | `celular-android`, `tablet-em-pe`, `tablet-deitado`, `computador` |
 
+### Telas da comanda (spec 021)
+
+`comandas.spec.ts` roda com `test.use({ comandas: true })`: o processo de teste ganha um restaurante
+só dele, já no modo Comanda e com as Comandas 045 a 048 (`seedMenu(cenário, "modo-comanda")`), e os
+outros arquivos continuam na Conta por mesa. As mesmas asserções de layout da operação, sem imagem
+de referência (os códigos dos cartões mudam a cada preparo). A câmera aparece ligando, sem imagem
+(`navigator.mediaDevices.getUserMedia` que não responde): o quadro do vídeo fica no lugar, como no
+aparelho, também no WebKit, que não tem câmera falsa. Roda na parte `operacoes` da CI.
+
+| Tela | Tamanhos |
+|---|---|
+| Comandas (com a troca de modo aberta) | `celular-android`, `tablet-em-pe`, `computador` |
+| Folha das comandas para imprimir | `tablet-em-pe`, `computador` |
+| Garçom: etapa da comanda com a câmera, Conferir com a comanda, comandas abertas na mesa e grade de mesas | `celular-pequeno`, `celular-android`, `celular-iphone`, `tablet-em-pe` |
+| Tablet da mesa: Leia a sua comanda | `tablet-em-pe`, `tablet-deitado`, `computador` |
+| Cozinha com o pedido da comanda | `tablet-em-pe`, `tablet-deitado`, `computador` |
+| Caixa: Ler comanda, câmera e a conta da comanda | `celular-android`, `tablet-em-pe`, `tablet-deitado`, `computador` |
+| Celular: cardápio aberto pela comanda | `celular-pequeno`, `celular-android`, `celular-iphone` |
+
 Apareceu um aparelho com problema? A linha dele entra na matriz **antes** da correção, o teste fica
 vermelho e só então vem a classe que resolve.
 

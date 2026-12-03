@@ -44,8 +44,9 @@ export function ModeSwitch({ mode, version, action }: { mode: TabMode; version: 
             hidden={{ mode: next, version }}
             submitLabel={`Sim, trocar para ${TAB_MODE_LABELS[next]}`}
             variant="default"
+            size="lg"
           >
-            <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+            <Button type="button" size="lg" variant="ghost" onClick={() => setConfirming(false)}>
               Cancelar
             </Button>
           </ActionForm>
@@ -54,6 +55,7 @@ export function ModeSwitch({ mode, version, action }: { mode: TabMode; version: 
         <Button
           type="button"
           variant="outline"
+          size="lg"
           className="justify-self-start"
           onClick={() => setConfirming(true)}
         >

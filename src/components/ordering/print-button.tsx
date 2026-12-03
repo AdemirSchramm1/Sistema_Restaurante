@@ -1,10 +1,11 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 
-export function PrintButton() {
+/** Imprimir a página; `size="lg"` nas folhas que a pessoa também abre no celular ou no tablet. */
+export function PrintButton({ size }: { size?: ButtonProps["size"] }) {
   return (
-    <Button type="button" onClick={() => window.print()}>
+    <Button type="button" size={size} onClick={() => window.print()}>
       Imprimir
     </Button>
   );

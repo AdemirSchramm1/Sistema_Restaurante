@@ -198,7 +198,8 @@ jobs:
   # Testes de tela (spec 013): matriz de 9 telas, claro e escuro, Chromium e WebKit, com comparação
   # de imagem. Roda dentro da imagem oficial do Playwright para os pixels serem os da referência.
   # Oito partes em paralelo: cada motor roda o cardápio do cliente (o arquivo mais demorado) no
-  # modo claro, no modo escuro, as telas da operação (spec 018) e o resto dos arquivos. As quatro
+  # modo claro, no modo escuro, as telas da operação (spec 018) com as da comanda (spec 021) e o
+  # resto dos arquivos. As quatro
   # partes se completam: arquivo ou teste novo cai sozinho em uma delas. Cada parte tem o seu banco
   # e o seu restaurante de teste.
   telas:
@@ -217,9 +218,9 @@ jobs:
           - parte: cardapio-escuro
             args: tests/screens/customer-menu.spec.ts --grep dark
           - parte: operacoes
-            args: tests/screens/operations.spec.ts
+            args: tests/screens/operations.spec.ts tests/screens/comandas.spec.ts
           - parte: resto
-            args: "'tests/screens/(?!customer-menu|operations)'"
+            args: "'tests/screens/(?!customer-menu|operations|comandas)'"
     name: telas (${{ matrix.motor }}, ${{ matrix.parte }})
     container:
       image: mcr.microsoft.com/playwright:v1.63.0-noble

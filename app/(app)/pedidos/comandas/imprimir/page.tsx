@@ -36,22 +36,22 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/comanda
   return (
     <div className="grid gap-4">
       <div className="no-print grid gap-3">
-        <TextLink href="/pedidos/comandas" className="justify-self-start">
+        <TextLink href="/pedidos/comandas" className="inline-flex min-h-11 items-center justify-self-start">
           Voltar para as comandas
         </TextLink>
         <form className="flex flex-wrap items-end gap-3" role="search" aria-label="Faixa de comandas">
           <div className="grid gap-1">
             <Label htmlFor="de">Da comanda</Label>
-            <Input id="de" name="de" inputMode="numeric" defaultValue={de} className="w-24" />
+            <Input id="de" name="de" inputMode="numeric" defaultValue={de} size="lg" className="w-24" />
           </div>
           <div className="grid gap-1">
             <Label htmlFor="ate">até a comanda</Label>
-            <Input id="ate" name="ate" inputMode="numeric" defaultValue={ate} className="w-24" />
+            <Input id="ate" name="ate" inputMode="numeric" defaultValue={ate} size="lg" className="w-24" />
           </div>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="outline" size="lg">
             Mostrar
           </Button>
-          {r.ok && r.value.cards.length > 0 && <PrintButton />}
+          {r.ok && r.value.cards.length > 0 && <PrintButton size="lg" />}
         </form>
       </div>
       {!r.ok && <Alert>{messageFor(r.error)}</Alert>}

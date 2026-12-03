@@ -21,9 +21,10 @@ export type SeedScenario = "plain" | "board" | "sections8" | "weight40";
 
 /**
  * Restaurante de teste criado pelos casos de uso (tests/support/seed-menu.mts). Com `comandas`, também
- * as Comandas 045 a 048 (spec 021).
+ * as Comandas 045 a 048 (spec 021), na Conta por mesa; com `modo-comanda`, as mesmas comandas e o
+ * restaurante já no modo Comanda.
  */
-export function seedMenu(scenario: SeedScenario, extra?: "comandas"): Seeded {
+export function seedMenu(scenario: SeedScenario, extra?: "comandas" | "modo-comanda"): Seeded {
   const args = ["tests/support/seed-menu.mts", scenario, ...(extra ? [extra] : [])];
   const out = execFileSync("node_modules/.bin/tsx", args, {
     encoding: "utf8",
