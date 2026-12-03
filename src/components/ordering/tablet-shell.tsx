@@ -269,7 +269,8 @@ export function TabletShell({
       {atWelcome && (
         <TabletWelcome
           restaurantName={menu.restaurantName}
-          tableName={menu.tableName}
+          // O tablet é sempre de uma mesa (menu_accesses_owner).
+          tableName={menu.tableName!}
           appearance={menu.appearance}
           onStart={start}
         />

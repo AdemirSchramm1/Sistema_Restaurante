@@ -143,6 +143,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CARD_TAB_CLOSED: "Esta comanda foi fechada.",
   CARD_MODE: "Use o QR code da sua comanda para pedir.",
   CARD_MODE_OFF: "O restaurante não usa comandas agora. Chame um garçom.",
+  CARD_QR_INVALID: "Comanda inválida. Chame um garçom.",
+  CARD_QR_INACTIVE: "Esta comanda não está recebendo pedidos. Chame um garçom.",
+  CARD_QR_EXPIRED: "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
 };
 
 /** Caixa do dia (spec 014): o mesmo código com o detalhe de qual ação pediu o caixa aberto. */

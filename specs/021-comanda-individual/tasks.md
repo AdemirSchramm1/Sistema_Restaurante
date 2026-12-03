@@ -93,8 +93,8 @@ texto (clarify Q3).
 
 ## Fase 9: US6 — Celular pelo QR code da comanda (P3)
 
-- [ ] T046 [teste] `tests/integration/comandas/public-route.test.ts`: `/c/{código}` → `/cardapio/comanda/{código}`; `openCardAccess` (inválida, modo mesa, inativa, chave desligada, `RESCAN`); QR da mesa no modo Comanda; `getMenu` com "Comanda 045"; `submitOrder` sem mesa; 10 pedidos por acesso; fechar a comanda encerra o acesso (`CARD_TAB_CLOSED`); troca de QR code encerra (`CARD_ROTATED`)
-- [ ] T047 Rotas `app/c/[code]/route.ts`, `app/(cardapio)/cardapio/comanda/[code]/route.ts`, `openCardAccess`, `getMenu`, `submitOrder`, `menu-app.tsx` (verde o T046)
+- [X] T046 [teste] `tests/integration/comandas/public-route.test.ts`: `/c/{código}` → `/cardapio/comanda/{código}`; `openCardAccess` (inválida, modo mesa, inativa, chave desligada, `RESCAN`); QR da mesa no modo Comanda; `getMenu` com "Comanda 045"; `submitOrder` sem mesa; 10 pedidos por acesso; fechar a comanda encerra o acesso (`CARD_TAB_CLOSED`); troca de QR code encerra (`CARD_ROTATED`)
+- [X] T047 Rotas `app/c/[code]/route.ts`, `app/(cardapio)/cardapio/comanda/[code]/route.ts`, `openCardAccess`, `getMenu`, `submitOrder`, `menu-app.tsx` (verde o T046)
 
 ## Fase 10: Ponta a ponta, telas, desempenho e docs
 

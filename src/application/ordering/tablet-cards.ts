@@ -4,6 +4,7 @@ import { accessFromCookie, closedAccessError, loadAccess, type MenuCookies } fro
 import { accessOrderView, type AccessOrderView } from "./menu";
 import { findCard, usableCard } from "./tab-cards";
 import { cardLabel } from "@/domain/ordering/tab-card";
+import { isAccessOpen } from "@/domain/ordering/menu-access";
 import { err, ok, type Result } from "@/domain/shared/result";
 
 /**
@@ -36,12 +37,14 @@ async function tabletRead<T>(
   return deps.tenant(found.value.restaurantId, async (repos) => {
     const loaded = await loadAccess(repos, found.value.menuAccessId);
     if (!loaded.ok) return loaded;
-    const { access, table, settings } = loaded.value;
-    const closed = closedAccessError(access, deps.clock.now());
+    const { access, settings } = loaded.value;
+    const closed = closedAccessError(access, deps.clock.now(), isAccessOpen);
     if (closed) return err(closed);
     // A tela é de antes da troca para "Conta por mesa": atualiza e segue o modo novo.
     if (settings.tabMode !== "CARD") return err("TAB_MODE_CHANGED");
-    return read(repos, input.data.code, { tableActive: table.active, accepting: settings.acceptingQrOrders });
+    // O tablet é sempre de uma mesa (menu_accesses_owner).
+    const tableActive = loaded.value.table!.active;
+    return read(repos, input.data.code, { tableActive, accepting: settings.acceptingQrOrders });
   });
 }
 

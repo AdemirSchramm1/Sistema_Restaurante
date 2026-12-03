@@ -595,7 +595,14 @@ describe("celular pela comanda (spec 021, US6)", () => {
   const byCard: MenuView = { ...menu, tableName: null, cardLabel: "Comanda 045", tabMode: "CARD" };
 
   it("o topo mostra a comanda no lugar da mesa", () => {
-    render(<MenuApp menu={byCard} orders={[]} submit={vi.fn()} />);
+    const sent = {
+      number: 12,
+      submittedAt: new Date().toISOString(),
+      status: "RECEIVED" as const,
+      total: "9.00",
+      lines: [{ quantity: 1, productName: "Suco", changes: [] }],
+    };
+    render(<MenuApp menu={byCard} orders={[sent]} submit={vi.fn()} />);
     const banner = screen.getByRole("banner");
     expect(within(banner).getByRole("heading", { level: 1 }).textContent).toBe("Comanda 045");
     expect(screen.queryByText(/Mesa/)).toBeNull();

@@ -1,5 +1,11 @@
 import type { Deps, Repos } from "../ports";
-import { accessFromCookie, closedAccessError, loadAccess, type MenuCookies } from "./menu-access";
+import {
+  accessFromCookie,
+  closedAccessError,
+  inactiveOwnerError,
+  loadAccess,
+  type MenuCookies,
+} from "./menu-access";
 import { isAccessOpen, ordersLimit } from "@/domain/ordering/menu-access";
 import { businessDay } from "@/domain/ordering/business-day";
 import {
@@ -12,6 +18,7 @@ import type { Photo } from "@/domain/menu/photo";
 import type { Appearance } from "../menu/ports";
 import type { OrderStatus } from "@/domain/ordering/order";
 import type { TabMode } from "@/domain/ordering/tab-mode";
+import { cardLabel } from "@/domain/ordering/tab-card";
 import type { OrderRecord } from "./ports";
 import { err, ok, type Result } from "@/domain/shared/result";
 
@@ -35,7 +42,8 @@ export type MenuView = {
   mode: MenuMode;
   appearance: Appearance;
   restaurantName: string;
-  tableName: string;
+  /** A mesa do QR code ou do tablet; nula no celular pela comanda (spec 021, US6), que tem `cardLabel`. */
+  tableName: string | null;
   serverNow: string;
   /** Nulo no tablet da mesa (spec 016): sem prazo. */
   expiresAt: string | null;
@@ -43,6 +51,8 @@ export type MenuView = {
   ordersLeft: number | null;
   /** Só no modo Comanda (spec 021, US5): o tablet pede a comanda a cada envio. */
   tabMode?: TabMode;
+  /** Só no celular pela comanda (spec 021, US6): "Comanda 045" no topo, no lugar da mesa. */
+  cardLabel?: string;
 } & CustomerMenu<MenuProduct>;
 
 export type AccessOrderView = {
@@ -98,11 +108,12 @@ export async function getMenu(deps: Deps, cookie: MenuCookies): Promise<Result<M
   return deps.tenant(found.value.restaurantId, async (repos) => {
     const loaded = await loadAccess(repos, found.value.menuAccessId);
     if (!loaded.ok) return loaded;
-    const { access, table, settings } = loaded.value;
+    const { access, table, card, settings } = loaded.value;
     const now = deps.clock.now();
-    const closed = closedAccessError(access, now);
+    const closed = closedAccessError(access, now, isAccessOpen);
     if (closed) return err(closed);
-    if (!table.active) return err("TABLE_INACTIVE");
+    const inactive = inactiveOwnerError(loaded.value);
+    if (inactive) return err(inactive);
     if (!settings.acceptingQrOrders) return err("ORDERING_PAUSED");
 
     const menu = await customerMenu(repos, businessDay(now, settings.timezone));
@@ -112,12 +123,13 @@ export async function getMenu(deps: Deps, cookie: MenuCookies): Promise<Result<M
       mode: access.kind,
       appearance: settings.appearance,
       restaurantName: settings.restaurantName,
-      tableName: table.name,
+      tableName: table ? table.name : null,
       serverNow: now.toISOString(),
       expiresAt: access.expiresAt?.toISOString() ?? null,
       ...menu,
       ordersLeft: limit === null ? null : Math.max(0, limit - sent),
       ...(settings.tabMode === "CARD" && { tabMode: settings.tabMode }),
+      ...(card && { cardLabel: cardLabel(card.number) }),
     });
   });
 }

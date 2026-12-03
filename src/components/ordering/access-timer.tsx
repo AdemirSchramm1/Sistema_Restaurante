@@ -13,11 +13,14 @@ export function AccessTimer({
   expiresAt,
   unsent,
   onExpire,
+  card = false,
 }: {
   serverNow: string;
   expiresAt: string;
   unsent: readonly { name: string; quantity: number }[];
   onExpire?: () => void;
+  /** O acesso veio do QR code da comanda (spec 021, US6): é ela que o cliente lê de novo. */
+  card?: boolean;
 }) {
   const [loadedAt] = useState(() => Date.now());
   const [now, setNow] = useState(loadedAt);
@@ -42,7 +45,7 @@ export function AccessTimer({
     return (
       <div role="alert" className="grid gap-2 rounded-lg border border-border bg-muted p-4 text-center">
         <p className="text-lg font-medium">
-          Seu tempo acabou. Escaneie o QR code da mesa de novo para continuar.
+          Seu tempo acabou. Escaneie o QR code da {card ? "comanda" : "mesa"} de novo para continuar.
         </p>
         {unsent.length > 0 && (
           <div className="text-sm">

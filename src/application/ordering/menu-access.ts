@@ -1,7 +1,6 @@
 import type { Deps, Repos } from "../ports";
 import {
   accessExpiresAt,
-  isAccessOpen,
   type MenuAccessEndReason,
   type MenuAccessKind,
   type MenuAccessTimes,
@@ -43,15 +42,45 @@ export async function openMenuAccess(
     return settings.acceptingQrOrders ? ok(undefined) : err("ORDERING_PAUSED");
   });
   if (!paused.ok) return paused;
+  return openQrAccess(deps, table.restaurantId, { tableId: table.tableId, cardId: null }, input);
+}
 
+/**
+ * Leitura do QR code da comanda pelo celular (spec 021, US6; research R8): o acesso de 20 minutos
+ * da 009, com a comanda no lugar da mesa. Na ordem: código (desconhecido ou trocado, de qualquer
+ * restaurante: `CARD_QR_INVALID`), modo Comanda, comanda ativa, chave do QR code.
+ */
+export async function openCardAccess(
+  deps: Deps,
+  input: { code: string; previousCookie: string | null; origin: AccessOrigin },
+): Promise<Result<{ cookie: string; expiresAt: Date }>> {
+  const card = await deps.global.tabCardByQrToken(input.code);
+  if (!card) return err("CARD_QR_INVALID");
+  const open = await deps.tenant(card.restaurantId, async (repos) => {
+    const settings = await repos.orderingSettings.get();
+    if (settings.tabMode !== "CARD") return err("CARD_MODE_OFF");
+    if (!card.active) return err("CARD_QR_INACTIVE");
+    return settings.acceptingQrOrders ? ok(undefined) : err("ORDERING_PAUSED");
+  });
+  if (!open.ok) return open;
+  return openQrAccess(deps, card.restaurantId, { tableId: null, cardId: card.cardId }, input);
+}
+
+/** Encerra o acesso anterior deste celular e abre o de 20 minutos, da mesa ou da comanda. */
+async function openQrAccess(
+  deps: Deps,
+  restaurantId: string,
+  owner: { tableId: string | null; cardId: string | null },
+  input: { previousCookie: string | null; origin: AccessOrigin },
+): Promise<Result<{ cookie: string; expiresAt: Date }>> {
   await endPrevious(deps, input.previousCookie);
   const now = deps.clock.now();
   const expiresAt = accessExpiresAt(now);
   const { token, hash } = deps.tokens.create();
-  return deps.tenant(table.restaurantId, async (repos) => {
+  return deps.tenant(restaurantId, async (repos) => {
     await repos.menuAccesses.insert({
       id: deps.ids.next(),
-      tableId: table.tableId,
+      ...owner,
       tokenHash: hash,
       kind: "QR",
       openedAt: now,
@@ -86,8 +115,10 @@ export async function accessFromCookie(
 }
 
 /**
- * Por que este acesso não abre mais o cardápio, na ordem da spec 016: tablet liberado ou com link
- * trocado; celular de conta fechada; prazo do QR code.
+ * Por que este acesso não abre mais o cardápio (ou não envia mais), na ordem da spec 016: tablet
+ * liberado ou com link trocado; celular de conta fechada; modo trocado (021); comanda com QR code
+ * trocado (021); prazo do QR code, medido por `open` (o envio tem a tolerância da 009). Pela comanda,
+ * o celular ouve "comanda" no lugar de "mesa" (spec 021, US6).
  */
 export function closedAccessError(
   access: {
@@ -96,12 +127,15 @@ export function closedAccessError(
     cardId?: string | null;
   } & MenuAccessTimes,
   now: Date,
+  open: (access: MenuAccessTimes, now: Date) => boolean,
 ) {
   if (access.endReason === "RELEASED") return "TABLET_RELEASED" as const;
   if (access.endReason === "LINK_ROTATED") return "TABLET_LINK_INVALID" as const;
-  if (access.endReason === "TAB_CLOSED") return "TABLE_TAB_CLOSED" as const;
+  if (access.endReason === "TAB_CLOSED")
+    return access.cardId ? ("CARD_TAB_CLOSED" as const) : ("TABLE_TAB_CLOSED" as const);
   if (access.endReason === "MODE_CHANGED") return modeChangedError(access);
-  if (!isAccessOpen(access, now)) return "ACCESS_EXPIRED" as const;
+  if (access.endReason === "CARD_ROTATED") return "CARD_QR_INVALID" as const;
+  if (!open(access, now)) return access.cardId ? ("CARD_QR_EXPIRED" as const) : ("ACCESS_EXPIRED" as const);
   return null;
 }
 
@@ -112,14 +146,28 @@ export function closedAccessError(
 export const modeChangedError = (access: { cardId?: string | null }) =>
   access.cardId ? ("CARD_MODE_OFF" as const) : ("CARD_MODE" as const);
 
-/** Dentro da transação do restaurante: acesso, mesa e chave, na ordem das conferências. */
+/**
+ * Dentro da transação do restaurante: acesso, dono e chave, na ordem das conferências. O dono é a
+ * mesa (QR code da mesa e tablet) ou a comanda (QR code da comanda, spec 021); o banco garante um
+ * dos dois (`menu_accesses_owner`).
+ */
 export async function loadAccess(repos: Repos, menuAccessId: string) {
   const access = await repos.menuAccesses.get(menuAccessId);
   if (!access) return err("ACCESS_EXPIRED");
-  const table = access.tableId ? await repos.tables.get(access.tableId) : null;
-  if (!table) return err("ACCESS_EXPIRED");
+  const table = await (access.tableId ? repos.tables.get(access.tableId) : null);
+  const card = await (access.cardId ? repos.tabCards.get(access.cardId) : null);
   const settings = await repos.orderingSettings.get();
-  return ok({ access, table, settings });
+  return ok({ access, table, card, settings });
+}
+
+/** A mesa ou a comanda do acesso foi inativada e não recebe pedidos (spec 009; spec 021, US6-5). */
+export function inactiveOwnerError(owner: {
+  table: { active: boolean } | null;
+  card: { active: boolean } | null;
+}) {
+  if (owner.table && !owner.table.active) return "TABLE_INACTIVE" as const;
+  if (owner.card && !owner.card.active) return "CARD_QR_INACTIVE" as const;
+  return null;
 }
 
 export type BindTabletResult = { kind: "INVALID" } | { kind: "IN_USE" } | { kind: "BOUND"; cookie: string };
@@ -183,7 +231,9 @@ export async function tabletStatus(deps: Deps, cookie: string | null): Promise<T
   const r = await deps.tenant(found.restaurantId, async (repos) => {
     const loaded = await loadAccess(repos, found.menuAccessId);
     if (!loaded.ok) return loaded;
-    const { access, table, settings } = loaded.value;
+    const { access, settings } = loaded.value;
+    // O tablet é sempre de uma mesa (menu_accesses_owner).
+    const table = loaded.value.table!;
     const now = deps.clock.now();
     if (access.endedAt === null) await repos.menuAccesses.touch(access.id, now);
     const { tabId, stamp } = await repos.orders.tabletStamp(table.id);
@@ -200,12 +250,4 @@ export async function tabletStatus(deps: Deps, cookie: string | null): Promise<T
     return ok({ state, tableName: table.name, tabId, stamp });
   });
   return r.ok ? r.value : null;
-}
-
-/** Esqueleto (spec 021, T047). */
-export async function openCardAccess(
-  _deps: Deps,
-  _input: { code: string; previousCookie: string | null; origin: AccessOrigin },
-): Promise<Result<{ cookie: string; expiresAt: Date }>> {
-  return err("NOT_FOUND");
 }

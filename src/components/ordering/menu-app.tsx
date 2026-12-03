@@ -223,7 +223,8 @@ export function MenuApp(
       {live ? (
         <MenuHeader
           restaurantName={live.menu.restaurantName}
-          title={`Mesa ${live.menu.tableName}`}
+          // Pelo QR code da comanda, o topo mostra a comanda no lugar da mesa (spec 021, US6-1).
+          title={live.menu.cardLabel ?? `Mesa ${live.menu.tableName}`}
           appearance={live.menu.appearance}
         >
           {live.menu.expiresAt ? (
@@ -233,6 +234,7 @@ export function MenuApp(
               expiresAt={live.menu.expiresAt}
               unsent={lines.map((l) => ({ name: l.name, quantity: l.quantity }))}
               onExpire={() => setExpired(true)}
+              card={live.menu.cardLabel !== undefined}
             />
           ) : null}
         </MenuHeader>

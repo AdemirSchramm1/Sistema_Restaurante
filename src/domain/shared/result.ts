@@ -134,7 +134,11 @@ export type ErrorCode =
   | "CARD_HAS_OPEN_TAB"
   | "CARD_TAB_CLOSED"
   | "CARD_MODE"
-  | "CARD_MODE_OFF";
+  | "CARD_MODE_OFF"
+  // O celular pela comanda (spec 021, US6): o cliente está com o cartão na mão.
+  | "CARD_QR_INVALID"
+  | "CARD_QR_INACTIVE"
+  | "CARD_QR_EXPIRED";
 
 export type DomainError = {
   code: ErrorCode;

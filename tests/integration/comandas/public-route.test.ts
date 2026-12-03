@@ -255,7 +255,9 @@ describe("celular pela comanda (spec 021, US6)", () => {
     const cookie = await t.scanCard(theirs!.qrToken);
     const menu = unwrap(await getMenu(env.deps, cookie));
     expect(menu.cardLabel).toBe("Comanda 045");
-    unwrap(await t.order(cookie));
+    // O cardápio é o do outro restaurante: o produto deste não existe lá.
+    expect(code(await t.order(cookie, [t.s.juice()]))).toBe("PRODUCT_UNAVAILABLE");
+    unwrap(await t.order(cookie, [other.s.juice()]));
     expect(await t.cardTab(45)).toBeNull();
     expect(await t.orderCount()).toBe(0);
     const tabs = await db().query("select restaurant_id from table_tabs where card_id = $1", [theirs!.id]);
