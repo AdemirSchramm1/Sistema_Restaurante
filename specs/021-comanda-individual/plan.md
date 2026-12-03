@@ -28,7 +28,7 @@ cai para o **jsQR** onde ele não existe.
 | Restrições | Dinheiro em decimal exato; pedido e movimentação só inserção; uma conta aberta por comanda pelo banco; o código do QR code fora da auditoria; nada cruza restaurantes |
 | Escala | Até 9999 comandas por restaurante; centenas em uso ao mesmo tempo |
 
-Pontos em aberto: só a confirmação do dono sobre o código em texto ([R3](research.md#r3-código-do-qr-code-da-comanda),
+Sem pontos em aberto: o dono aprovou o código em texto em 2026-12-03 ([R3](research.md#r3-código-do-qr-code-da-comanda),
 clarify Q3). As demais escolhas estão em [research.md](research.md).
 
 ## Constituição
@@ -155,5 +155,5 @@ Tudo num PR só.
   página em alguns casos; a mensagem do tablet orienta chamar um garçom. Conferir num iPad real
   antes de liberar o modo para clientes.
 - **jsQR parado desde 2021**: risco aceito pelo tamanho; troca isolada em um arquivo.
-- **Código do QR code em texto** (R3): pede confirmação do dono.
+- **Código do QR code em texto** (R3): aprovado pelo dono em 2026-12-03.
 - **E2E com câmera falsa** só no Chromium; o WebKit cobre o caminho do jsQR por teste de componente.

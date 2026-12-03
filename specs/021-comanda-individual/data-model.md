@@ -26,7 +26,7 @@ UPDATE` para `app_user` (não apaga).
 | Coluna | Regra |
 |---|---|
 | `number` | `integer`, check `number between 1 and 9999`. Único no restaurante: `tab_cards_number (restaurant_id, number)` (ativas e inativas) |
-| `qr_token` | `text`, único (`tab_cards_qr_token`). 32 bytes aleatórios em base64url. Em texto porque é impresso e reimpresso (R3, **pede confirmação do dono**) |
+| `qr_token` | `text`, único (`tab_cards_qr_token`). 32 bytes aleatórios em base64url. Em texto porque é impresso e reimpresso (R3, aprovado pelo dono) |
 | `qr_rotated_at` | Hora do código atual. A auditoria grava só isto |
 | `active` | `boolean default true`. Comanda não é apagada |
 

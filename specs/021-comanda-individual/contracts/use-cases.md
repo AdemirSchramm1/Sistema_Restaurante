@@ -15,20 +15,22 @@ auditoria, como hoje.
 
 | Caso de uso | Conferências | Efeito |
 |---|---|---|
-| `listCards(deps, ctx, { status?, search? })` | `card.manage` | `{ number, label: "045", active, tab: { id, total } \| null }`, uma consulta |
-| `createCards(deps, ctx, { from, to })` | `card.manage`; 1 ≤ from ≤ to ≤ 9999, até 500 (`VALIDATION`) | Insere as que faltam (`on conflict do nothing`); `{ created: number[], existing: number[] }`; auditoria uma linha por lote |
-| `rotateCardQr(deps, ctx, { id, version })` | `card.manage`; `NOT_FOUND`; `STALE_RECORD` | Código novo; encerra acessos abertos do cartão com `CARD_ROTATED`; auditoria só `qrRotatedAt` |
-| `setCardActive(deps, ctx, { id, active, version })` | `card.manage`; `NO_CHANGE`; `STALE_RECORD` | Auditoria |
-| `cardQrCodes(deps, ctx, { ids?, from?, to? })` | `card.manage` | `{ restaurantName, cards: [{ number, label, url, svg }] }` (folha e SVG) |
+| `listCards(deps, ctx, { status?, search? })` | `card.manage` | `{ cards: [{ id, number, label: "Comanda 045", active, version, tab: { id, total } \| null }], counts: { total, free, inUse, inactive } }`, uma consulta; a busca é o número exato |
+| `createCards(deps, ctx, { from, to })` | `card.manage`; 1 ≤ from ≤ to ≤ 9999, até 500 (`INVALID_CARD_RANGE`) | Insere as que faltam (`on conflict do nothing`); `{ created: number[], existing: number[] }`; auditoria uma linha por lote (`{ cards: "1 a 50" }`) |
+| `rotateCardQr(deps, ctx, { id, version })` | id malformado ou não achado: `NOT_FOUND`; `card.manage`; `STALE_RECORD` | Código novo; encerra acessos abertos do cartão com `CARD_ROTATED`; auditoria só `qrRotatedAt` |
+| `setCardActive(deps, ctx, { id, active, version })` | id malformado ou não achado: `NOT_FOUND`; `card.manage`; `NO_CHANGE`; `STALE_RECORD` | Auditoria `DEACTIVATE`/`REACTIVATE` com `{ card, active: [de, para] }` |
+| `cardQrCodes(deps, ctx, { from?, to? })` | `card.manage`; faixa inválida ou mais de 500 ativas: `INVALID_CARD_RANGE` | `{ restaurantName, cards: [{ id, number, label, url, svg }] }`, só as ativas (folha e SVG) |
+| `usableCard(repos, { code } \| { number })` | Interno, de todos os canais | Código desconhecido ou de outro restaurante: `CARD_INVALID`; número que não existe: `CARD_NOT_FOUND` com o número; inativa: `CARD_INACTIVE` com o número |
 
 ## Garçom (`staff-orders.ts`)
 
 | Caso de uso | Mudança |
 |---|---|
-| `listTablesForStaff` | No modo `CARD`: por mesa `{ openCards: n, amount }` (pedidos não cancelados desta mesa nas comandas abertas), da mesma consulta única de contas abertas |
-| `peekCard(deps, ctx, { code } \| { number })` | `order.place`; `CARD_INVALID` ("Comanda inválida."), `CARD_NOT_FOUND` ("Não existe a Comanda 999."), `CARD_INACTIVE`; devolve `{ cardId, label, tab: { total } \| null }` |
-| `placeStaffOrder` | Entrada ganha `card` (`{ code } \| { number }`), obrigatório no modo `CARD` (`CARD_REQUIRED`) e recusado no `TABLE` (`CARD_MODE_OFF`). `previousTabClosed` compara com a conta da comanda |
-| `listTableOrders` | No modo `CARD`: pedidos desta mesa nas comandas abertas, cada um com `cardLabel` e o id da conta |
+| `listTablesForStaff` | No modo `CARD`: cada mesa ganha `cards: { count, amount } \| null` (comandas abertas com pedido não cancelado feito nela e a soma desses pedidos), da mesma consulta única de contas abertas; no modo mesa o campo não aparece |
+| `getStaffMenu` | No modo `CARD`: `cards: [{ number, label, tabId, total }]`, as comandas abertas que pediram nesta mesa (total da conta, com a taxa), pela mesma consulta que lia a conta da mesa |
+| `peekCard(deps, ctx, { code } \| { number })` | `order.place`; formato: `VALIDATION`; `usableCard`; devolve `{ number, label, tabId }` (a conta aberta agora, para o aviso de conta fechada) |
+| `placeStaffOrder` | Entrada ganha `card: { number }` opcional (a leitura vira número no `peekCard`). Comanda: `usableCard`. Pedido que não cabe no modo (com comanda no modo mesa, ou sem no modo Comanda): `TAB_MODE_CHANGED` sem gravar nada (research R4). O toque duplo compara também a comanda (`REQUEST_REUSED` com outra). Resultado ganha `cardLabel`; auditoria ganha `card`. `previousTabClosed` compara com a conta da comanda |
+| `listTableOrders` | Lê a conta da mesa ou as das comandas que pediram aqui numa consulta (`openAtTable`), sem ler o modo. No modo `CARD`: `tab: null`, `cards` (a conta de cada comanda, com Ver conta) e os pedidos desta mesa nas comandas abertas, cada um com `cardLabel` |
 
 ## Tablet e celular (rota pública)
 

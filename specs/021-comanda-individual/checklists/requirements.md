@@ -11,7 +11,7 @@
 
 ## Requisitos
 
-- [x] Nenhum [NEEDS CLARIFICATION] restante (Q1 a Q5 respondidas; Q3 pede confirmação do dono)
+- [x] Nenhum [NEEDS CLARIFICATION] restante (Q1 a Q5 respondidas; Q3 aprovada pelo dono em 2026-12-03)
 - [x] Requisitos testáveis e sem ambiguidade
 - [x] Critérios de sucesso mensuráveis
 - [x] Cenários de aceitação por história

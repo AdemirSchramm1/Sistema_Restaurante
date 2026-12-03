@@ -77,20 +77,24 @@ na criação e na troca; **Imprimir** passa a existir só logo depois de criar o
 perda da reimpressão. Outra alternativa, derivar o código de um segredo do servidor (HMAC do id),
 foi recusada: girar o segredo invalida todos os cartões e é mais uma chave para guardar.
 
-**Pede confirmação do dono** (clarify Q3).
+**Aprovado pelo dono em 2026-12-03** ("Aprovo, código em texto"; clarify Q3).
 
 ## R4. Modo de conta e corrida com o pedido
 
 - `restaurants.tab_mode` (enum `tab_mode`: `TABLE`, `CARD`), `not null default 'TABLE'`.
-- O pedido lê o modo **na mesma consulta** que já lê a taxa de serviço (`billingSettings.get()`),
-  agora com `for share` na linha do restaurante: nenhuma ida a mais.
+- O pedido lê o modo **na mesma consulta** que já lê a taxa de serviço (`billingSettings.forOrder()`),
+  agora com `for key share` na linha do restaurante: nenhuma ida a mais.
 - A troca faz `select … for update` na linha do restaurante, conta as contas abertas, grava o modo
   e encerra os acessos `QR` abertos (`MODE_CHANGED`), numa transação. Como o pedido segura a linha
-  em `for share` até o fim, a troca espera o pedido terminar e então vê a conta aberta (recusa), ou
+  em `for key share` até o fim, a troca espera o pedido terminar e então vê a conta aberta (recusa), ou
   o pedido espera a troca e lê o modo novo (segue a regra nova). Teste de integração com as duas
   ordens.
 - Por que não só checar no gatilho da conta: o gatilho também precisaria travar o restaurante; o
-  `for share` no caminho que já existe é o mesmo efeito sem lógica escondida no banco.
+  `for key share` no caminho que já existe é o mesmo efeito sem lógica escondida no banco.
+- Pedido que não cabe no modo (tela aberta antes da troca: garçom ou tablet sem comanda no modo
+  Comanda, ou com comanda no modo mesa) é recusado com `TAB_MODE_CHANGED` ("O restaurante trocou o
+  modo de conta. Atualize a tela e envie de novo."), sem gravar nada. O carimbo do Lançar pedido e do
+  Caixa inclui o modo, então as telas abertas se atualizam sozinhas depois da troca.
 
 ## R5. Abrir a conta da comanda sob concorrência
 

@@ -68,10 +68,10 @@ texto (clarify Q3).
 
 ## Fase 6: US3 — Garçom lança na comanda (P1)
 
-- [ ] T032 [teste] `tests/integration/comandas/staff.test.ts`: `peekCard` por código e por número (inválida, outro restaurante, não existe, inativa, livre, em uso com total); `placeStaffOrder` com comanda (abre a conta da comanda, segunda mesa entra na mesma conta, `CARD_REQUIRED` sem comanda no modo Comanda, `CARD_MODE_OFF` com comanda no modo mesa, toque duplo, `previousTabClosed`); `listTablesForStaff` ("2 comandas · R$ 120,00" sem contar duas vezes a comanda de duas mesas) e `listTableOrders` (pedidos desta mesa nas comandas abertas, com a comanda); mesmas idas ao banco que no modo mesa (`tests/integration/performance/staff-table.test.ts` estendido)
-- [ ] T033 `staff-orders.ts`, `staff-order-input.ts`, `save-order.ts` com o dono da conta (verde o T032)
-- [ ] T034 [teste] `src/components/staff-ordering/card-step.test.tsx`: abre a câmera traseira, número digitado, lista das comandas da mesa, recusa com a mensagem e o carrinho intacto; `table-screen.test.tsx` ganha casos só do modo Comanda (conferência "Mesa 12 · Comanda 045", aviso de conta nova da comanda); `table-grid.test.tsx` ("2 comandas · R$ 120,00")
-- [ ] T035 `card-step.tsx`, `table-screen.tsx`, `table-grid.tsx`, `table-orders.tsx` e ações (verde o T034)
+- [X] T032 [teste] `tests/integration/comandas/staff.test.ts`: `peekCard` por código e por número (inválida, outro restaurante, não existe, inativa, livre, em uso com total); `placeStaffOrder` com comanda (abre a conta da comanda, segunda mesa entra na mesma conta, `TAB_MODE_CHANGED` sem comanda no modo Comanda e com comanda no modo mesa (research R4), toque duplo, `previousTabClosed`); `listTablesForStaff` ("2 comandas · R$ 120,00" sem contar duas vezes a comanda de duas mesas) e `listTableOrders` (pedidos desta mesa nas comandas abertas, com a comanda); mesmas idas ao banco que no modo mesa e por índice (`tests/integration/comandas/staff.test.ts` e `indexes.test.ts`, sem mexer nos testes da 020)
+- [X] T033 `staff-orders.ts`, `staff-order-input.ts`, `save-order.ts` com o dono da conta (verde o T032)
+- [X] T034 [teste] `src/components/staff-ordering/card-step.test.tsx`: abre a câmera traseira, número digitado, lista das comandas da mesa, recusa com a mensagem e o carrinho intacto; `table-screen.test.tsx` ganha casos só do modo Comanda (conferência "Mesa 12 · Comanda 045", aviso de conta nova da comanda); `table-grid.test.tsx` ("2 comandas · R$ 120,00")
+- [X] T035 `card-step.tsx`, `table-screen.tsx`, `table-grid.tsx`, `table-orders.tsx` e ações (verde o T034)
 - [X] T036 [teste] Origem nas telas: `kitchen-board`, `ready-list`, `tab-detail`, consulta de Pedidos e Lançamentos do estoque mostram "Mesa 12 · Comanda 045" / "Comanda 045 · celular"; o modo mesa continua igual
 - [X] T037 Origem nas telas e nos repositórios (verde o T036)
 

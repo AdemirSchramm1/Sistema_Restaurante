@@ -303,8 +303,8 @@ recomendação, registradas aqui e mostradas a ele antes da implementação.
 - Q3: O código do QR code da comanda fica no banco em texto ou só o hash? → A: em texto, como o
   `qr_token` da mesa ([ADR 0005](../../docs/sistema/adr/0005-cardapio-publico.md)), porque o gerente
   reimprime o cartão a qualquer hora; com só o hash, reimprimir exigiria trocar o QR code de todos os
-  cartões. O código nunca vai para a auditoria nem para o log. **Pede confirmação do dono** (o pedido
-  dizia "hash"); ver [research R3](research.md#r3-código-do-qr-code-da-comanda).
+  cartões. O código nunca vai para a auditoria nem para o log. **Aprovado pelo dono em 2026-12-03** (o
+  pedido dizia "hash"); ver [research R3](research.md#r3-código-do-qr-code-da-comanda).
 - Q4: O que acontece com os acessos de celular abertos quando o modo muda? → A: são encerrados
   (motivo novo `MODE_CHANGED`); os tablets continuam ligados. Assim um QR code de mesa lido antes da
   troca não lança pedido no modo Comanda.
