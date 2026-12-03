@@ -135,8 +135,11 @@ export interface TabRepo {
   listOpen(): Promise<OpenTabRow[]>;
   /** A conta aberta de uma mesa, com pedidos e pagamentos, numa consulta só (spec 020, FR-004). */
   openForTable(tableId: string): Promise<OpenTabRow | null>;
-  /** Contas de comanda abertas com pedido não cancelado nesta mesa, por número (spec 021). */
-  openCardTabsAtTable(tableId: string): Promise<OpenTabRow[]>;
+  /**
+   * As contas abertas desta mesa, numa consulta e sem precisar saber o modo: a da mesa ("Conta por
+   * mesa") ou as das comandas com pedido não cancelado feito nela, por número ("Comanda", spec 021).
+   */
+  openAtTable(tableId: string): Promise<OpenTabRow[]>;
   payments(tabId: string): Promise<TabPaymentRecord[]>;
   events(tabId: string): Promise<TabEventRecord[]>;
   paymentByClientRequest(tabId: string, clientRequestId: string): Promise<TabPaymentRecord | null>;

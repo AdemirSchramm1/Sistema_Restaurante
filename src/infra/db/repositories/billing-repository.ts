@@ -242,10 +242,10 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       return tab ?? null;
     },
 
-    openCardTabsAtTable: (tableId) =>
+    openAtTable: (tableId) =>
       readOpenTabs(
-        sql`t.card_id is not null and exists (select 1 from ${orders} o
-              where o.tab_id = t.id and o.table_id = ${tableId} and o.status <> 'CANCELLED')`,
+        sql`(t.table_id = ${tableId} or (t.card_id is not null and exists (select 1 from ${orders} o
+              where o.tab_id = t.id and o.table_id = ${tableId} and o.status <> 'CANCELLED')))`,
         sql`order by c.number`,
       ),
 

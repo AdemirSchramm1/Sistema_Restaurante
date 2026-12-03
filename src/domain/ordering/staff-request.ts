@@ -1,8 +1,9 @@
 import { refKey, type ComponentRef } from "../inventory/recipe";
 
-/** O que define um envio da equipe: a mesa e as linhas (spec 015, R2). */
+/** O que define um envio da equipe: a mesa, a comanda (spec 021) e as linhas (spec 015, R2). */
 export type StaffRequest = {
   tableId: string;
+  cardNumber?: number | null;
   lines: {
     recipeId: string;
     quantity: number;
@@ -21,11 +22,12 @@ const lineKey = (l: StaffRequest["lines"][number]): string =>
     l.kitchenNote ?? null,
   ]);
 
-const key = (r: StaffRequest): string => JSON.stringify([r.tableId, r.lines.map(lineKey).sort()]);
+const key = (r: StaffRequest): string =>
+  JSON.stringify([r.tableId, r.cardNumber ?? null, r.lines.map(lineKey).sort()]);
 
 /**
- * O mesmo envio chegou de novo? Mesma mesa e as mesmas linhas, em qualquer ordem (FR-011). Outro
- * conteúdo com o mesmo id é recusado, nunca devolvido como se fosse o pedido antigo.
+ * O mesmo envio chegou de novo? Mesma mesa, mesma comanda e as mesmas linhas, em qualquer ordem
+ * (FR-011). Outro conteúdo com o mesmo id é recusado, nunca devolvido como se fosse o pedido antigo.
  */
 export const sameRequest = (stored: StaffRequest, requested: StaffRequest): boolean =>
   key(stored) === key(requested);
