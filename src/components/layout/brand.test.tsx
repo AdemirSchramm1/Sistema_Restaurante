@@ -17,7 +17,8 @@ describe("marca OrderMenu (spec 021, US1)", () => {
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.getAttribute("viewBox")).toBe("0 0 64 64");
     const fills = [...svg.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"));
-    expect(fills.filter((f) => f !== "currentColor" && f !== "white" && f !== "black")).toEqual([]);
+    const colors = new Set(["currentColor", "white", "black", "none"]); // branco e preto só na máscara
+    expect(fills.filter((f) => !colors.has(f!))).toEqual([]);
     expect(svg.querySelector("[fill='currentColor']")).toBeTruthy();
   });
 
