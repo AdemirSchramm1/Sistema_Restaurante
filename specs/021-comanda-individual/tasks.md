@@ -54,10 +54,10 @@ texto (clarify Q3).
 
 ## Fase 4: US2 — Cadastro e impressão das comandas (P1)
 
-- [ ] T024 [teste] `tests/integration/comandas/tab-cards.test.ts`: `createCards` (faixa, as que já existiam, auditoria uma linha por lote sem código); `listCards` (Livre e Em uso com total, filtro e busca); `rotateCardQr` (código novo, o antigo vira "Comanda inválida", acessos do cartão antigo encerrados com `CARD_ROTATED`, auditoria só com a hora); `setCardActive` (inativa com conta aberta continua no Caixa); `cardQrCodes` (endereço `/c/{código}`, SVG); só o gerente; varredura do `audit_log` sem nenhum código
-- [ ] T025 `src/application/ordering/tab-cards.ts` (verde o T024)
-- [ ] T026 [teste] Componentes `src/components/tab-cards/`: `card-range-form` ("50 comandas criadas", "Já existiam: 45 a 50."), `card-list` (situação, busca, Trocar QR code e Inativar com confirmação), `card-qr-card` (folha: QR code, "Comanda 045", restaurante)
-- [ ] T027 Componentes, ações e páginas `app/(app)/pedidos/comandas/page.tsx` e `imprimir/page.tsx`; entrada "Comandas" no menu (`card.manage`) (verde o T026)
+- [X] T024 [teste] `tests/integration/comandas/tab-cards.test.ts`: `createCards` (faixa, as que já existiam, auditoria uma linha por lote sem código); `listCards` (Livre e Em uso com total, filtro e busca); `rotateCardQr` (código novo, o antigo vira "Comanda inválida", acessos do cartão antigo encerrados com `CARD_ROTATED`, auditoria só com a hora); `setCardActive` (inativa com conta aberta continua no Caixa); `cardQrCodes` (endereço `/c/{código}`, SVG); só o gerente; varredura do `audit_log` sem nenhum código
+- [X] T025 `src/application/ordering/tab-cards.ts` (verde o T024)
+- [X] T026 [teste] Componentes `src/components/tab-cards/`: `card-range-form` ("50 comandas criadas", "Já existiam: 45 a 50."), `card-list` (situação, busca, Trocar QR code e Inativar com confirmação), `card-qr-card` (folha: QR code, "Comanda 045", restaurante)
+- [X] T027 Componentes, ações e páginas `app/(app)/pedidos/comandas/page.tsx` e `imprimir/page.tsx`; entrada "Comandas" no menu (`card.manage`) (verde o T026)
 
 ## Fase 5: Leitor de QR code
 

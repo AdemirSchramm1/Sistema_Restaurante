@@ -162,6 +162,8 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
     expect(code(await rotateCardQr(env.deps, m, { id: c45!.id, version: 1 }))).toBe("STALE_RECORD");
     expect(code(await rotateCardQr(env.deps, m, { id: crypto.randomUUID(), version: 1 }))).toBe("NOT_FOUND");
+    // Formulário adulterado: id que nem é um id.
+    expect(code(await rotateCardQr(env.deps, m, { id: "nao-e-id", version: 1 }))).toBe("NOT_FOUND");
     // Só a hora da troca, com o número da comanda para a Auditoria dizer qual foi.
     expect((await auditOf(m.restaurantId)).slice(1)).toEqual([
       {
@@ -194,6 +196,9 @@ describe("cadastro das comandas (spec 021, US2)", () => {
     expect(
       code(await setCardActive(env.deps, m, { id: crypto.randomUUID(), active: false, version: 1 })),
     ).toBe("NOT_FOUND");
+    expect(code(await setCardActive(env.deps, m, { id: "nao-e-id", active: false, version: 1 }))).toBe(
+      "NOT_FOUND",
+    );
     const open = unwrap(await listOpenTabs(env.deps, cashier));
     expect(open.tabs.map((t) => [t.id, t.cardNumber, t.total.toFixed(2)])).toEqual([[tab.id, 45, "64.90"]]);
     const [inactive] = unwrap(await listCards(env.deps, m, {})).cards;
