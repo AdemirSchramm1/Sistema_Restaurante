@@ -98,8 +98,8 @@ texto (clarify Q3).
 
 ## Fase 10: Ponta a ponta, telas, desempenho e docs
 
-- [ ] T048 [teste] `tests/e2e/comandas.spec.ts` (projeto `chromium-camera`): SC-001 — quatro comandas na Mesa 12 pelos três canais (garçom com câmera, garçom com número, tablet com câmera, celular), cozinha entrega, caixa lê cada uma e recebe em formas e momentos diferentes; cada conta só com os próprios pedidos; axe nas telas novas
-- [ ] T049 Projeto `chromium-camera` em `playwright.config.ts` e seed do e2e com a comanda de código fixo (verde o T048)
+- [X] T048 [teste] `tests/e2e/comandas.spec.ts` (projeto `chromium`, um Chromium por câmera, research R14): SC-001 — quatro comandas na Mesa 12 pelos três canais (garçom com câmera, garçom com número, tablet com câmera, celular), cozinha entrega, caixa lê cada uma e recebe em formas e momentos diferentes; cada conta só com os próprios pedidos; axe nas telas novas
+- [X] T049 Seed do e2e com as Comandas 045 a 048 e os códigos dos cartões (`seedMenu(..., "comandas")`); o vídeo de cada câmera sai do código (verde o T048)
 - [ ] T050 [teste] `tests/screens/comandas.spec.ts`: Comandas, folha, etapa da comanda do garçom, tablet e caixa nos tamanhos de uso; entra na parte `operacoes`
 - [ ] T051 Ajustes de layout que os testes de tela pedirem (verde o T050)
 - [ ] T052 Medir depois: `statements.mjs` (SC-005), `latency-proxy.mjs` a 5 ms na leitura do caixa (SC-002), `js-weight.mjs` (SC-006); números em `research.md` e `docs/sistema/04-desempenho.md`

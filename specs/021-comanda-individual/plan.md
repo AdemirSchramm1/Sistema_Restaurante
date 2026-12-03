@@ -119,9 +119,9 @@ app/(app)/pedidos/comandas/     page.tsx, imprimir/page.tsx
 tests/integration/comandas/     schema, conta única (corrida), envio × fechamento, troca de modo ×
                                 pedido, acessos encerrados, RLS, auditoria sem código, contagem de
                                 consultas da leitura no caixa
-tests/e2e/                      comandas.spec.ts (SC-001: 4 comandas, 3 canais, pagamentos
-                                separados), comanda-numero.spec.ts; projeto chromium-camera
-tests/support/qr-y4m.mjs        vídeo .y4m do QR code para a câmera falsa
+tests/e2e/                      comandas.spec.ts (SC-001: 4 comandas, 3 canais, câmera e número,
+                                pagamentos separados); um Chromium por câmera (research R14)
+tests/support/qr-video.ts       vídeo .y4m do QR code para a câmera falsa
 tests/screens/                  comandas.spec.ts (cadastro, folha, garçom, tablet, caixa)
 ```
 
@@ -130,8 +130,8 @@ tests/screens/                  comandas.spec.ts (cadastro, folha, garçom, tabl
 - Script `test:comandas` (`vitest run --mode comandas --coverage tab-card tab-mode order-origin
   comandas qr-reader`) com portão de cobertura 100% como os outros, como parte nova `comandas` da
   matriz `integracao`.
-- E2E da câmera no projeto `chromium-camera` dentro do job `e2e`; se passar de ~5 min, vira parte
-  própria da matriz.
+- E2E da câmera no projeto comum `chromium` do job `e2e`, com um Chromium por câmera aberto pelo
+  próprio teste (research R14); se passar de ~5 min, vira parte própria da matriz.
 - Telas novas na parte `operacoes` de `telas`.
 
 ## Ordem de entrega (vira `tasks.md`)

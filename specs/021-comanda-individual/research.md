@@ -204,12 +204,15 @@ teste varre o `audit_log` atrás de qualquer `qr_token` de comanda.
 ## R14. Testes da câmera no Playwright
 
 O Chromium aceita `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream
---use-file-for-fake-video-capture=<arquivo.y4m>`. O `.y4m` é gerado por
-`tests/support/qr-y4m.mjs` em Node puro (cabeçalho Y4M + quadros YUV 4:2:0 desenhados a partir da
-matriz do `qrcode`), sem ffmpeg, para o código fixo da comanda de teste no seed do e2e. Um projeto
-Playwright `chromium-camera` usa essas opções; o caminho do número digitado roda no projeto comum.
-O WebKit (iPad) não tem câmera falsa: o caminho do jsQR é coberto por teste de componente que
-decodifica um quadro gerado do QR code.
+--use-file-for-fake-video-capture=<arquivo.y4m>`. O `.y4m` é gerado por `qrVideo(texto)` em
+`tests/support/qr-video.ts`, em Node puro (cabeçalho Y4M + quadros YUV 4:2:0 desenhados a partir da
+matriz do `qrcode`), sem ffmpeg. O vídeo de um navegador é escolhido quando ele abre e o SC-001 lê
+comandas diferentes (garçom 045, tablet 046, caixa 046), então o e2e abre um Chromium por câmera,
+cada um com o vídeo do endereço `/c/{código}` do cartão, e o código vem do seed (`seedMenu(...,
+"comandas")`), não fixo. Tudo roda no projeto comum `chromium` (`pnpm test:e2e`): não há projeto
+`chromium-camera`. O caminho do número digitado está no mesmo roteiro (garçom digita 48; caixa digita
+47 e 50). O WebKit (iPad) não tem câmera falsa: o caminho do jsQR é coberto por teste de componente
+que decodifica um quadro gerado do QR code.
 
 ## R15. Medição de desempenho
 
