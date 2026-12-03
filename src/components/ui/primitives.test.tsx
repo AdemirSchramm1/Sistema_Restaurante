@@ -117,8 +117,14 @@ describe("TextLink", () => {
     render(<TextLink href="/caixa/contas">Contas fechadas</TextLink>);
     const link = screen.getByRole("link", { name: "Contas fechadas" });
     expect(link.getAttribute("href")).toBe("/caixa/contas");
-    expect(link.className).toContain("text-primary");
     expect(link.className).toContain("underline");
+  });
+
+  it("é texto vermelho pequeno, então usa o vermelho escuro do manual (spec 021): lê sobre os fundos suaves", () => {
+    render(<TextLink href="/caixa/contas">Contas fechadas</TextLink>);
+    const classes = screen.getByRole("link", { name: "Contas fechadas" }).className.split(" ");
+    expect(classes).toContain("text-primary-soft-foreground");
+    expect(classes).not.toContain("text-primary");
   });
 });
 
