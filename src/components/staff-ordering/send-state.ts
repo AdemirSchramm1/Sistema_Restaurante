@@ -7,6 +7,8 @@ export const UNCERTAIN_TEXT =
   "Não deu para saber se o pedido chegou. Toque em Enviar de novo: ele não é lançado duas vezes.";
 export const PREVIOUS_TAB_CLOSED_TEXT =
   "A conta anterior desta mesa foi fechada. Este pedido abriu uma conta nova.";
+export const PREVIOUS_CARD_TAB_CLOSED_TEXT =
+  "A conta anterior desta comanda foi fechada. Este pedido abriu uma conta nova.";
 export const SESSION_EXPIRED_TEXT = "Sua sessão venceu. Entre de novo: o carrinho continua aqui.";
 
 /**

@@ -1,4 +1,5 @@
 import type { CartLine } from "@/components/ordering/cart-state";
+import type { CardChoice } from "./card-step";
 
 /**
  * Carrinho do garçom guardado no aparelho (spec 015, R10, FR-012 e FR-022): um por restaurante,
@@ -17,6 +18,8 @@ export type StoredCart = {
   clientRequestId: string;
   /** Conta aberta quando a mesa foi aberta, para o aviso de conta fechada (R11). */
   tabIdSeen: string | null;
+  /** A comanda do envio, no modo Comanda (spec 021): Enviar de novo vai na mesma. */
+  card?: CardChoice | null;
   savedAt: number;
   send: SendLock;
 };

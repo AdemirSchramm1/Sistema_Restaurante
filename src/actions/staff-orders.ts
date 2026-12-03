@@ -3,7 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { serverDeps } from "@/infra/server";
 import { cancelOrder, markDelivered } from "@/application/ordering/kitchen";
-import { placeStaffOrder, type PlaceStaffOrderResult } from "@/application/ordering/staff-orders";
+import {
+  peekCard,
+  placeStaffOrder,
+  type CardPeek,
+  type PlaceStaffOrderResult,
+} from "@/application/ordering/staff-orders";
 import type { CancelReason } from "@/domain/ordering/order";
 import { withContext, type ActionState } from "./_session";
 
@@ -27,6 +32,11 @@ export async function placeStaffOrderAction(input: unknown): Promise<ActionState
     revalidatePath("/pedidos/cozinha");
   }
   return state;
+}
+
+/** Lê a comanda do envio no modo Comanda (spec 021, US3-2): pelo código do cartão ou pelo número. */
+export async function peekCardAction(input: unknown): Promise<ActionState<CardPeek>> {
+  return withContext((ctx) => peekCard(serverDeps(), ctx, input));
 }
 
 /** Cancelar o próprio pedido ainda em Recebido (US4); o gerente e o chef cancelam qualquer um. */
