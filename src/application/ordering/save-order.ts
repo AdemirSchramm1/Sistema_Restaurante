@@ -37,10 +37,10 @@ export async function saveOrder(
   const settings = await repos.billingSettings.forOrder();
   if (!orderFitsMode(settings.tabMode, cardId)) return err("TAB_MODE_CHANGED");
   const rate = settings.serviceChargeRate;
-  const tab = cardId
-    ? await repos.tabs.openForCardOrder(cardId, input.now, rate)
+  const tab = await (cardId
+    ? repos.tabs.openForCardOrder(cardId, input.now, rate)
     : // Fora do modo Comanda todo pedido tem mesa (orders_owner_shape no banco).
-      await repos.tabs.openForOrder(input.tableId!, input.now, rate);
+      repos.tabs.openForOrder(input.tableId!, input.now, rate));
   if (tab.opened)
     await repos.tabs.addEvent({
       id: deps.ids.next(),
