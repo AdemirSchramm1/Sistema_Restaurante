@@ -43,16 +43,18 @@ auditoria, como hoje.
 | `submitOrder` | Acesso de comanda: pedido `QR` sem mesa com `card_id`. Tablet no modo `CARD`: exige `cardCode` (`CARD_REQUIRED`) e grava `TABLET` + mesa + comanda. `TAB_CLOSED` num acesso de comanda: "Esta comanda foi fechada." `MODE_CHANGED`: mensagem do modo |
 | `listCardOrders(cookie, { code })` | Tablet, modo `CARD`: pedidos da conta aberta da comanda |
 
-## Caixa (`src/application/billing/tabs.ts`)
+## Caixa (`src/application/billing/tabs.ts`, `src/application/cash/`)
 
 | Caso de uso | Comportamento |
 |---|---|
-| `openCardTab(deps, ctx, { scan } \| { number })` | `tab.read`; `cardCodeFromScan`; uma consulta: comanda + conta aberta com pedidos e pagamentos. Conta aberta: `{ tabId }` (a tela vai para `/caixa/{tabId}`). Sem conta: `CARD_FREE` ("Comanda 045 sem consumo."). Não achou: `CARD_INVALID` |
-| `listOpenTabs` | Cada conta com `owner: { kind: "TABLE", name } \| { kind: "CARD", label, tables: string[], hasPhoneOrders }` |
-| `closeTab` | Conta de comanda: encerra os acessos `QR` abertos da comanda (`TAB_CLOSED`); aviso "Conta da Comanda 045 fechada. A comanda está livre para o próximo cliente." |
+| `openCardTab(deps, ctx, { code } \| { number })` | `tab.read` (a cozinha não lê: `FORBIDDEN`, com a recusa na auditoria). A tela manda o código já tirado da leitura (`readCardInput`, `cardCodeFromScan`) ou o número digitado. Três idas ao banco: começo, comanda com a conta aberta (`findCard`), fim. Conta aberta: `{ tabId }` (a ação vai para `/caixa/{tabId}`), também da comanda inativa. Sem conta: `CARD_FREE` com o número ("Comanda 045 sem consumo."). Código desconhecido ou de outro restaurante: `CARD_INVALID` ("Comanda inválida."); número que não existe: `CARD_NOT_FOUND` com o número ("Não existe a Comanda 048.") |
+| `listOpenTabs` | Cada conta com `tableName` (conta da mesa) ou `cardNumber`, `tables` (mesas onde a comanda pediu, em ordem) e `phone` (pediu pelo celular). As mesmas 4 idas ao banco do modo mesa (SC-005) |
+| `getCurrentCashSession` | Ganha `tabMode`, lido na mesma consulta das configurações: a tela do Caixa mostra o campo Ler comanda no modo `CARD` sem mais uma ida ao banco |
+| `closeTab` | Conta de comanda: encerra os acessos abertos da comanda (`TAB_CLOSED`) e a comanda fica livre; a ação volta para `/caixa?comanda=45`, com o aviso "Conta da Comanda 045 fechada. A comanda está livre para o próximo cliente." Pedido no mesmo instante: entra na conta ainda aberta (o fechamento recebe `STALE_RECORD`) ou abre uma conta nova |
 | `reopenTab` | `CARD_HAS_OPEN_TAB` ("A comanda já tem outra conta aberta. Feche-a antes.") |
-| `listTabs` (Contas fechadas) | Filtro `cardNumber`; coluna Mesa/Comanda |
-| Vendas, Fechar caixa | Filtro por comanda em Vendas por produto; aviso "N comandas ainda têm conta aberta." |
+| `listTabs` (Contas fechadas) | Filtro `cardNumber` (inteiro de 1 a 9999; fora disso `INVALID_CARD_NUMBER`, "Digite o número da comanda, de 1 a 9999."); coluna Mesa, Comanda ou "Mesa ou comanda" |
+| `salesReport` (Vendas) e o CSV | Filtro `cardNumber` só nos produtos e adicionais (pedidos da comanda no período); recebido, formas de pagamento e turnos continuam os do período inteiro. CSV `vendas-{de}-a-{ate}-comanda-045.csv` |
+| `getCashClosing`, `closeCashSession` | `openTabs` conta só as contas de mesa; `openCards` (só quando há) as de comanda: "3 comandas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno." Os totais por forma e do turno não mudam |
 
 ## Telas
 

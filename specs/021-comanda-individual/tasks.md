@@ -77,10 +77,10 @@ texto (clarify Q3).
 
 ## Fase 7: US4 — Caixa recebe pela comanda (P1)
 
-- [ ] T038 [teste] `tests/integration/comandas/billing.test.ts`: `openCardTab` por leitura e por número (conta aberta, "sem consumo", inválida, outro restaurante); uma consulta coberta por índice (`indexes.test.ts` e contagem de idas); `listOpenTabs` com comanda, mesas e celular; `closeTab` libera a comanda e encerra os acessos dela; pedido no instante do fechamento; `reopenTab` com `CARD_HAS_OPEN_TAB`; `listTabs` filtra por comanda; Vendas por comanda; fechar caixa conta comandas; SC-003 (total do turno = soma das comandas fechadas)
-- [ ] T039 `src/application/billing/tabs.ts`, `cash/closing.ts`, `cash/sales.ts` e repositórios (verde o T038)
-- [ ] T040 [teste] Componentes do caixa: `card-scan-field` (leitor USB com Enter, número, câmera, mensagens), `open-tabs` (comanda, mesas, celular, busca), `tabs-report` (filtro e coluna Comanda), `close-result` (comandas), `tab-detail` e `tab-print` ("Comanda 045")
-- [ ] T041 Componentes, ações e páginas do Caixa, Contas fechadas, Vendas e Fechar caixa (verde o T040)
+- [X] T038 [teste] `tests/integration/comandas/caixa.test.ts`: `openCardTab` por leitura e por número (conta aberta, "sem consumo", inválida, outro restaurante); uma consulta coberta por índice (`indexes.test.ts` e contagem de idas); `listOpenTabs` com comanda, mesas e celular; `closeTab` libera a comanda (o fim dos acessos do celular dela fica no T046, com o acesso pela comanda); pedido no instante do fechamento; `reopenTab` com `CARD_HAS_OPEN_TAB`; `listTabs` filtra por comanda; Vendas por comanda; fechar caixa conta comandas; SC-003 (total do turno = soma das comandas fechadas)
+- [X] T039 `src/application/billing/tabs.ts`, `cash/closing.ts`, `cash/sales.ts` e repositórios (verde o T038)
+- [X] T040 [teste] Componentes do caixa: `card-scan-field` (leitor USB com Enter, número, câmera, mensagens), `open-tabs` (comanda, mesas, celular, busca), `tabs-report` (filtro e coluna Comanda), `close-result` (comandas), `tab-detail` e `tab-print` ("Comanda 045")
+- [X] T041 Componentes, ações e páginas do Caixa, Contas fechadas, Vendas e Fechar caixa (verde o T040)
 
 **Ponto de controle (MVP P1)**: modo, cadastro, garçom e caixa funcionando de ponta a ponta.
 
