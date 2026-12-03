@@ -16,6 +16,8 @@ import {
 } from "@/domain/billing/tab";
 import type { PaymentMethod } from "@/domain/billing/payment";
 import { checkPeriod } from "../ordering/orders";
+import { parseCardInput } from "../ordering/staff-order-input";
+import { checkCardFilter, findCard } from "../ordering/tab-cards";
 import { businessDay } from "@/domain/ordering/business-day";
 import type { Decimal } from "@/domain/shared/decimal";
 import { err, ok, type Result } from "@/domain/shared/result";
@@ -26,7 +28,12 @@ export const TAB_ENTITY = "table_tab";
 
 export type OpenTabView = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableName: string | null;
+  cardNumber: number | null;
+  /** Comanda: mesas onde ela pediu, em ordem, e se pediu pelo celular (spec 021, US4-6). */
+  tables: string[];
+  phone: boolean;
   openedAt: Date;
   total: Decimal;
   paid: Decimal;
@@ -46,13 +53,18 @@ export type TabOrderView = {
   /** Quem lançou (spec 015): o QR code ou a pessoa da equipe. */
   source: OrderSource;
   placedByName: string | null;
+  /** Mesa do pedido; nula no pedido do celular pela comanda (spec 021). */
+  tableName?: string | null;
   lines: OrderLineView[];
 };
 
 export type TabView = {
   id: string;
-  tableId: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableId: string | null;
+  tableName: string | null;
+  cardId?: string | null;
+  cardNumber?: number | null;
   restaurantName: string;
   timezone: string;
   status: TabStatus;
@@ -95,6 +107,9 @@ export async function listOpenTabs(
         return {
           id: t.id,
           tableName: t.tableName,
+          cardNumber: t.cardNumber,
+          tables: [...new Set(t.orders.flatMap((o) => (o.tableName === null ? [] : [o.tableName])))],
+          phone: t.orders.some((o) => o.tableId === null),
           openedAt: t.openedAt,
           total: totals.total,
           paid: totals.paid,
@@ -125,6 +140,8 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
     id: tab.id,
     tableId: tab.tableId,
     tableName: tab.tableName,
+    cardId: tab.cardId,
+    cardNumber: tab.cardNumber,
     restaurantName: settings.restaurantName,
     timezone: settings.timezone,
     status: tab.status,
@@ -142,6 +159,7 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
       submittedAt: o.submittedAt,
       source: o.source,
       placedByName: o.placedByName,
+      tableName: o.tableName,
       lines: o.lines,
     })),
     ...totals,
@@ -154,6 +172,28 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
     events: await repos.tabs.events(id),
     cashSessionOpen: (await repos.cashSessions.current()) !== null,
     serverNow: deps.clock.now().toISOString(),
+  });
+}
+
+/**
+ * Caixa no modo Comanda (spec 021, US4-1 e US4-5): a conta aberta da comanda lida (o código do QR
+ * code) ou digitada (o número), numa consulta. Comanda livre: "Comanda 045 sem consumo."; a inativa
+ * ainda abre a conta que ficou aberta, para receber.
+ */
+export async function openCardTab(
+  deps: Deps,
+  ctx: RequestContext,
+  raw: unknown,
+): Promise<Result<{ tabId: string }>> {
+  const allowed = await authorize(deps, ctx, "tab.read", TAB_ENTITY);
+  if (!allowed.ok) return allowed;
+  const by = parseCardInput(raw);
+  if (!by.ok) return by;
+  return deps.tenant(ctx.restaurantId, async (repos) => {
+    const card = await findCard(repos, by.value);
+    if (!card.ok) return card;
+    const tab = card.value.openTab;
+    return tab ? ok({ tabId: tab.id }) : err("CARD_FREE", undefined, { number: card.value.number });
   });
 }
 
@@ -270,7 +310,9 @@ export async function closeTab(
       },
       audit,
     );
-    await repos.menuAccesses.endOpenForTable(tab.tableId, audit.at, "TAB_CLOSED");
+    // O próximo pedido abre uma conta nova: a comanda fica livre (spec 021, US4-4).
+    if (tab.cardId) await repos.menuAccesses.endOpenForCard(tab.cardId, audit.at, "TAB_CLOSED");
+    else await repos.menuAccesses.endOpenForTable(tab.tableId!, audit.at, "TAB_CLOSED");
     await repos.tabs.addEvent({
       id: deps.ids.next(),
       tabId: tab.id,
@@ -302,20 +344,27 @@ export type ClosedTabsReport = {
 };
 
 /**
- * Contas fechadas por dia local do fechamento (até 31 dias) e mesa, a mais recente primeiro, com o
- * resumo por forma de pagamento (US6).
+ * Contas fechadas por dia local do fechamento (até 31 dias) e mesa ou comanda (spec 021, US4-6), a
+ * mais recente primeiro, com o resumo por forma de pagamento (US6).
  */
 export async function listTabs(
   deps: Deps,
   ctx: RequestContext,
-  input: { from: string; to: string; tableId?: string },
+  input: { from: string; to: string; tableId?: string; cardNumber?: number },
 ): Promise<Result<ClosedTabsReport>> {
   const allowed = await authorize(deps, ctx, "tab.history", TAB_ENTITY);
   if (!allowed.ok) return allowed;
   const period = checkPeriod(input.from, input.to);
   if (!period.ok) return period;
   if (input.tableId && !isId(input.tableId)) return err("VALIDATION", "tableId");
-  const filter = { fromDay: input.from, toDay: input.to, tableId: input.tableId };
+  const card = checkCardFilter(input.cardNumber);
+  if (!card.ok) return card;
+  const filter = {
+    fromDay: input.from,
+    toDay: input.to,
+    tableId: input.tableId,
+    cardNumber: input.cardNumber,
+  };
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const tabs = await repos.tabs.listClosed(filter);
     const paid = await repos.tabs.paidByMethod(filter);
@@ -325,7 +374,8 @@ export async function listTabs(
 
 /**
  * Reabre uma conta fechada (só gerente, com motivo): volta aberta com os pagamentos, e o histórico
- * guarda os valores de antes. A mesa que já abriu outra conta precisa fechar a nova antes.
+ * guarda os valores de antes. A mesa (ou a comanda, spec 021) que já abriu outra conta precisa
+ * fechar a nova antes.
  */
 export async function reopenTab(
   deps: Deps,

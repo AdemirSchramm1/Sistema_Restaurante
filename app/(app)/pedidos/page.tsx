@@ -10,6 +10,7 @@ import {
   ORDER_STATUS_LABELS,
   type OrderStatus,
 } from "@/domain/ordering/order";
+import { orderPlace } from "@/domain/ordering/order-origin";
 import { can } from "@/domain/access/permissions";
 import { messageFor } from "@/components/forms/error-messages";
 import { brl } from "@/components/ordering/format";
@@ -60,7 +61,9 @@ export default async function Page({ searchParams }: PageProps<"/pedidos">) {
       tableId: tableId?.ok ? (tableId.value ?? "00000000-0000-0000-0000-000000000000") : undefined,
     }),
   ]);
-  const rows = r.ok ? r.value.filter((o) => !mesa || o.tableName.toLowerCase() === mesa.toLowerCase()) : [];
+  const rows = r.ok ? r.value.filter((o) => !mesa || o.tableName?.toLowerCase() === mesa.toLowerCase()) : [];
+  // Pedido de comanda (spec 021, FR-006): a coluna vira "Origem", com "Mesa 12 · Comanda 045".
+  const withCards = rows.some((o) => o.cardNumber !== null);
   const options = bySource.ok ? bySource.value.placedByOptions : [];
   const time = (d: Date) =>
     d.toLocaleTimeString("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
@@ -121,7 +124,7 @@ export default async function Page({ searchParams }: PageProps<"/pedidos">) {
               <Th>Nº</Th>
               <Th>Dia</Th>
               <Th>Hora</Th>
-              <Th>Mesa</Th>
+              <Th>{withCards ? "Origem" : "Mesa"}</Th>
               <Th>Lançado por</Th>
               <Th>Situação</Th>
               <Th className="text-right">Total</Th>
@@ -135,7 +138,7 @@ export default async function Page({ searchParams }: PageProps<"/pedidos">) {
                 </Td>
                 <Td>{date(o.businessDay)}</Td>
                 <Td>{time(o.submittedAt)}</Td>
-                <Td>{tableWithSource(o.tableName, o.source)}</Td>
+                <Td>{withCards ? orderPlace(o) : tableWithSource(o.tableName!, o.source)}</Td>
                 <Td>{placedByText(o)}</Td>
                 <Td>{ORDER_STATUS_LABELS[o.status]}</Td>
                 <Td className="text-right">{brl(o.total)}</Td>

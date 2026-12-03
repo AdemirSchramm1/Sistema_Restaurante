@@ -1,8 +1,9 @@
 # Pedidos — Modelo de dados
 
 Migrações `0009_ordering` (feature 009), `0010_addons` (feature 010), `0011_tabs` (feature 011,
-[conta da mesa](#conta-da-mesa-feature-011)) e `0013_menu_editing` (feature 013,
-[cardápio editável](#cardápio-editável-feature-013)). Toda tabela nova tem
+[conta da mesa](#conta-da-mesa-feature-011)), `0013_menu_editing` (feature 013,
+[cardápio editável](#cardápio-editável-feature-013)) e `0018_tab_cards` (feature 021,
+[comanda](#comanda-feature-021)). Toda tabela nova tem
 `id uuid` (UUID v7 gerado na aplicação), `restaurant_id`, `created_at`, `created_by`, RLS
 `tenant_isolation` (ver [ADR 0004](../adr/0004-rls-tenant.md)) e `GRANT` para `app_user`; essas
 colunas ficam omitidas abaixo. Dinheiro em `numeric(12,2)`, quantidade em `numeric(14,4)`.
@@ -248,12 +249,57 @@ otimista); foto e posição não.
 Os arquivos da foto ficam fora do banco, em `menu/{photoId}/{largura}.webp` (ver
 [ADR 0006](../adr/0006-fotos-do-cardapio.md)).
 
+## Comanda (feature 021)
+
+Migração `0018_tab_cards`. Não mudou nenhuma linha existente: só criou a tabela, colunas que aceitam
+nulo ou têm padrão, índices parciais, checks verdadeiros para as linhas de antes e gatilhos. O modo
+Conta por mesa usa exatamente os mesmos índices e consultas de antes. Detalhes e decisões em
+[specs/021 data-model](../../../specs/021-comanda-individual/data-model.md) e
+[ADR 0007](../adr/0007-qr-code-da-comanda.md).
+
+```mermaid
+erDiagram
+  TAB_CARD ||--o{ TABLE_TAB : "conta da comanda"
+  DINING_TABLE ||--o{ TABLE_TAB : "conta da mesa"
+  TAB_CARD ||--o{ ORDER : "lançado na"
+  DINING_TABLE |o--o{ ORDER : "pedido na mesa (nulo só no celular com comanda)"
+  TAB_CARD ||--o{ MENU_ACCESS : "QR code da comanda"
+```
+
+### `tab_cards` (comanda) — editável, trava otimista; `GRANT SELECT, INSERT, UPDATE` (não apaga)
+
+| Coluna | Regra |
+|---|---|
+| `number` | 1 a 9999 (check). Único no restaurante, ativas e inativas (`tab_cards_number`) |
+| `qr_token` | 32 bytes aleatórios em base64url, em texto (impresso e reimpresso). Único (`tab_cards_qr_token`) |
+| `qr_rotated_at` | Hora do código atual; a auditoria grava só isto |
+| `active` | `default true`. Comanda não é apagada |
+
+Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaurante, criação nem
+`number`.
+
+### Colunas novas em tabelas existentes
+
+| Tabela | Mudança |
+|---|---|
+| `restaurants` | `tab_mode` (enum `tab_mode`: `TABLE`, `CARD`), `default 'TABLE'`. Trocar exige nenhuma conta aberta, com `for update` na linha do restaurante |
+| `table_tabs` | `table_id` aceita nulo; `card_id` → `tab_cards`. Check `table_tabs_one_owner`: `num_nonnulls(table_id, card_id) = 1`. Único parcial `table_tabs_one_open_card (restaurant_id, card_id) where status = 'OPEN' and card_id is not null` (uma conta aberta por comanda, sob concorrência); `table_tabs_one_open` da mesa não mudou. Índice `table_tabs_card (restaurant_id, card_id, closed_day)` para Contas fechadas. O gatilho `app_tab_fixed` também não deixa trocar `card_id` |
+| `orders` | `table_id` aceita nulo; `card_id` → `tab_cards`, igual ao da conta. Check `orders_owner_shape`: `table_id is not null or (card_id is not null and source = 'QR')` (só o celular pela comanda não tem mesa). Índice `orders_card_day (restaurant_id, card_id, business_day)`. `app_order_status_only` também protege `card_id` |
+| `menu_accesses` | `table_id` aceita nulo; `card_id` → `tab_cards`. Check `menu_accesses_owner`: acesso `QR` tem a mesa **ou** a comanda; `TABLET` só a mesa. Índice `menu_accesses_card (restaurant_id, card_id, expires_at)`. Motivos novos de fim: `MODE_CHANGED` (troca do modo) e `CARD_ROTATED` (Trocar QR code). `app_menu_access_frozen` também protege `card_id` |
+
+Os índices novos são parciais (`where card_id is not null`): as contas, os pedidos e os acessos de
+mesa não entram neles, e as consultas do modo mesa não mudam de plano. `tab_payments`, `tab_events`,
+o caixa do dia, as linhas do pedido e o estoque não mudaram: as somas do turno e de Vendas leem os
+pagamentos pelo turno e não olham o dono da conta.
+
 ## Funções `SECURITY DEFINER` (rota pública)
 
 | Função | Devolve |
 |---|---|
 | `app_table_by_qr_token(p_token)` | `restaurant_id`, `table_id`, `active` |
 | `app_menu_access_by_token_hash(p_hash)` | `restaurant_id`, `menu_access_id` |
+| `app_tab_card_by_qr_token(p_token)` (021) | `restaurant_id`, `card_id`, `active` |
 
 `EXECUTE` só para `app_user`. Na aplicação ficam atrás da porta `GlobalLookups`
-(`tableByQrToken`, `menuAccessByTokenHash`); depois disso tudo roda em `withTenantTx`.
+(`tableByQrToken`, `menuAccessByTokenHash`, `tabCardByQrToken`); depois disso tudo roda em
+`withTenantTx`.

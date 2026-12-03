@@ -64,3 +64,26 @@ describe("Vendas como a tela recebe", () => {
     });
   });
 });
+
+describe("Vendas com o filtro da comanda (spec 021, US4-6)", () => {
+  it("o filtro vai para a tela; sem ele, a tela é a de sempre", () => {
+    const empty: SalesReport = {
+      byMethod: [],
+      removedFromOtherSessions: [],
+      received: d(0),
+      serviceCharge: d(0),
+      products: [],
+      productsTotal: d(0),
+      addons: [],
+      sessions: [],
+      differenceTotal: d(0),
+      pendingOrders: 0,
+      timezone: "America/Sao_Paulo",
+    };
+    expect(salesReportView(empty, "2026-10-31", "2026-10-31", { number: 45 }).card).toEqual({ number: 45 });
+    expect(salesReportView(empty, "2026-10-31", "2026-10-31", { number: null }).card).toEqual({
+      number: null,
+    });
+    expect(salesReportView(empty, "2026-10-31", "2026-10-31")).not.toHaveProperty("card");
+  });
+});

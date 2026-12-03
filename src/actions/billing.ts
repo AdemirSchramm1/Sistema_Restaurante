@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { serverDeps } from "@/infra/server";
-import { closeTab, reopenTab, setServiceWaived } from "@/application/billing/tabs";
+import { closeTab, openCardTab, reopenTab, setServiceWaived } from "@/application/billing/tabs";
 import { addPayment, removePayment } from "@/application/billing/payments";
 import { setServiceChargeRate } from "@/application/billing/settings";
 import type { RequestContext } from "@/application/context";
@@ -93,13 +93,25 @@ export async function removePaymentAction(_prev: ActionState, form: FormData): P
   return run(tabId, (ctx) => removePayment(serverDeps(), ctx, { tabId, paymentId: text(form, "paymentId") }));
 }
 
-/** Fechou: volta para o Caixa, que mostra a mesa livre. */
+/** Fechou: volta para o Caixa, que mostra a mesa (ou a comanda, spec 021) livre. */
 export async function closeTabAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const tabId = text(form, "tabId");
   const state = await run(tabId, (ctx) =>
     closeTab(serverDeps(), ctx, { tabId, version: int(form, "version") }),
   );
+  const card = text(form, "cardNumber");
+  if (state?.ok && card) redirect(`/caixa?comanda=${encodeURIComponent(card)}`);
   if (state?.ok) redirect(`/caixa?fechada=${encodeURIComponent(text(form, "tableName"))}`);
+  return state;
+}
+
+/**
+ * "Ler comanda" no Caixa (spec 021, US4-1): achou a conta aberta, vai direto para ela na mesma ida
+ * ao servidor; senão, devolve o porquê ("Comanda 045 sem consumo.").
+ */
+export async function openCardTabAction(input: unknown): Promise<ActionState> {
+  const state = await withContext((ctx) => openCardTab(serverDeps(), ctx, input));
+  if (state?.ok) redirect(`/caixa/${state.data.tabId}`);
   return state;
 }
 

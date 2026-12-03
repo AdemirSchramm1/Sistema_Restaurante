@@ -4,8 +4,16 @@ import type { SalesReportView } from "./sales-report";
 
 const money = (v: { toFixed(n: number): string }) => v.toFixed(2);
 
-/** Relatório de vendas do caso de uso para a tela (spec 014, US6). */
-export const salesReportView = (r: SalesReport, from: string, to: string): SalesReportView => ({
+/**
+ * Relatório de vendas do caso de uso para a tela (spec 014, US6). `card`: o filtro da comanda, no
+ * modo Comanda (spec 021, US4-6).
+ */
+export const salesReportView = (
+  r: SalesReport,
+  from: string,
+  to: string,
+  card?: { number: number | null },
+): SalesReportView => ({
   from,
   to,
   timezone: r.timezone,
@@ -22,4 +30,5 @@ export const salesReportView = (r: SalesReport, from: string, to: string): Sales
   sessions: r.sessions.map(sessionRowView),
   differenceTotal: money(r.differenceTotal),
   pendingOrders: r.pendingOrders,
+  ...(card && { card }),
 });

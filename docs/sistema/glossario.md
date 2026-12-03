@@ -137,6 +137,24 @@
 | Modo operação pequena | – | `restaurants.small_operation`, `restaurant.small_operation` | Deixa o gerente decidir o próprio acerto |
 | Exceção da operação pequena | – | `adjustment_requests.self_decided` + `APPROVED`; na trilha, `selfApproved` | Acerto aprovado por quem pediu |
 | Revisão da semana | – | `exception_review` (`week_start` = segunda) | Só inserção; uma por semana |
+| Comanda | – | `tab_card` (`tab_cards`, `TabCardRow`) | Cartão com número (1 a 9999, único no restaurante) e QR code; ativa ou inativa, nunca apagada. Feature 021 |
+| "Comanda 045" | – | `cardLabel(n)`, `formatCardNumber(n)` | O número com pelo menos 3 dígitos |
+| Código do QR code da comanda | – | `qr_token` (`/c/{código}`), `qr_rotated_at` | 32 bytes aleatórios em base64url, em texto (ADR 0007); nunca na auditoria nem no log |
+| Trocar QR code da comanda | – | `rotateCardQr`; acessos acabam com `CARD_ROTATED` | O cartão impresso antigo para de funcionar |
+| Inativar / Reativar comanda | – | `setCardActive` | Inativa não aceita pedido; a conta aberta continua no Caixa |
+| Criar comandas | – | `createCards` (`cardRange`, até 500) | Cria as que faltam e diz quais já existiam (`numberRanges`) |
+| Modo de conta | – | `tab_mode` (`TabMode`: `TABLE`, `CARD`) | "Conta por mesa" (padrão) ou "Comanda"; troca só sem conta aberta (`checkModeChange`) e encerra os acessos de celular (`MODE_CHANGED`) |
+| Conta da comanda | – | `table_tabs.card_id` (`table_tab` com dono comanda) | Uma conta aberta por comanda (`table_tabs_one_open_card`); dono é a mesa **ou** a comanda |
+| Comanda do pedido | – | `orders.card_id` | Pedido do celular pela comanda não tem mesa (`orders_owner_shape`) |
+| De onde veio o pedido | – | `orderPlace`, `tabOwnerLabel` | "Mesa 12 · Comanda 045", "Mesa 12 · tablet · Comanda 045", "Comanda 045 · celular" |
+| Ler comanda | – | `cardCodeFromScan`, `readCardInput` (`CardInput`: `{ code }` ou `{ number }`) | O que a câmera ou o leitor USB leu, ou o número digitado |
+| Conferir a comanda | – | `peekCard` (garçom), `peekTabletCard` (tablet), `openCardTab` (caixa), `usableCard` | Comanda que pode receber pedido, ou o motivo da recusa |
+| Leitor de QR code | – | `QrReader`, `LazyQrReader`, `loadDecoder` (`decode-frame.ts`) | Um componente para garçom, tablet e caixa; `BarcodeDetector` ou jsQR, carregado só quando a câmera abre |
+| Celular pela comanda | – | `openCardAccess` (acesso `QR` com `card_id`) | As regras do acesso de 20 minutos da 009, sem mesa |
+| Permissões da comanda | – | `card.manage`, `tab.mode` | Só gerente. Lançar na comanda segue `order.place`; receber, as permissões da conta |
+| Recusas da comanda | – | `CARD_INVALID`, `CARD_NOT_FOUND`, `CARD_INACTIVE`, `CARD_FREE`, `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `NOT_A_CARD`, `INVALID_CARD_RANGE`, `INVALID_CARD_NUMBER` | Mensagens em `src/components/forms/error-messages.ts` |
+| Recusas do modo | – | `OPEN_TABS_EXIST`, `TAB_MODE_CHANGED`, `CARD_MODE` (QR code da mesa no modo Comanda), `CARD_MODE_OFF` (QR code da comanda no modo mesa) | |
+| Recusas do celular pela comanda | – | `CARD_QR_INVALID`, `CARD_QR_INACTIVE`, `CARD_QR_EXPIRED` | As mesmas situações com o texto para quem está com o cartão na mão ("Chame um garçom.") |
 
 Termos retirados na feature 002 (não usar em código novo): unidade de receita (`recipeUnit`),
 conversão do item, quarentena, conferência cega, contagem/inventário (`stock_count`), leitura de

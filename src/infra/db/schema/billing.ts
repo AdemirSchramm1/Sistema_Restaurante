@@ -14,7 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { base, editable } from "./common";
-import { diningTables } from "./ordering";
+import { diningTables, tabCards } from "./ordering";
 import { cashSessions } from "./cash";
 
 /** Conta da mesa e pagamentos (feature 011, specs/011-fechamento-conta-mesa/data-model.md). */
@@ -38,17 +38,18 @@ export const tabEventKindEnum = pgEnum("tab_event_kind", [
 ]);
 
 /**
- * Conta da mesa: abre no primeiro pedido e recebe os pedidos da mesa até fechar. Uma aberta por mesa.
- * Ao fechar guarda quem, quando, o dia local e os valores (retrato para a consulta).
+ * Conta da mesa ou da comanda (spec 021): abre no primeiro pedido e recebe os pedidos até fechar. Uma
+ * aberta por mesa e uma por comanda. Ao fechar guarda quem, quando, o dia local e os valores (retrato
+ * para a consulta).
  */
 export const tableTabs = pgTable(
   "table_tabs",
   {
     ...base,
     ...editable,
-    tableId: uuid("table_id")
-      .notNull()
-      .references(() => diningTables.id),
+    /** Dono da conta: a mesa (modo "Conta por mesa") ou a comanda (modo "Comanda"), nunca os dois. */
+    tableId: uuid("table_id").references(() => diningTables.id),
+    cardId: uuid("card_id").references(() => tabCards.id),
     status: tabStatusEnum("status").notNull().default("OPEN"),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     /** Copiada do restaurante ao abrir; nula = sem taxa. */
@@ -68,6 +69,14 @@ export const tableTabs = pgTable(
     uniqueIndex("table_tabs_one_open")
       .on(t.restaurantId, t.tableId)
       .where(sql`status = 'OPEN'`),
+    // Só as contas de comanda: as consultas do modo mesa não ganham um índice novo para escolher.
+    uniqueIndex("table_tabs_one_open_card")
+      .on(t.restaurantId, t.cardId)
+      .where(sql`status = 'OPEN' and card_id is not null`),
+    index("table_tabs_card")
+      .on(t.restaurantId, t.cardId, t.closedDay)
+      .where(sql`card_id is not null`),
+    check("table_tabs_one_owner", sql`num_nonnulls(table_id, card_id) = 1`),
     index("table_tabs_closed_day").on(t.restaurantId, t.closedDay),
     check("table_tabs_service_rate", sql`service_rate between 0 and 20`),
     check(

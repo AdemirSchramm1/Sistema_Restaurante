@@ -15,7 +15,7 @@ import {
 import { messageFor } from "@/components/forms/error-messages";
 import { Button } from "@/components/ui/button";
 import type { SubmitFn } from "./cart";
-import { MenuApp } from "./menu-app";
+import { MenuApp, type TabletCards } from "./menu-app";
 import { StillThere } from "./still-there";
 import { TabletWelcome } from "./tablet-welcome";
 
@@ -61,10 +61,13 @@ export function TabletShell({
   menu,
   orders,
   submit,
+  cards,
 }: {
   menu: MenuView;
   orders: AccessOrderView[];
   submit: SubmitFn;
+  /** No modo Comanda (spec 021, US5): a comanda lida a cada envio e em Pedidos enviados. */
+  cards?: TabletCards;
 }) {
   const [screen, setScreen] = useState<TabletScreen>(() => openTabletScreen(Date.now()));
   const current = useRef(screen);
@@ -247,6 +250,7 @@ export function TabletShell({
           submit={submit}
           onSent={onSent}
           onCartChange={onCartChange}
+          cards={cards}
         />
       </div>
 
@@ -265,7 +269,8 @@ export function TabletShell({
       {atWelcome && (
         <TabletWelcome
           restaurantName={menu.restaurantName}
-          tableName={menu.tableName}
+          // O tablet é sempre de uma mesa (menu_accesses_owner).
+          tableName={menu.tableName!}
           appearance={menu.appearance}
           onStart={start}
         />

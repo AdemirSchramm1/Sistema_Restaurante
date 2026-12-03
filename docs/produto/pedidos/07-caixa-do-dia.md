@@ -67,7 +67,8 @@ contagem**. Só então a tela mostra o esperado e o resultado:
 - Se entrou pagamento, sangria ou reforço depois da contagem, o fechamento pede outra: "Entrou
   dinheiro no turno depois da contagem. Conte de novo."
 - Mesas com conta aberta não seguram o fechamento: "3 mesas ainda têm conta aberta. Os pagamentos
-  delas vão entrar no próximo turno."
+  delas vão entrar no próximo turno." No modo Comanda (spec 021): "3 comandas ainda têm conta
+  aberta. Os pagamentos delas vão entrar no próximo turno."
 
 Turno fechado não muda mais. Depois de fechar, a tela mostra o relatório do turno com **Imprimir**.
 
@@ -106,6 +107,9 @@ Menu **Vendas** (só o gerente). Período de até 31 dias, padrão hoje.
 - Pedidos ainda não entregues contam nas vendas, com aviso.
 - **Turnos do período** com a diferença de cada um e a soma.
 - **Baixar planilha** gera um CSV que o Excel em português abre em colunas, com vírgula decimal.
+- No modo Comanda (spec 021), **Vendas por produto** também filtra pela comanda (o número digitado,
+  "045" ou "45"), e a planilha leva o filtro. O recebido por forma de pagamento e os turnos não
+  mudam: o dinheiro entra no turno, de mesa ou de comanda.
 
 ## Fora desta versão
 

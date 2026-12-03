@@ -11,6 +11,10 @@
  *              logo e capa (016) e o link do tablet da mesa 12
  *   sections8  8 seções, para a barra de seções que rola
  *   weight40   40 produtos com foto, para o teste de peso
+ *
+ * Com `comandas` depois do cenário, cria as Comandas 045 a 048 (spec 021) e imprime os códigos dos
+ * cartões: a câmera falsa do e2e lê o QR code de cada uma. O modo continua "Conta por mesa". Com
+ * `modo-comanda`, as mesmas comandas e o restaurante já no modo Comanda (testes de tela).
  */
 import "../../scripts/load-env";
 import { readFile } from "node:fs/promises";
@@ -30,6 +34,8 @@ import { createTable, tableQrCodes } from "../../src/application/ordering/tables
 import { createSection } from "../../src/application/menu/sections";
 import { setAppearanceImage } from "../../src/application/menu/appearance";
 import { createTabletLink } from "../../src/application/ordering/tablets";
+import { createCards } from "../../src/application/ordering/tab-cards";
+import { getTabMode, setTabMode } from "../../src/application/ordering/tab-mode";
 import type { RequestContext } from "../../src/application/context";
 import type { Role } from "../../src/domain/access/permissions";
 import { d } from "../../src/domain/shared/decimal";
@@ -37,6 +43,8 @@ import { ok, type Result } from "../../src/domain/shared/result";
 import { LONG_DESCRIPTION, LONG_NAME, RESTAURANT_NAME } from "../builders/menu-data";
 
 const scenario = process.argv[2] ?? "plain";
+const withCards = process.argv[3] === "comandas" || process.argv[3] === "modo-comanda";
+const cardMode = process.argv[3] === "modo-comanda";
 const PASSWORD = "senha-forte-123";
 const env = (name: string) => {
   const v = process.env[name];
@@ -288,6 +296,20 @@ if (scenario === "board") {
   tabletPath = `/t/${token}`;
 }
 
+// Comandas da spec 021: o código de cada cartão, para o vídeo da câmera falsa e o endereço /c/{código}.
+const cards: Record<string, string> = {};
+if (withCards) {
+  unwrap(await createCards(deps, m, { from: 45, to: 48 }));
+  const printed = unwrap(
+    await deps.tenant(m.restaurantId, async (repos) => ok(await repos.tabCards.codes(45, 48))),
+  );
+  for (const c of printed) cards[String(c.number)] = c.qrToken;
+}
+if (cardMode) {
+  const { version } = unwrap(await getTabMode(deps, m));
+  unwrap(await setTabMode(deps, m, { mode: "CARD", version }));
+}
+
 console.log(
   JSON.stringify({
     restaurant,
@@ -299,6 +321,7 @@ console.log(
     tabletPath,
     sections,
     products,
+    cards,
   }),
 );
 await db.$client.end();

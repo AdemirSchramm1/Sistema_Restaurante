@@ -2,6 +2,7 @@ import type { Deps } from "../ports";
 import type { RequestContext } from "../context";
 import { authorize } from "../shared";
 import { checkPeriod } from "../ordering/orders";
+import { checkCardFilter } from "../ordering/tab-cards";
 import { CASH_ENTITY } from "./shared";
 import { sessionRows, type CashSessionRow } from "./reports";
 import { PAYMENT_METHODS } from "@/domain/billing/payment";
@@ -40,19 +41,24 @@ const sumByMethod = (rows: readonly (readonly MethodAmount[])[]): MethodAmount[]
       .reduce((s, r) => s.plus(r.amount), d(0)),
   }));
 
-/** Só o gerente (FR-008). Período de até 31 dias do restaurante. */
+/**
+ * Só o gerente (FR-008). Período de até 31 dias do restaurante. Com a comanda (spec 021, US4-6),
+ * os produtos e adicionais são só os dela; o recebido por forma, a taxa e os turnos não mudam.
+ */
 export async function salesReport(
   deps: Deps,
   ctx: RequestContext,
-  input: { from: string; to: string },
+  input: { from: string; to: string; cardNumber?: number },
 ): Promise<Result<SalesReport>> {
   const allowed = await authorize(deps, ctx, "sales.report", CASH_ENTITY);
   if (!allowed.ok) return allowed;
   const period = checkPeriod(input.from, input.to);
   if (!period.ok) return period;
+  const card = checkCardFilter(input.cardNumber);
+  if (!card.ok) return card;
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const sessions = await sessionRows(repos, input.from, input.to);
-    const sales = await repos.sales.ofPeriod(input.from, input.to);
+    const sales = await repos.sales.ofPeriod(input.from, input.to, input.cardNumber);
     const { timezone } = await repos.orderingSettings.get();
     const byMethod = sumByMethod(sessions.map((s) => s.receivedByMethod));
     const products = salesShares(sales.products);

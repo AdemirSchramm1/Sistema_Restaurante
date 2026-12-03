@@ -23,14 +23,15 @@ import { NoAccess } from "@/components/layout/no-access";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { Printer } from "lucide-react";
+import { tabOwnerLabel } from "@/domain/ordering/order-origin";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Conta da mesa" };
 export const dynamic = "force-dynamic";
 
 /**
- * Conta da mesa (spec 011): aberta ou fechada. A aberta atualiza sozinha a cada 10 segundos e,
- * para quem recebe (gerente e caixa), tem o pagamento, a taxa e o fechamento.
+ * Conta da mesa (spec 011) ou da comanda (spec 021): aberta ou fechada. A aberta atualiza sozinha
+ * a cada 10 segundos e, para quem recebe (gerente e caixa), tem o pagamento, a taxa e o fechamento.
  */
 export default async function Page({ params }: PageProps<"/caixa/[id]">) {
   const ctx = await requireContext();
@@ -45,11 +46,12 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
   const canPay = t.status === "OPEN" && can(ctx.roles, "tab.pay");
   const canReopen = t.status === "CLOSED" && can(ctx.roles, "tab.reopen");
   const owing = t.remaining.gt(0);
+  const owner = tabOwnerLabel({ tableName: t.tableName, cardNumber: t.cardNumber ?? null });
   return (
     <div className="grid gap-4">
       {t.status === "OPEN" && <AutoRefresh seconds={10} stamp="conta" stampId={t.id} />}
       <PageHeader
-        title={`Mesa ${t.tableName} · ${t.status === "OPEN" ? "conta aberta" : "conta fechada"}`}
+        title={`${owner} · ${t.status === "OPEN" ? "conta aberta" : "conta fechada"}`}
         back={
           t.status === "OPEN"
             ? { href: "/caixa", label: "Voltar para o caixa" }
@@ -57,7 +59,7 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
         }
         actions={
           <>
-            {t.status === "OPEN" && can(ctx.roles, "order.place") && (
+            {t.status === "OPEN" && t.tableId && can(ctx.roles, "order.place") && (
               <Link
                 href={`/pedidos/lancar/${t.tableId}?aba=pedidos`}
                 className={buttonVariants({ variant: "outline", size: "lg" })}
@@ -111,7 +113,8 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
                 version: t.version,
                 remaining: view.remaining,
                 blockers: t.blockers,
-                tableName: t.tableName,
+                tableName: t.tableName ?? undefined,
+                cardNumber: t.cardNumber ?? undefined,
               }}
               action={closeTabAction}
             />

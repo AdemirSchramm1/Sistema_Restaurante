@@ -17,6 +17,7 @@ import {
   stockBalances,
   stockMovements,
   suppliers,
+  tabCards,
   users,
 } from "../schema";
 import { dec, str, UNIT_CODE_BY_ID } from "./util";
@@ -39,6 +40,8 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
         supplierName: suppliers.name,
         orderNumber: orders.number,
         orderTableName: diningTables.name,
+        orderSource: orders.source,
+        orderCardNumber: tabCards.number,
       })
       .from(stockMovements)
       .innerJoin(items, eq(items.id, stockMovements.itemId))
@@ -47,7 +50,8 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
       .leftJoin(reversal, eq(reversal.reversesId, stockMovements.id))
       .leftJoin(suppliers, eq(suppliers.id, stockMovements.supplierId))
       .leftJoin(orders, eq(orders.id, stockMovements.orderId))
-      .leftJoin(diningTables, eq(diningTables.id, orders.tableId));
+      .leftJoin(diningTables, eq(diningTables.id, orders.tableId))
+      .leftJoin(tabCards, eq(tabCards.id, orders.cardId));
 
   type MovementRow = Awaited<ReturnType<ReturnType<typeof movementSelect>["execute"]>>[number];
   const toMovement = (r: MovementRow): MovementRecord => ({
@@ -74,8 +78,16 @@ export function movementRepository(tx: Tx, restaurantId: string): MovementRepo {
     supplierId: r.m.supplierId,
     supplierName: r.supplierName,
     order:
-      r.m.orderId && r.orderNumber !== null && r.orderTableName !== null
-        ? { id: r.m.orderId, number: r.orderNumber, tableName: r.orderTableName }
+      r.m.orderId && r.orderNumber !== null
+        ? {
+            id: r.m.orderId,
+            number: r.orderNumber,
+            tableName: r.orderTableName,
+            // Pedido de comanda (spec 021): a comanda e a origem, para "Mesa 12 · Comanda 045".
+            ...(r.orderCardNumber !== null && {
+              card: { number: r.orderCardNumber, source: r.orderSource! },
+            }),
+          }
         : null,
   });
 

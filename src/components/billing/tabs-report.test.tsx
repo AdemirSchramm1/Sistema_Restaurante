@@ -40,6 +40,26 @@ const report = {
   },
 };
 
+describe("contas fechadas das comandas (spec 021, US4-6)", () => {
+  const cardTab = { ...report.tabs[1]!, id: "c45", tableName: null, cardNumber: 45 };
+  const header = () =>
+    within(screen.getByRole("table", { name: "Contas fechadas" }))
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+
+  it("a coluna diz a comanda, com link para a conta", () => {
+    render(<TabsReport {...report} tabs={[cardTab]} timezone="America/Sao_Paulo" />);
+    expect(header()[1]).toBe("Comanda");
+    expect(screen.getByRole("link", { name: "Comanda 045" }).getAttribute("href")).toBe("/caixa/c45");
+  });
+
+  it("período com conta de mesa e de comanda (dia da troca de modo) diz as duas", () => {
+    render(<TabsReport {...report} tabs={[cardTab, report.tabs[0]!]} timezone="America/Sao_Paulo" />);
+    expect(header()[1]).toBe("Mesa ou comanda");
+    expect(screen.getByRole("link", { name: "Mesa 13" })).toBeTruthy();
+  });
+});
+
 describe("contas fechadas (spec 011, US6)", () => {
   it("cada conta com o dia, a mesa, quando abriu e fechou, quem fechou, taxa e total, com link", () => {
     render(<TabsReport {...report} timezone="America/Sao_Paulo" />);

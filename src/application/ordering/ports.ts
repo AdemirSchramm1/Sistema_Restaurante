@@ -6,6 +6,7 @@ import type { CancelReason, OrderSource, OrderStatus } from "@/domain/ordering/o
 import type { CatalogProduct, PricedLine } from "@/domain/ordering/checkout";
 import type { MenuProductRow } from "@/domain/ordering/menu";
 import type { MenuAccessEndReason, MenuAccessKind } from "@/domain/ordering/menu-access";
+import type { TabMode } from "@/domain/ordering/tab-mode";
 import type { Audit } from "../access/ports";
 import type { Appearance } from "../menu/ports";
 
@@ -48,9 +49,40 @@ export interface DiningTableRepo {
   tabletStatus(): Promise<TabletStatusRow[]>;
 }
 
+/** Comanda (spec 021). O código do QR code só sai pela folha de impressão (`codes`). */
+export type TabCardRecord = { id: string; number: number; active: boolean; version: number };
+
+/** Comanda com a conta aberta e o total dos pedidos não cancelados (sem a taxa). */
+export type TabCardRow = TabCardRecord & {
+  openTab: { id: string; openedAt: Date; total: Decimal } | null;
+};
+
+export interface TabCardRepo {
+  /** Cria as comandas da lista que ainda não existem, numa ida; devolve os números criados, em ordem. */
+  insertMissing(
+    cards: readonly { id: string; number: number; qrToken: string }[],
+    audit: Audit,
+  ): Promise<number[]>;
+  /** Todas, por número, com a conta aberta, numa consulta. */
+  list(): Promise<TabCardRow[]>;
+  /** Pelo código do QR code ou pelo número, com a conta aberta, numa consulta. */
+  find(by: { code: string } | { number: number }): Promise<TabCardRow | null>;
+  get(id: string): Promise<TabCardRecord | null>;
+  setActive(id: string, active: boolean, version: number, audit: Audit): Promise<Result<void>>;
+  rotateQr(id: string, qrToken: string, version: number, audit: Audit): Promise<Result<void>>;
+  /** As comandas de `from` a `to` com o código, para a folha de impressão. */
+  codes(
+    from: number,
+    to: number,
+  ): Promise<{ id: string; number: number; qrToken: string; active: boolean }[]>;
+}
+
 export type MenuAccessRecord = {
   id: string;
-  tableId: string;
+  /** Mesa do QR code ou do tablet; nula no acesso pelo QR code da comanda (spec 021). */
+  tableId: string | null;
+  /** Comanda do QR code (spec 021); nula nos acessos da mesa. */
+  cardId: string | null;
   /** QR code (20 minutos) ou tablet fixo na mesa (sem prazo, spec 016). */
   kind: MenuAccessKind;
   openedAt: Date;
@@ -73,7 +105,8 @@ export type NewTabletAccess = {
 
 export interface MenuAccessRepo {
   insert(
-    a: Omit<MenuAccessRecord, "endReason" | "lastSeenAt"> & {
+    a: Omit<MenuAccessRecord, "endReason" | "lastSeenAt" | "cardId"> & {
+      cardId?: string | null;
       tokenHash: string;
       ip: string | null;
       userAgent: string | null;
@@ -83,6 +116,10 @@ export interface MenuAccessRepo {
   end(id: string, at: Date, reason: MenuAccessEndReason): Promise<void>;
   /** Encerra os acessos do QR code ainda abertos da mesa (conta fechada, spec 011; R6 da 016). */
   endOpenForTable(tableId: string, at: Date, reason: MenuAccessEndReason): Promise<number>;
+  /** Encerra os acessos do QR code ainda abertos da comanda (conta fechada, QR code trocado; spec 021). */
+  endOpenForCard(cardId: string, at: Date, reason: MenuAccessEndReason): Promise<number>;
+  /** Encerra todos os acessos do QR code ainda abertos, de mesa e de comanda (troca do modo, spec 021). */
+  endOpenQr(at: Date, reason: MenuAccessEndReason): Promise<number>;
   /** Liga o tablet; `false` quando a mesa já tem um aberto (único `menu_accesses_one_tablet`). */
   insertTablet(a: NewTabletAccess): Promise<boolean>;
   /** O acesso do tablet aberto da mesa, ou nulo. */
@@ -95,6 +132,8 @@ export type OrderingSettings = {
   restaurantName: string;
   timezone: string;
   acceptingQrOrders: boolean;
+  /** Modo de conta (spec 021): "Conta por mesa" ou "Comanda". */
+  tabMode: TabMode;
   version: number;
   /** Logo e capa (spec 016), lidos junto para o cardápio não ir ao banco de novo. */
   appearance: Appearance;
@@ -103,6 +142,12 @@ export type OrderingSettings = {
 export interface OrderingSettingsRepo {
   get(): Promise<OrderingSettings>;
   setAcceptingQrOrders(accepting: boolean, version: number, audit: Audit): Promise<Result<void>>;
+  /**
+   * O modo de conta com a linha do restaurante travada (`for update`) até o fim da transação: o envio
+   * do pedido trava a mesma linha (`for key share`) e espera a troca terminar (spec 021, research R4).
+   */
+  lockTabMode(): Promise<{ tabMode: TabMode; version: number }>;
+  setTabMode(mode: TabMode, version: number, audit: Audit): Promise<Result<void>>;
 }
 
 /** Linha do pedido para as telas: produto, quantidade e as mudanças da 010 já em texto. */
@@ -123,8 +168,12 @@ export type OrderRecord = {
   id: string;
   number: number;
   businessDay: string;
-  tableId: string;
-  tableName: string;
+  /** Nulos só no pedido do celular pelo QR code da comanda (spec 021). */
+  tableId: string | null;
+  tableName: string | null;
+  /** Comanda do pedido (spec 021); nulos no modo "Conta por mesa". */
+  cardId: string | null;
+  cardNumber: number | null;
   /** Só no pedido pelo QR code (spec 015). */
   menuAccessId: string | null;
   /** Conta da mesa (spec 011); nula nos pedidos de antes da 011. */
@@ -153,7 +202,10 @@ export type OrderEventRecord = {
 
 export type NewOrder = {
   id: string;
-  tableId: string;
+  /** Nula só no pedido do celular pelo QR code da comanda (spec 021). */
+  tableId: string | null;
+  /** Comanda do pedido, a mesma da conta (spec 021). */
+  cardId?: string | null;
   tabId: string;
   /** QR code: o acesso do celular. Equipe: quem lançou (spec 015, R1). */
   origin: { source: "QR" | "TABLET"; menuAccessId: string } | { source: "STAFF"; placedBy: string };
@@ -168,6 +220,8 @@ export type OrderFilter = {
   fromDay: string;
   toDay: string;
   tableId?: string;
+  /** Número da comanda (spec 021). */
+  cardNumber?: number;
   status?: OrderStatus;
   /** "QR" ou o id de quem lançou (spec 015, FR-008). */
   placedBy?: string;
@@ -212,6 +266,8 @@ export interface OrderRepo {
    */
   tabletStamp(tableId: string): Promise<{ tabId: string | null; stamp: string }>;
   listForTab(tabId: string): Promise<OrderRecord[]>;
+  /** Pedidos feitos nesta mesa nas contas de comanda abertas, mais antigo primeiro (spec 021). */
+  listOpenCardsAtTable(tableId: string): Promise<OrderRecord[]>;
   list(filter: OrderFilter): Promise<OrderRecord[]>;
   /** Muda a situação com trava otimista e grava o evento. */
   changeStatus(
@@ -300,6 +356,7 @@ export interface OrderChoicesRepo {
 
 export type OrderingRepos = {
   tables: DiningTableRepo;
+  tabCards: TabCardRepo;
   menuAccesses: MenuAccessRepo;
   orderingSettings: OrderingSettingsRepo;
   orders: OrderRepo;

@@ -46,12 +46,35 @@ tablet ──► GET /api/cardapio/tablet  a cada 10 s (60 s nas boas-vindas)
   das versões dos pedidos dela: mudou, o tablet atualiza a página (`refreshScreenAction`, abaixo); `tabId` que estava aberto
   e mudou volta às boas-vindas sem o carrinho.
 
+## QR code da comanda (021)
+
+```text
+câmera ──► GET /c/{código} ──307──► GET /cardapio/comanda/{código}
+                                      │ acha a comanda pelo código (app_tab_card_by_qr_token)
+                                      │ modo Comanda? ativa? chave ligada?
+                                      │ encerra o acesso do cookie anterior (RESCAN)
+                                      │ cria menu_accesses kind=QR com card_id, sem mesa (20 min)
+                                      └─303──► /cardapio  (Set-Cookie: menu_access)
+```
+
+- Mesmo cookie `menu_access` e mesmas regras do QR code da mesa; o cardápio mostra "Comanda 045" no
+  topo e o pedido vai para a comanda sem mesa.
+- Código desconhecido ou trocado: 404 "Comanda inválida. Chame um garçom." Modo mesa: 200 "O
+  restaurante não usa comandas agora. Chame um garçom." Inativa: 200 "Esta comanda não está
+  recebendo pedidos. Chame um garçom." Chave desligada: a mensagem de sempre. Nenhum desses cria
+  acesso.
+- No modo Comanda, o `/m/{token}` da mesa responde "Use o QR code da sua comanda para pedir." sem
+  criar acesso.
+- `/c/` codifica o código no redirecionamento (`encodeURIComponent`) e responde com `no-store` e
+  `no-referrer`, como `/m/`.
+
 ## Código
 
 | Camada | Arquivo |
 |---|---|
 | Rotas | `app/m/[token]/route.ts`, `app/(cardapio)/cardapio/qr/[token]/route.ts`, `app/(cardapio)/cardapio/page.tsx` |
-| Resposta da leitura | `src/actions/_qr-scan.ts` (`qrScanResponse`, `MENU_ACCESS_COOKIE`) |
+| Comanda (021) | `app/c/[code]/route.ts`, `app/(cardapio)/cardapio/comanda/[code]/route.ts` |
+| Resposta da leitura | `src/actions/_qr-scan.ts` (`qrScanResponse`, `cardScanResponse`, `MENU_ACCESS_COOKIE`) |
 | Tablet (016) | `app/t/[token]/route.ts`, `app/api/cardapio/tablet/route.ts`, `src/actions/_tablet.ts` (`tabletBindResponse`, `tabletStatusResponse`, `MENU_TABLET_COOKIE`), `src/application/ordering/tablets.ts`, `src/components/ordering/tablet-shell.tsx` |
 | Envio e "Meus pedidos" | `src/actions/menu.ts` (`submitOrderAction`, `listAccessOrdersAction`) |
 | Casos de uso | `src/application/ordering/menu-access.ts`, `menu.ts`, `submit-order.ts` |
@@ -59,7 +82,7 @@ tablet ──► GET /api/cardapio/tablet  a cada 10 s (60 s nas boas-vindas)
 | Desenho do QR code | `src/infra/qr.ts` (porta `QrRenderer`, biblioteca `qrcode`, SVG) |
 
 O layout `app/(cardapio)` não tem menu nem nada da equipe. O restaurante nunca vem do cliente: só
-do token do QR code ou do cookie.
+do token do QR code (da mesa ou da comanda) ou do cookie.
 
 ## Atualização das telas
 

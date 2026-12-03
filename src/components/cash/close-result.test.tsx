@@ -95,3 +95,21 @@ describe("resultado da contagem e fechamento (spec 014, US4-3 a US4-6)", () => {
     expect(note().value).toBe("x");
   });
 });
+
+describe("fechar o caixa com comandas abertas (spec 021, US4-6)", () => {
+  it("avisa das comandas com conta aberta; mesas e comandas juntas, as duas", () => {
+    show({ ...short, openCards: 3 });
+    expect(
+      screen.getByText("3 comandas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/mesa/)).toBeNull();
+    cleanup();
+    show({ ...short, openTabs: 1, openCards: 1 });
+    expect(
+      screen.getByText("1 mesa ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("1 comanda ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno."),
+    ).toBeTruthy();
+  });
+});

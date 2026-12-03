@@ -28,6 +28,7 @@ import {
   orderRepository,
 } from "./db/repositories/ordering-repository";
 import { addonRepository, customizationRepository } from "./db/repositories/addon-repository";
+import { tabCardRepository } from "./db/repositories/tab-card-repository";
 import { billingSettingsRepository, tabRepository } from "./db/repositories/billing-repository";
 import { cashSessionRepository } from "./db/repositories/cash-repository";
 import { salesRepository } from "./db/repositories/sales-repository";
@@ -63,6 +64,7 @@ function repos(tx: Tx, restaurantId: string, clock: Clock): Repos {
     suppliers: supplierRepository(tx, restaurantId),
     reports: reportRepository(tx, restaurantId),
     tables: diningTableRepository(tx, restaurantId),
+    tabCards: tabCardRepository(tx, restaurantId),
     menuAccesses: menuAccessRepository(tx, restaurantId),
     orderingSettings: orderingSettingsRepository(tx, restaurantId),
     orders: orderRepository(tx, restaurantId, uuidIds.next),

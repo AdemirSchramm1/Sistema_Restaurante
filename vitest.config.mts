@@ -116,6 +116,18 @@ const auditCoverage = gate("audit", [
   "src/actions/_audit-csv.ts",
 ]);
 
+/**
+ * Régua da spec 021 (comanda individual), usada por `pnpm test:comandas` (`--mode comandas`): o
+ * código novo da comanda tem 100% de linhas, desvios e funções cobertos, somando unidade e
+ * integração. O código das features antigas que a comanda mexe continua nas réguas delas.
+ */
+const comandasCoverage = gate("comandas", [
+  "src/domain/ordering/{tab-card,tab-mode,order-origin}.ts",
+  "src/application/ordering/{tab-cards,tab-mode,tablet-cards}.ts",
+  "src/components/{tab-cards,qr-reader}/**/*.{ts,tsx}",
+  "src/infra/db/repositories/tab-card-repository.ts",
+]);
+
 const focused = {
   menu: menuCoverage,
   cash: cashCoverage,
@@ -124,6 +136,7 @@ const focused = {
   stock: stockCoverage,
   orders: ordersCoverage,
   audit: auditCoverage,
+  comandas: comandasCoverage,
 } as const;
 
 export default defineConfig(({ mode }) => ({
@@ -134,7 +147,8 @@ export default defineConfig(({ mode }) => ({
         resolve: { alias },
         test: {
           name: "unit",
-          include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+          // tests/support: o gerador do vídeo da câmera falsa do e2e (spec 021) tem teste próprio.
+          include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/support/**/*.test.ts"],
           environment: "node",
         },
       },

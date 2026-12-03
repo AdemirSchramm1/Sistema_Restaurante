@@ -61,6 +61,8 @@ export const ACTIONS = [
   "sales.report",
   "audit.read",
   "restaurant.small_operation",
+  "card.manage",
+  "tab.mode",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 

@@ -79,6 +79,7 @@ function CancelOwn({ order, cancel }: { order: TableOrderView; cancel: FormActio
 /**
  * Pedidos da mesa (spec 015, US3, US4, US6): os pedidos da conta aberta de todas as origens, com
  * quem lançou, situação, observação, Entregue, Cancelar (o próprio, em Recebido) e Pedir de novo.
+ * No modo Comanda (spec 021, US3-7): cada pedido com a comanda e a conta de cada comanda.
  */
 export function TableOrders({
   view,
@@ -98,7 +99,7 @@ export function TableOrders({
   /** Carrinho travado por envio sem resposta: Pedir de novo espera. */
   locked: boolean;
 }) {
-  if (!view.tab)
+  if (!view.tab && !view.cards)
     return (
       <EmptyState icon={ClipboardList} title="Nenhum pedido aberto nesta mesa.">
         Os pedidos da conta aberta aparecem aqui, pelo QR code ou pela equipe.
@@ -106,28 +107,52 @@ export function TableOrders({
     );
   return (
     <div className="grid grid-cols-1 gap-4">
-      <section aria-label="Conta da mesa" className="grid gap-1 rounded-xl border border-border bg-card p-4">
-        <p className="flex flex-wrap justify-between gap-x-3">
-          <span>Pedidos</span>
-          <span>{brl(view.tab.subtotal)}</span>
-        </p>
-        {view.tab.serviceCharge !== "0.00" && (
-          <p className="flex flex-wrap justify-between gap-x-3">
-            <span>Taxa de serviço</span>
-            <span>{brl(view.tab.serviceCharge)}</span>
-          </p>
-        )}
-        <p className="flex flex-wrap justify-between gap-x-3 text-lg font-semibold">
-          <span>Total da conta</span>
-          <span>{brl(view.tab.total)}</span>
-        </p>
-        <Link
-          href={`/caixa/${view.tab.id}`}
-          className={buttonVariants({ variant: "outline", size: "lg", className: "justify-self-start" })}
+      {view.cards && (
+        <section className="grid gap-2 rounded-xl border border-border bg-card p-4">
+          <h2 className="font-semibold">Comandas nesta mesa</h2>
+          <ul aria-label="Comandas nesta mesa" className="grid gap-2">
+            {view.cards.map((c) => (
+              <li key={c.tabId} className="flex flex-wrap items-center justify-between gap-2">
+                <span>{`${c.label} · ${brl(c.total)}`}</span>
+                <Link
+                  href={`/caixa/${c.tabId}`}
+                  aria-label={`Ver conta da ${c.label}`}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  Ver conta
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {view.tab && (
+        <section
+          aria-label="Conta da mesa"
+          className="grid gap-1 rounded-xl border border-border bg-card p-4"
         >
-          Ver conta
-        </Link>
-      </section>
+          <p className="flex flex-wrap justify-between gap-x-3">
+            <span>Pedidos</span>
+            <span>{brl(view.tab.subtotal)}</span>
+          </p>
+          {view.tab.serviceCharge !== "0.00" && (
+            <p className="flex flex-wrap justify-between gap-x-3">
+              <span>Taxa de serviço</span>
+              <span>{brl(view.tab.serviceCharge)}</span>
+            </p>
+          )}
+          <p className="flex flex-wrap justify-between gap-x-3 text-lg font-semibold">
+            <span>Total da conta</span>
+            <span>{brl(view.tab.total)}</span>
+          </p>
+          <Link
+            href={`/caixa/${view.tab.id}`}
+            className={buttonVariants({ variant: "outline", size: "lg", className: "justify-self-start" })}
+          >
+            Ver conta
+          </Link>
+        </section>
+      )}
       <ul className="grid grid-cols-1 gap-3" aria-label="Pedidos da mesa">
         {view.orders.map((o) => {
           const cancelled = o.status === "CANCELLED";
@@ -141,7 +166,8 @@ export function TableOrders({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className={`font-semibold ${cancelled ? "line-through" : ""}`}>
-                    Pedido {o.number} · {time(o.submittedAt, timezone)} · {placedByText(o)}
+                    Pedido {o.number} · {o.cardLabel && `${o.cardLabel} · `}
+                    {time(o.submittedAt, timezone)} · {placedByText(o)}
                   </h3>
                   <Badge tone={STATUS_TONES[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Badge>
                 </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pendingText, percent, sinceText, timeIn } from "./format";
+import { cardPlacesText, pendingText, percent, sinceText, timeIn } from "./format";
 
 describe("textos do caixa", () => {
   it("tempo desde a abertura em minutos, depois em horas", () => {
@@ -23,5 +23,16 @@ describe("textos do caixa", () => {
 
   it("hora no fuso do restaurante", () => {
     expect(timeIn("2026-11-12T01:48:00.000Z", "America/Sao_Paulo")).toBe("22:48");
+  });
+});
+
+describe("onde a comanda pediu (spec 021, US4-4)", () => {
+  it("uma mesa, duas, três; o celular no fim; só o celular", () => {
+    expect(cardPlacesText(["12"], false)).toBe("Mesa 12");
+    expect(cardPlacesText(["12", "14"], false)).toBe("Mesas 12 e 14");
+    expect(cardPlacesText(["12", "14", "3"], true)).toBe("Mesas 12, 14 e 3 · celular");
+    expect(cardPlacesText(["12"], true)).toBe("Mesa 12 · celular");
+    expect(cardPlacesText([], true)).toBe("celular");
+    expect(cardPlacesText([], false)).toBe("");
   });
 });

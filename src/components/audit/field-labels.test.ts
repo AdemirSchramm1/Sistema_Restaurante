@@ -32,3 +32,10 @@ describe("valores do histórico", () => {
     expect(describeChange("name", "A", "B")).toBe("Nome: A → B");
   });
 });
+
+describe("modo de conta no histórico (spec 021, US1)", () => {
+  it("o modo aparece pelo nome que o gerente vê", () => {
+    expect(describeChange("tabMode", "TABLE", "CARD")).toBe("Modo de conta: Conta por mesa → Comanda");
+    expect(showValue("tabMode", "OUTRO")).toBe("OUTRO");
+  });
+});

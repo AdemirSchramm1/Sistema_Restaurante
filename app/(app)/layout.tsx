@@ -19,6 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       roles={ctx.roles}
       reorderCount={shell.ok ? (shell.value.reorderCount ?? 0) : 0}
       negativeCount={shell.ok ? (shell.value.negativeCount ?? 0) : 0}
+      cardMode={shell.ok && shell.value.tabMode === "CARD"}
       signOut={signOutAction}
     >
       {shell.ok && Boolean(shell.value.pendingReviewWeeks?.length) && (

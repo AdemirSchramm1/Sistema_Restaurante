@@ -1,5 +1,6 @@
 import { Download, ShoppingBag } from "lucide-react";
 import { PAYMENT_METHOD_LABELS } from "@/domain/billing/payment";
+import { cardLabel } from "@/domain/ordering/tab-card";
 import { d } from "@/domain/shared/decimal";
 import { outcomeOf } from "@/domain/cash/session";
 import { Alert } from "@/components/ui/alert";
@@ -28,6 +29,8 @@ export type SalesReportView = {
   sessions: SessionRowView[];
   differenceTotal: string;
   pendingOrders: number;
+  /** Filtro da comanda (spec 021, US4-6): no modo Comanda; `number` é a comanda escolhida. */
+  card?: { number: number | null };
 };
 
 const pendingText = (n: number) =>
@@ -43,6 +46,7 @@ const share = (v: string) => `${v.replace(".", ",")}%`;
  */
 export function SalesReportPage({ report: r }: { report: SalesReportView }) {
   const difference = d(r.differenceTotal);
+  const card = r.card?.number ?? null;
   return (
     <div className="grid gap-4">
       <form className="flex flex-wrap items-end gap-3" role="search">
@@ -54,11 +58,25 @@ export function SalesReportPage({ report: r }: { report: SalesReportView }) {
           <Label htmlFor="ate">Até</Label>
           <Input id="ate" type="date" name="ate" size="lg" defaultValue={r.to} />
         </div>
+        {r.card && (
+          <div className="grid gap-1">
+            <Label htmlFor="comanda">Comanda</Label>
+            <Input
+              id="comanda"
+              name="comanda"
+              inputMode="numeric"
+              autoComplete="off"
+              size="lg"
+              className="w-28"
+              defaultValue={card ?? ""}
+            />
+          </div>
+        )}
         <Button type="submit" variant="outline" size="lg">
           Filtrar
         </Button>
         <a
-          href={`/vendas/planilha?de=${r.from}&ate=${r.to}`}
+          href={`/vendas/planilha?de=${r.from}&ate=${r.to}${card === null ? "" : `&comanda=${card}`}`}
           className={buttonVariants({ variant: "ghost", size: "lg" })}
           download
         >
@@ -107,6 +125,11 @@ export function SalesReportPage({ report: r }: { report: SalesReportView }) {
 
         <Card className="grid gap-3">
           <CardTitle id="sales-products">Vendas por produto</CardTitle>
+          {card !== null && (
+            <p className="text-sm font-medium">
+              {`Só os pedidos da ${cardLabel(card)}. O recebido e os turnos são os do período inteiro.`}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             Recebido conta o dinheiro que entrou nos turnos; vendas contam os pedidos feitos no período. Uma
             conta aberta à noite e paga depois da meia-noite aparece em dias diferentes.

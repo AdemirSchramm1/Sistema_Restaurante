@@ -7,6 +7,7 @@ import type { ComponentInfo, ComponentRef, RecipeKind, RecipeLineData } from "@/
 import type { RecipeNode } from "@/domain/inventory/recipe-graph";
 import type { AdjustmentStatus, MovementType, StockItem } from "@/domain/inventory/movement";
 import type { Audit } from "../access/ports";
+import type { OrderSource } from "@/domain/ordering/order";
 
 export type GroupRecord = {
   id: string;
@@ -191,8 +192,16 @@ export type MovementRecord = {
   reversedById: string | null;
   supplierId: string | null;
   supplierName: string | null;
-  /** Pedido da venda, ou do estorno e da perda do cancelamento (spec 011). */
-  order: { id: string; number: number; tableName: string } | null;
+  /**
+   * Pedido da venda, ou do estorno e da perda do cancelamento (spec 011). Pedido de comanda (spec
+   * 021): a comanda e a origem; a mesa é nula no pedido do celular.
+   */
+  order: {
+    id: string;
+    number: number;
+    tableName: string | null;
+    card?: { number: number; source: OrderSource };
+  } | null;
 };
 export type NewMovement = {
   id: string;

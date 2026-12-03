@@ -221,3 +221,25 @@ describe("o que a tela do caixa recebe: dinheiro em texto com 2 casas e datas em
     ).toMatchObject({ closedAt: null, difference: null, result: null });
   });
 });
+
+describe("fechamento com comandas abertas (spec 021, US4-6)", () => {
+  it("as comandas com conta aberta vão para a tela junto com as mesas", () => {
+    const state: CashClosingState = {
+      sessionId: "s1",
+      openedAt: at,
+      openedByName: "Ana",
+      timezone: "America/Sao_Paulo",
+      counts: [d("125")],
+      lastCount: {
+        counted: d("125"),
+        expected: d("125"),
+        difference: d("0"),
+        result: "BALANCED",
+        outdated: false,
+      },
+      openTabs: 0,
+      openCards: 2,
+    };
+    expect(closeResultView(state)).toMatchObject({ openTabs: 0, openCards: 2 });
+  });
+});

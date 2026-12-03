@@ -48,6 +48,9 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
       from cash_sessions s
      where s.restaurant_id = ${restaurantId} and s.status = 'OPEN'), '-')`;
 
+  /** Modo de conta (spec 021): o Lançar pedido e o Caixa mudam de forma quando o gerente troca. */
+  const tabMode = sql`(select r.tab_mode::text from restaurants r where r.id = ${restaurantId})`;
+
   /** Uma conta: situação, versão, pedidos, pagamentos e tirados. */
   const tab = (tabId: string) => sql`(
     select t.status || '.' || t.version || '.' ||
@@ -65,9 +68,9 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
       case "ready":
         return [activeOrders(null)];
       case "staff":
-        return [activeOrders(null), openTabs, soldOut];
+        return [activeOrders(null), openTabs, soldOut, tabMode];
       case "cash":
-        return [openTabs, openTabPayments, openCash];
+        return [openTabs, openTabPayments, openCash, tabMode];
       case "tab":
         return [tab(p.tabId)];
     }

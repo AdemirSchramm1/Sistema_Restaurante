@@ -62,6 +62,13 @@ com **Enviar de novo** e **Ver Pedidos da mesa**. O mesmo envio nunca vira dois 
 pedido abre uma conta nova e avisa: "A conta anterior desta mesa foi fechada. Este pedido abriu uma
 conta nova."
 
+**Modo Comanda (spec 021).** Antes do resumo, a etapa **Leia a comanda do cliente**: a câmera
+traseira lê o cartão, ou o número da comanda, ou uma das **Comandas abertas nesta mesa**. O resumo
+vira **Conferir: Mesa 12 · Comanda 045** e o pedido vai para a conta da comanda. Na grade de mesas,
+"Ocupada · R$ 120,00" vira "2 comandas · R$ 120,00", e **Pedidos da mesa** mostra a comanda de cada
+pedido e **Comandas nesta mesa**, com **Ver conta** de cada uma. Detalhes e mensagens em
+[10 — Comandas](10-comandas.md#pedido-pelo-garçom).
+
 ## O carrinho fica no aparelho
 
 O carrinho de cada mesa fica guardado no aparelho, por restaurante, pessoa e mesa, por até 12

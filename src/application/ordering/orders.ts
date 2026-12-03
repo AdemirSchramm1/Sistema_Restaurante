@@ -8,6 +8,7 @@ import {
   type OrderSource,
   type OrderStatus,
 } from "@/domain/ordering/order";
+import type { TabMode } from "@/domain/ordering/tab-mode";
 import { err, ok, type Result } from "@/domain/shared/result";
 
 /** Chave "Recebendo pedidos pelo QR code" e consulta de pedidos (spec 009, US6). */
@@ -18,12 +19,12 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export async function getOrderingSettings(
   deps: Deps,
   ctx: RequestContext,
-): Promise<Result<{ acceptingQrOrders: boolean; version: number }>> {
+): Promise<Result<{ acceptingQrOrders: boolean; version: number; tabMode: TabMode }>> {
   const allowed = await authorize(deps, ctx, "ordering.toggle", "restaurant");
   if (!allowed.ok) return allowed;
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const s = await repos.orderingSettings.get();
-    return ok({ acceptingQrOrders: s.acceptingQrOrders, version: s.version });
+    return ok({ acceptingQrOrders: s.acceptingQrOrders, version: s.version, tabMode: s.tabMode });
   });
 }
 
@@ -59,7 +60,9 @@ export type OrderListRow = {
   id: string;
   number: number;
   businessDay: string;
-  tableName: string;
+  /** Nula só no pedido do celular pela comanda (spec 021). */
+  tableName: string | null;
+  cardNumber: number | null;
   /** Origem e quem lançou (spec 015, US2-5). */
   source: OrderSource;
   placedByName: string | null;
@@ -105,6 +108,7 @@ export async function listOrders(
         number: o.number,
         businessDay: o.businessDay,
         tableName: o.tableName,
+        cardNumber: o.cardNumber,
         source: o.source,
         placedByName: o.placedByName,
         submittedAt: o.submittedAt,
@@ -139,6 +143,7 @@ export async function getOrder(deps: Deps, ctx: RequestContext, id: string): Pro
       number: o.number,
       businessDay: o.businessDay,
       tableName: o.tableName,
+      cardNumber: o.cardNumber,
       source: o.source,
       placedByName: o.placedByName,
       submittedAt: o.submittedAt,

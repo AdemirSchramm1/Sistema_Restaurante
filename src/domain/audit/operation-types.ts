@@ -36,7 +36,7 @@ const ENTITIES: Record<OperationType, readonly string[]> = {
   PRODUCTS: ["recipe", "addon"],
   SUPPLIERS: ["supplier"],
   STOCK: ["stock_movement", "adjustment_request", "stock_report", "exception_review"],
-  TABLES: ["dining_table"],
+  TABLES: ["dining_table", "tab_card"],
   ORDERS: ["order"],
   TABS: ["table_tab"],
   CASH: ["cash_session"],

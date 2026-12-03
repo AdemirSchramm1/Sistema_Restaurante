@@ -147,8 +147,18 @@ export function CloseTabForm({
   tab,
   action,
 }: {
-  /** `tableName` só serve para o aviso "Conta da Mesa 12 fechada" no Caixa. */
-  tab: { id: string; version: number; remaining: string; blockers: CloseBlocker[]; tableName?: string };
+  /**
+   * `tableName` e `cardNumber` só servem para o aviso "Conta da Mesa 12 fechada" ou "Conta da
+   * Comanda 045 fechada" no Caixa (spec 021, US4-3).
+   */
+  tab: {
+    id: string;
+    version: number;
+    remaining: string;
+    blockers: CloseBlocker[];
+    tableName?: string;
+    cardNumber?: number;
+  };
   action: Action;
 }) {
   const { state, pending, formProps } = useFormAction(action);
@@ -159,6 +169,7 @@ export function CloseTabForm({
       <input type="hidden" name="tabId" value={tab.id} />
       <input type="hidden" name="version" value={tab.version} />
       {tab.tableName && <input type="hidden" name="tableName" value={tab.tableName} />}
+      {tab.cardNumber && <input type="hidden" name="cardNumber" value={tab.cardNumber} />}
       <Button
         type="submit"
         size="lg"

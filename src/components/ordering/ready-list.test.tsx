@@ -137,3 +137,37 @@ describe("garçom responde no toque (spec 020, US1)", () => {
     expect(within(back).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
   });
 });
+
+describe("garçom com comanda (spec 021, FR-006)", () => {
+  type ReadyOrderView = Parameters<typeof ReadyList>[0]["orders"][number];
+  it("mostra a mesa e a comanda; o pedido do celular diz a comanda e celular", () => {
+    const ready = (id: string, number: number, over: Partial<ReadyOrderView>): ReadyOrderView => ({
+      id,
+      number,
+      tableName: "12",
+      readyAt: "2026-11-08T20:00:00.000Z",
+      version: 3,
+      lines: [{ quantity: 1, productName: "X-Burger", changes: [] }],
+      ...over,
+    });
+    render(
+      <ReadyList
+        deliver={async () => null}
+        orders={[
+          ready("a", 4, { source: "STAFF", cardNumber: 45 }),
+          ready("b", 5, { source: "QR", tableName: null, cardNumber: 47 }),
+        ]}
+      />,
+    );
+    expect(
+      within(screen.getByRole("article", { name: "Mesa 12 · Comanda 045, pedido 4" })).getByRole("heading", {
+        name: "Mesa 12 · Comanda 045",
+      }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole("article", { name: "Comanda 047 · celular, pedido 5" })).getByRole("heading", {
+        name: "Comanda 047 · celular",
+      }),
+    ).toBeTruthy();
+  });
+});

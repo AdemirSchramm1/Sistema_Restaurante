@@ -95,6 +95,15 @@ Regras do envio:
   com aviso ("X-Burger não está mais disponível").
 - O preço fica gravado no pedido: mudar o preço depois não muda pedido enviado.
 
+## Pelo QR code da comanda (spec 021)
+
+No modo Comanda, o cliente lê o QR code do cartão (`/c/{código}`) e o cardápio abre com
+**"Comanda 045"** no topo, no lugar de "Mesa 12". Valem o acesso de 20 minutos, o aviso dos 2
+minutos, a tolerância de 15 s e o limite de 10 pedidos acima; o tempo esgotado pede para ler "o QR
+code da comanda de novo". O pedido vai para a conta da comanda, sem mesa, e **Meus pedidos**
+continua mostrando só os pedidos deste celular. Comanda fechada no caixa, inativa, trocada ou modo
+Conta por mesa: as mensagens em [10 — Comandas](10-comandas.md#pedido-pelo-celular).
+
 ## Número do pedido
 
 Sequencial por restaurante e por dia (no fuso do restaurante), começando em 1, para a cozinha e o
@@ -102,5 +111,5 @@ garçom chamarem.
 
 ## Privacidade e segurança
 
-- Nenhum dado pessoal do cliente. O pedido guarda a mesa e o acesso de origem.
+- Nenhum dado pessoal do cliente. O pedido guarda a mesa (ou a comanda) e o acesso de origem.
 - O cardápio só mostra dados do restaurante dono da mesa; o restaurante nunca vem do celular.

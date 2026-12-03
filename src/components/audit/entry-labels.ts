@@ -1,6 +1,7 @@
 import type { Origin } from "@/application/context";
 import type { AuditAction } from "@/application/ports";
 import { OPERATION_TYPE_LABELS, operationTypeOf } from "@/domain/audit/operation-types";
+import { cardLabel } from "@/domain/ordering/tab-card";
 import { describeChange } from "./field-labels";
 import { eventLines, statusValue } from "./event-lines";
 
@@ -69,6 +70,9 @@ export function changeLines(e: Entry): string[] {
 export function recordName(changes: Record<string, unknown> | null): string | null {
   // Pedido: o número do dia, que é como a equipe chama o pedido.
   if (typeof changes?.number === "number") return `Pedido ${changes.number}`;
+  // Comanda (spec 021): o número, nunca o código do QR code; criar em lote guarda a faixa.
+  if (typeof changes?.card === "number") return cardLabel(changes.card);
+  if (typeof changes?.cards === "string") return `Comandas ${changes.cards}`;
   for (const field of ["name", "description"]) {
     const v = changes?.[field];
     if (!pair(v)) continue;

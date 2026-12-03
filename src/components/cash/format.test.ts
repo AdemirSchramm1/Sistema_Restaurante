@@ -5,6 +5,7 @@ import {
   dateIn,
   dayText,
   moneyField,
+  openCardsText,
   openTabsText,
   outcomeText,
   parsedMoney,
@@ -60,5 +61,16 @@ describe("textos do caixa do dia (spec 014)", () => {
     expect(parsedMoney("R$ 1.250,50")?.toFixed(2)).toBe("1250.50");
     expect(parsedMoney("abc")).toBeNull();
     expect(parsedMoney("")).toBeNull();
+  });
+});
+
+describe("textos do caixa com comandas (spec 021, US4-6)", () => {
+  it("aviso das comandas com conta aberta, no singular e no plural", () => {
+    expect(openCardsText(3)).toBe(
+      "3 comandas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno.",
+    );
+    expect(openCardsText(1)).toBe(
+      "1 comanda ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno.",
+    );
   });
 });

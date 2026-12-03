@@ -15,6 +15,8 @@ export type ShellInfo = {
   /** Itens com saldo negativo (spec 011, FR-007): o aviso aparece em toda tela, não só na do item. */
   negativeCount: number | null;
   pendingReviewWeeks: string[] | null;
+  /** Só no modo Comanda (spec 021): o menu do gerente ganha Comandas. Na mesma consulta. */
+  tabMode?: "CARD";
 };
 
 /**
@@ -34,6 +36,7 @@ export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Res
       reorderCount: row.reorderCount,
       negativeCount: row.negativeCount,
       pendingReviewWeeks: row.unreviewedWeeks?.filter((w) => w < thisWeek) ?? null,
+      ...(row.tabMode === "CARD" && { tabMode: row.tabMode }),
     });
   });
 }

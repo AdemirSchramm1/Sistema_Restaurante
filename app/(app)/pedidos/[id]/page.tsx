@@ -8,6 +8,7 @@ import { brl } from "@/components/ordering/format";
 import { KitchenNote, LineChanges } from "@/components/ordering/line-changes";
 import { Card, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
+import { orderPlace } from "@/domain/ordering/order-origin";
 
 export const metadata: Metadata = { title: "Pedido" };
 
@@ -27,7 +28,7 @@ export default async function Page({ params }: PageProps<"/pedidos/[id]">) {
   return (
     <div className="grid gap-4">
       <PageHeader
-        title={`Pedido ${o.number} · Mesa ${o.tableName}`}
+        title={`Pedido ${o.number} · ${o.cardNumber === null ? `Mesa ${o.tableName}` : orderPlace(o)}`}
         back={{ href: "/pedidos", label: "Voltar para os pedidos" }}
         description={
           <>

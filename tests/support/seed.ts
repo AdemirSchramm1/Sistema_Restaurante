@@ -13,13 +13,20 @@ export type Seeded = {
   tabletPath: string | null;
   sections: Record<string, string>;
   products: Record<string, string>;
+  /** Código do QR code de cada comanda, pelo número (só com `comandas`, spec 021). */
+  cards: Record<string, string>;
 };
 
 export type SeedScenario = "plain" | "board" | "sections8" | "weight40";
 
-/** Restaurante de teste criado pelos casos de uso (tests/support/seed-menu.mts). */
-export function seedMenu(scenario: SeedScenario): Seeded {
-  const out = execFileSync("node_modules/.bin/tsx", ["tests/support/seed-menu.mts", scenario], {
+/**
+ * Restaurante de teste criado pelos casos de uso (tests/support/seed-menu.mts). Com `comandas`, também
+ * as Comandas 045 a 048 (spec 021), na Conta por mesa; com `modo-comanda`, as mesmas comandas e o
+ * restaurante já no modo Comanda.
+ */
+export function seedMenu(scenario: SeedScenario, extra?: "comandas" | "modo-comanda"): Seeded {
+  const args = ["tests/support/seed-menu.mts", scenario, ...(extra ? [extra] : [])];
+  const out = execFileSync("node_modules/.bin/tsx", args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });

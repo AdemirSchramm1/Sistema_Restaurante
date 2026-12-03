@@ -1,4 +1,5 @@
 import type { TabView } from "@/application/billing/tabs";
+import { orderPlace } from "@/domain/ordering/order-origin";
 import type { TabDetailView } from "./tab-detail";
 
 /** Conta do caso de uso para a tela: dinheiro em string com 2 casas, datas em ISO. */
@@ -6,6 +7,7 @@ export function tabDetailView(t: TabView): TabDetailView {
   return {
     id: t.id,
     tableName: t.tableName,
+    cardNumber: t.cardNumber ?? null,
     status: t.status,
     openedAt: t.openedAt.toISOString(),
     closedAt: t.closedAt?.toISOString() ?? null,
@@ -19,6 +21,10 @@ export function tabDetailView(t: TabView): TabDetailView {
       total: o.total.toFixed(2),
       source: o.source,
       placedByName: o.placedByName,
+      // Na conta da comanda, de onde veio cada pedido (spec 021, FR-006).
+      ...(t.cardNumber != null && {
+        place: orderPlace({ tableName: o.tableName ?? null, source: o.source, cardNumber: t.cardNumber }),
+      }),
       lines: o.lines.map((l) => ({ ...l, unitPrice: l.unitPrice.toFixed(2) })),
     })),
     subtotal: t.subtotal.toFixed(2),

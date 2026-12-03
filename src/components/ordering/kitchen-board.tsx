@@ -13,10 +13,10 @@ import {
   CANCEL_REASON_LABELS,
   ORDER_STATUS_LABELS,
   leftTheShelf,
-  tableWithSource,
   type OrderSource,
   type OrderStatus,
 } from "@/domain/ordering/order";
+import { orderPlace } from "@/domain/ordering/order-origin";
 import { cn } from "@/lib/utils";
 import { KitchenNote, LineChanges } from "./line-changes";
 import { StepError, StepForm, useOptimisticSteps } from "./optimistic-step";
@@ -26,7 +26,10 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 export type KitchenOrderView = {
   id: string;
   number: number;
-  tableName: string;
+  /** Sem mesa no pedido do celular no modo Comanda (spec 021, FR-006). */
+  tableName: string | null;
+  /** Número da comanda do pedido (spec 021). */
+  cardNumber?: number | null;
   submittedAt: string;
   status: OrderStatus;
   late: boolean;
@@ -161,10 +164,15 @@ export function KitchenBoard({
             </h2>
             {list.map((o) => {
               const fresh = !seen.has(o.id);
+              const place = orderPlace({
+                tableName: o.tableName,
+                source: o.source ?? "QR",
+                cardNumber: o.cardNumber ?? null,
+              });
               return (
                 <article
                   key={o.id}
-                  aria-label={`Pedido ${o.number}, Mesa ${tableWithSource(o.tableName, o.source ?? "QR")}`}
+                  aria-label={`Pedido ${o.number}, ${place}`}
                   className={cn(
                     "grid gap-3 rounded-xl border border-l-4 border-border bg-card p-4 shadow-xs",
                     STAGE[col.tone].card,
@@ -172,9 +180,7 @@ export function KitchenBoard({
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <strong className="font-display text-2xl font-semibold leading-none">
-                      Mesa {tableWithSource(o.tableName, o.source ?? "QR")}
-                    </strong>
+                    <strong className="font-display text-2xl font-semibold leading-none">{place}</strong>
                     {o.placedBy && <span className="text-sm font-medium">{o.placedBy}</span>}
                     <span className="text-sm text-muted-foreground">Pedido {o.number}</span>
                     <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">

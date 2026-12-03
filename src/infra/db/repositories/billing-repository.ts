@@ -4,6 +4,7 @@ import type {
   BillingSettingsRepo,
   ClosedTabRow,
   OpenTabRow,
+  TabFilter,
   TabPaymentRecord,
   TabRecord,
   TabRepo,
@@ -15,6 +16,7 @@ import {
   diningTables,
   orders,
   restaurants,
+  tabCards,
   tabEvents,
   tabPaymentRemovals,
   tabPayments,
@@ -30,15 +32,24 @@ const remover = alias(users, "remover");
 export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): TabRepo {
   const tabSelect = () =>
     tx
-      .select({ t: tableTabs, tableName: diningTables.name, closedByName: closer.name })
+      .select({
+        t: tableTabs,
+        tableName: diningTables.name,
+        cardNumber: tabCards.number,
+        closedByName: closer.name,
+      })
       .from(tableTabs)
-      .innerJoin(diningTables, eq(diningTables.id, tableTabs.tableId))
+      // A conta é da mesa ou da comanda (spec 021).
+      .leftJoin(diningTables, eq(diningTables.id, tableTabs.tableId))
+      .leftJoin(tabCards, eq(tabCards.id, tableTabs.cardId))
       .leftJoin(closer, eq(closer.id, tableTabs.closedBy));
   type TabRow = Awaited<ReturnType<ReturnType<typeof tabSelect>["execute"]>>[number];
-  const toTab = ({ t, tableName, closedByName }: TabRow): TabRecord => ({
+  const toTab = ({ t, tableName, cardNumber, closedByName }: TabRow): TabRecord => ({
     id: t.id,
     tableId: t.tableId,
     tableName,
+    cardId: t.cardId,
+    cardNumber,
     status: t.status,
     openedAt: t.openedAt,
     serviceRate: dec(t.serviceRate),
@@ -85,12 +96,17 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       .where(eq(tableTabs.id, id));
 
   const notRemoved = sql`not exists (select 1 from ${tabPaymentRemovals} r where r.payment_id = ${tabPayments.id})`;
-  const closedIn = (f: { fromDay: string; toDay: string; tableId?: string }) =>
+  const closedIn = (f: TabFilter) =>
     and(
       eq(tableTabs.status, "CLOSED"),
       gte(tableTabs.closedDay, f.fromDay),
       lte(tableTabs.closedDay, f.toDay),
       f.tableId ? eq(tableTabs.tableId, f.tableId) : undefined,
+      // Índice table_tabs_card (spec 021).
+      f.cardNumber
+        ? sql`${tableTabs.cardId} = (select c.id from ${tabCards} c where c.restaurant_id = ${restaurantId}
+                and c.number = ${f.cardNumber})`
+        : undefined,
     );
 
   /**
@@ -98,39 +114,59 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
    * (spec 020): o Caixa, o Lançar pedido e a mesa do Lançar pedido. Antes eram 3 idas em série.
    */
   async function readOpenTabs(where: SQL, order: SQL): Promise<OpenTabRow[]> {
+    // A conta é da mesa ou da comanda; cada pedido diz a mesa onde foi feito (spec 021).
     const r = await tx.execute(sql`
-      select t.id, t.table_id, d.name as table_name, t.opened_at, t.service_rate, t.service_waived, t.version,
-             coalesce((select json_agg(json_build_object('status', o.status, 'total', o.total::text))
-                         from ${orders} o where o.tab_id = t.id), '[]') as orders,
+      select t.id, t.table_id, d.name as table_name, t.card_id, c.number as card_number,
+             t.opened_at, t.service_rate, t.service_waived, t.version,
+             coalesce((select json_agg(json_build_object('status', o.status, 'total', o.total::text,
+                                                         'tableId', o.table_id, 'tableName', od.name)
+                                       order by o.submitted_at, o.number)
+                         from ${orders} o left join ${diningTables} od on od.id = o.table_id
+                        where o.tab_id = t.id), '[]') as orders,
              coalesce((select json_agg(json_build_object(
                                 'amount', p.amount::text,
                                 'removed', exists (select 1 from ${tabPaymentRemovals} r where r.payment_id = p.id)))
                          from ${tabPayments} p where p.tab_id = t.id), '[]') as payments
         from ${tableTabs} t
-        join ${diningTables} d on d.id = t.table_id
+        left join ${diningTables} d on d.id = t.table_id
+        left join ${tabCards} c on c.id = t.card_id
        where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and ${where}
        ${order}`);
     return (
       r.rows as {
         id: string;
-        table_id: string;
-        table_name: string;
+        table_id: string | null;
+        table_name: string | null;
+        card_id: string | null;
+        card_number: number | null;
         opened_at: string | Date;
         service_rate: string | null;
         service_waived: boolean;
         version: number;
-        orders: { status: OpenTabRow["orders"][number]["status"]; total: string }[];
+        orders: {
+          status: OpenTabRow["orders"][number]["status"];
+          total: string;
+          tableId: string | null;
+          tableName: string | null;
+        }[];
         payments: { amount: string; removed: boolean }[];
       }[]
     ).map((row) => ({
       id: row.id,
       tableId: row.table_id,
       tableName: row.table_name,
+      cardId: row.card_id,
+      cardNumber: row.card_number,
       openedAt: new Date(row.opened_at),
       serviceRate: dec(row.service_rate),
       serviceWaived: row.service_waived,
       version: row.version,
-      orders: row.orders.map((o) => ({ status: o.status, total: d(o.total) })),
+      orders: row.orders.map((o) => ({
+        status: o.status,
+        total: d(o.total),
+        tableId: o.tableId,
+        tableName: o.tableName,
+      })),
       payments: row.payments.map((p) => ({ amount: d(p.amount), removed: p.removed })),
     }));
   }
@@ -161,6 +197,30 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       return { id: row!.id, opened: row!.id === id };
     },
 
+    async openForCardOrder(cardId, at, serviceRate) {
+      // Como a da mesa: dois primeiros pedidos ao mesmo tempo abrem uma conta só (spec 021, R5).
+      const id = ids();
+      const [row] = await tx
+        .insert(tableTabs)
+        .values({
+          id,
+          restaurantId,
+          createdAt: at,
+          updatedAt: at,
+          cardId,
+          status: "OPEN",
+          openedAt: at,
+          serviceRate: str(serviceRate),
+        })
+        .onConflictDoUpdate({
+          target: [tableTabs.restaurantId, tableTabs.cardId],
+          targetWhere: sql`status = 'OPEN' and card_id is not null`,
+          set: { version: sql`${tableTabs.version} + 1`, updatedAt: at, updatedBy: null },
+        })
+        .returning({ id: tableTabs.id });
+      return { id: row!.id, opened: row!.id === id };
+    },
+
     async get(id) {
       const [r] = await tabSelect().where(eq(tableTabs.id, id));
       return r ? toTab(r) : null;
@@ -181,6 +241,13 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       const [tab] = await readOpenTabs(sql`t.table_id = ${tableId}`, sql``);
       return tab ?? null;
     },
+
+    openAtTable: (tableId) =>
+      readOpenTabs(
+        sql`(t.table_id = ${tableId} or (t.card_id is not null and exists (select 1 from ${orders} o
+              where o.tab_id = t.id and o.table_id = ${tableId} and o.status <> 'CANCELLED')))`,
+        sql`order by c.number`,
+      ),
 
     async payments(tabId) {
       const rows = await paymentSelect()
@@ -288,6 +355,17 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       return r!.n;
     },
 
+    async countOpenByOwner() {
+      const [r] = await tx
+        .select({
+          tables: sql<number>`(count(*) - count(${tableTabs.cardId}))::int`,
+          cards: sql<number>`count(${tableTabs.cardId})::int`,
+        })
+        .from(tableTabs)
+        .where(and(eq(tableTabs.restaurantId, restaurantId), eq(tableTabs.status, "OPEN")));
+      return r!;
+    },
+
     async reopen(id, audit) {
       try {
         await withSavepoint(tx, () =>
@@ -304,6 +382,7 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         return ok(undefined);
       } catch (e) {
         if (isUniqueViolation(e, "table_tabs_one_open")) return err("TABLE_HAS_OPEN_TAB");
+        if (isUniqueViolation(e, "table_tabs_one_open_card")) return err("CARD_HAS_OPEN_TAB");
         throw e;
       }
     },
@@ -316,6 +395,8 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
           id: t.id,
           tableId: t.tableId,
           tableName: t.tableName,
+          cardId: t.cardId,
+          cardNumber: t.cardNumber,
           openedAt: t.openedAt,
           closedAt: t.closedAt!,
           closedDay: t.closedDay!,
@@ -346,6 +427,15 @@ export function billingSettingsRepository(tx: Tx, restaurantId: string): Billing
         .where(eq(restaurants.id, restaurantId));
       if (!r) throw new Error("restaurante não encontrado");
       return { serviceChargeRate: dec(r.rate), version: r.version };
+    },
+    async forOrder() {
+      const [r] = await tx
+        .select({ rate: restaurants.serviceChargeRate, tabMode: restaurants.tabMode })
+        .from(restaurants)
+        .where(eq(restaurants.id, restaurantId))
+        .for("key share");
+      if (!r) throw new Error("restaurante não encontrado");
+      return { serviceChargeRate: dec(r.rate), tabMode: r.tabMode };
     },
     async setServiceChargeRate(rate, version, audit) {
       const r = await tx

@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { requireContext } from "@/actions/_session";
-import { cancelOwnOrderAction, deliverFromTableAction, placeStaffOrderAction } from "@/actions/staff-orders";
+import {
+  cancelOwnOrderAction,
+  deliverFromTableAction,
+  peekCardAction,
+  placeStaffOrderAction,
+} from "@/actions/staff-orders";
 import { serverDeps } from "@/infra/server";
 import { getStaffMenu, listTableOrders } from "@/application/ordering/staff-orders";
 import { messageFor } from "@/components/forms/error-messages";
@@ -57,6 +62,7 @@ export default async function Page({ params, searchParams }: PageProps<"/pedidos
       serverNow={deps.clock.now().toISOString()}
       initialView={firstParam(sp.aba) === "pedidos" ? "orders" : "menu"}
       place={placeStaffOrderAction}
+      peek={peekCardAction}
       deliver={deliverFromTableAction}
       cancel={cancelOwnOrderAction}
     />

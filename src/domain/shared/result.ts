@@ -121,7 +121,24 @@ export type ErrorCode =
   | "REQUEST_REUSED"
   | "TABLET_LINK_INVALID"
   | "TABLET_LINK_IN_USE"
-  | "TABLET_RELEASED";
+  | "TABLET_RELEASED"
+  | "INVALID_CARD_RANGE"
+  | "INVALID_CARD_NUMBER"
+  | "OPEN_TABS_EXIST"
+  | "TAB_MODE_CHANGED"
+  | "NOT_A_CARD"
+  | "CARD_INVALID"
+  | "CARD_NOT_FOUND"
+  | "CARD_INACTIVE"
+  | "CARD_FREE"
+  | "CARD_HAS_OPEN_TAB"
+  | "CARD_TAB_CLOSED"
+  | "CARD_MODE"
+  | "CARD_MODE_OFF"
+  // O celular pela comanda (spec 021, US6): o cliente está com o cartão na mão.
+  | "CARD_QR_INVALID"
+  | "CARD_QR_INACTIVE"
+  | "CARD_QR_EXPIRED";
 
 export type DomainError = {
   code: ErrorCode;

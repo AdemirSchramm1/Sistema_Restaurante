@@ -14,7 +14,9 @@ import { pendingText, percent, timeIn } from "./format";
 /** Conta da mesa como a tela recebe: dinheiro em string decimal, datas em ISO. */
 export type TabDetailView = {
   id: string;
-  tableName: string;
+  /** Dono da conta: a mesa, ou a comanda (spec 021). */
+  tableName: string | null;
+  cardNumber?: number | null;
   status: "OPEN" | "CLOSED";
   openedAt: string;
   closedAt: string | null;
@@ -29,6 +31,8 @@ export type TabDetailView = {
     /** Quem lançou (spec 015): sem a origem, a tela não diz. */
     source?: OrderSource;
     placedByName?: string | null;
+    /** Na conta da comanda, de onde veio o pedido: "Mesa 12 · Comanda 045" (spec 021, FR-006). */
+    place?: string;
     lines: {
       quantity: number;
       productName: string;
@@ -111,6 +115,7 @@ function OrderBlock({ order }: { order: Order }) {
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Pedido {order.number}</h3>
+        {order.place && <span className="text-sm font-medium">{order.place}</span>}
         {order.source && (
           <span className="text-sm text-muted-foreground">
             {placedByText({ source: order.source, placedByName: order.placedByName ?? null })}

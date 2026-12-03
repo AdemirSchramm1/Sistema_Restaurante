@@ -49,3 +49,14 @@ describe("tempo do acesso (spec 009, US3)", () => {
     expect(onExpire).toHaveBeenCalled();
   });
 });
+
+describe("celular pela comanda (spec 021, US6)", () => {
+  it("no fim pede para ler o QR code da comanda de novo", () => {
+    vi.setSystemTime(new Date(serverNow));
+    render(<AccessTimer serverNow={serverNow} expiresAt={expiresAt} unsent={[]} card />);
+    act(() => vi.advanceTimersByTime(5 * 60_000));
+    expect(
+      screen.getByText("Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar."),
+    ).toBeTruthy();
+  });
+});

@@ -69,6 +69,15 @@ const props = {
   printedAt: "2026-11-11T21:10:00.000Z",
 };
 
+describe("conta impressa da comanda (spec 021, US4-2)", () => {
+  it("sai com a comanda no lugar da mesa", () => {
+    render(<TabPrint {...props} tab={{ ...tab, tableName: null, cardNumber: 45 }} />);
+    expect(screen.getByRole("article", { name: "Conta da Comanda 045" })).toBeTruthy();
+    expect(screen.getByText("Comanda 045")).toBeTruthy();
+    expect(screen.queryByText(/Mesa/)).toBeNull();
+  });
+});
+
 describe("conta impressa (spec 011, US1-9)", () => {
   it("restaurante, mesa, data, linhas com as mudanças e o valor de cada linha", () => {
     render(<TabPrint {...props} />);

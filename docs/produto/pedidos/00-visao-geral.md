@@ -9,9 +9,15 @@ formam a conta, que o caixa recebe e fecha, liberando a mesa. Specs:
 [013 — Editar o cardápio](../../../specs/013-editar-cardapio/spec.md),
 [014 — Caixa do dia](../../../specs/014-fechamento-caixa/spec.md) e
 [015 — Pedido pelo garçom](../../../specs/015-pedido-pelo-garcom/spec.md) e
-[016 — Cardápio com a cara do restaurante e tablet fixo na mesa](../../../specs/016-cardapio-tablet-mesa/spec.md).
+[016 — Cardápio com a cara do restaurante e tablet fixo na mesa](../../../specs/016-cardapio-tablet-mesa/spec.md) e
+[021 — Comanda individual](../../../specs/021-comanda-individual/spec.md).
 Quem não usa o QR code pede ao garçom, que lança pelo celular com o próprio login, ou pelo tablet
 fixo na mesa, que fica com o cardápio aberto sem prazo.
+
+O restaurante escolhe como cobra (021): **Conta por mesa** (o padrão, descrito acima) ou
+**Comanda**, uma conta por pessoa. No modo Comanda, cada cliente recebe na entrada um cartão com
+número e QR code; garçom, tablet e celular lançam o pedido na comanda, e o caixa lê o cartão e
+recebe só o que aquela pessoa consumiu. Ver [10 — Comandas](10-comandas.md).
 
 ```text
 Gerente cria as mesas ──► imprime os QR codes ──► cliente escaneia
@@ -35,8 +41,10 @@ Gerente cria as mesas ──► imprime os QR codes ──► cliente escaneia
 | [07 — Caixa do dia](07-caixa-do-dia.md) | Abrir com troco, sangria e reforço, contar sem ver o esperado, fechar, Turnos e Vendas |
 | [08 — Lançar pedido](08-lancar-pedido.md) | Garçom lança pela mesa: carrinho no aparelho, observação para a cozinha, Pedir de novo, cancelar o próprio, quem lançou |
 | [09 — Tablet da mesa](09-tablet-da-mesa.md) | Link do tablet por mesa, ligar, liberar, trocar o link, boas-vindas, "Ainda está aí?", travar o aparelho |
+| [10 — Comandas](10-comandas.md) | Modo de conta, criar e imprimir comandas, trocar o QR code, pedido na comanda pelo garçom, tablet e celular, caixa que lê o cartão |
 
 Telas da equipe, no menu: **Cozinha**, **Lançar pedido** (015), **Garçom**, **Caixa**, **Contas**, **Pedidos**, **Mesas**,
+**Comandas** (021, só no modo Comanda; no modo mesa ela abre pela tela Mesas),
 **Adicionais** e **Cardápio** (013) (cada uma só para quem tem a permissão; ver
 [09-controles-e-permissoes](../estoque/09-controles-e-permissoes.md#pedidos-features-009-e-010)).
 O papel **Garçom** vê "Lançar pedido", "Garçom", "Caixa" (só para ler a conta e levar o total à

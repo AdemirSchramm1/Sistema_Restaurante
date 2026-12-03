@@ -1,5 +1,5 @@
 import type { Deps } from "@/application/ports";
-import { openMenuAccess } from "@/application/ordering/menu-access";
+import { openCardAccess, openMenuAccess } from "@/application/ordering/menu-access";
 import { MENU_ACCESS_MINUTES } from "@/domain/ordering/menu-access";
 import { messageFor } from "@/components/forms/error-messages";
 
@@ -38,12 +38,35 @@ export async function qrScanResponse(
     if (r.error.code === "NOT_FOUND") return messagePage("QR code inválido. Chame um garçom.", 404);
     return messagePage(messageFor(r.error), 200);
   }
+  return toMenu(r.value.cookie, req.secure);
+}
+
+/**
+ * `GET /c/{código}`, que passa por `/cardapio/comanda/{código}` (spec 021, US6; research R8): lê o QR
+ * code da comanda, abre o acesso de 20 minutos e manda para o cardápio dela. Código desconhecido ou
+ * trocado: 404, como o QR code da mesa.
+ */
+export async function cardScanResponse(
+  deps: Deps,
+  req: { code: string; cookie: string | null; ip: string | null; userAgent: string | null; secure: boolean },
+): Promise<Response> {
+  const r = await openCardAccess(deps, {
+    code: req.code,
+    previousCookie: req.cookie,
+    origin: { ip: req.ip, userAgent: req.userAgent },
+  });
+  if (!r.ok) return messagePage(messageFor(r.error), r.error.code === "CARD_QR_INVALID" ? 404 : 200);
+  return toMenu(r.value.cookie, req.secure);
+}
+
+/** O cookie do acesso (só vale em `/cardapio`) e o cardápio. */
+function toMenu(token: string, secure: boolean): Response {
   const cookie = [
-    `${MENU_ACCESS_COOKIE}=${r.value.cookie}`,
+    `${MENU_ACCESS_COOKIE}=${token}`,
     "Path=/cardapio",
     `Max-Age=${MENU_ACCESS_MINUTES * 60}`,
     "HttpOnly",
-    ...(req.secure ? ["Secure"] : []),
+    ...(secure ? ["Secure"] : []),
     "SameSite=Lax",
   ].join("; ");
   return new Response(null, {

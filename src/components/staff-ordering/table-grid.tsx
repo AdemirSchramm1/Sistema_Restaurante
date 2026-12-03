@@ -10,11 +10,12 @@ import { brl } from "@/components/ordering/format";
 import { itemCount } from "@/components/ordering/cart-state";
 import { cartsOf, deviceStorage, forgetOtherUsers } from "./cart-storage";
 import { useHydrated } from "./use-hydrated";
-import { itemsText, sinceText } from "./format";
+import { cardsText, itemsText, sinceText } from "./format";
 
 /**
  * Lançar pedido: a grade de mesas ativas (spec 015, US1-1, US5-4). Cada mesa diz se está livre ou
- * ocupada, quantos pedidos estão prontos e se tem carrinho não enviado neste aparelho.
+ * ocupada, quantos pedidos estão prontos e se tem carrinho não enviado neste aparelho. No modo
+ * Comanda (spec 021, US3-6), "2 comandas · R$ 120,00": as comandas que pediram ali e quanto.
  */
 export function TableGrid({
   tables,
@@ -60,7 +61,7 @@ export function TableGrid({
               <Link
                 href={`/pedidos/lancar/${t.id}`}
                 className={`grid min-h-24 content-start gap-1 rounded-xl border p-3 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                  t.tab
+                  t.tab || t.cards
                     ? "border-primary bg-primary-soft text-primary-soft-foreground"
                     : "border-border bg-card"
                 }`}
@@ -69,9 +70,11 @@ export function TableGrid({
                   Mesa {t.name}
                 </span>
                 <span className="text-sm">
-                  {t.tab
-                    ? `Ocupada · ${brl(t.tab.total)} · ${sinceText(t.tab.openedAt, serverNow)}`
-                    : "Livre"}
+                  {t.cards
+                    ? `${cardsText(t.cards.count)} · ${brl(t.cards.amount)}`
+                    : t.tab
+                      ? `Ocupada · ${brl(t.tab.total)} · ${sinceText(t.tab.openedAt, serverNow)}`
+                      : "Livre"}
                 </span>
                 {t.readyCount > 0 && (
                   <span className="text-sm font-semibold">

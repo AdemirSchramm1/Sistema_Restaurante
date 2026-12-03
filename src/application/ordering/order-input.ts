@@ -16,15 +16,21 @@ const line = z.strictObject({
   addons: z.array(z.strictObject({ addonId: z.uuid(), times: z.number(), unitPrice: money })).max(20),
   removals: z.array(ref).max(20),
 });
-const schema = z.strictObject({ clientRequestId: z.uuid(), lines: z.array(line).max(100) });
+const schema = z.strictObject({
+  clientRequestId: z.uuid(),
+  lines: z.array(line).max(100),
+  /** O código lido da comanda pela câmera do tablet (spec 021, US5). */
+  cardCode: z.string().min(1).max(100).optional(),
+});
 
-export type OrderInput = { clientRequestId: string; lines: RequestedLine[] };
+export type OrderInput = { clientRequestId: string; lines: RequestedLine[]; cardCode?: string };
 
 export function parseOrderInput(raw: unknown): Result<OrderInput> {
   const r = schema.safeParse(raw);
   if (!r.success) return err("VALIDATION", undefined, { issues: r.error.issues.length });
   return ok({
     clientRequestId: r.data.clientRequestId,
+    ...(r.data.cardCode !== undefined && { cardCode: r.data.cardCode }),
     lines: r.data.lines.map((l) => ({
       recipeId: l.recipeId,
       quantity: l.quantity,

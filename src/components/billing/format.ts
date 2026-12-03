@@ -19,3 +19,14 @@ export const percent = (rate: string) => `${formatBrDecimal(d(rate), { minPlaces
 /** "18:10" no fuso do restaurante. */
 export const timeIn = (at: string, timeZone: string) =>
   new Date(at).toLocaleTimeString("pt-BR", { timeZone, hour: "2-digit", minute: "2-digit" });
+
+/**
+ * Onde a comanda pediu (spec 021, US4-4): "Mesa 12", "Mesas 12 e 14", "Mesas 12, 14 e 3 · celular"
+ * ou só "celular" (pedido pelo QR code da comanda, sem mesa).
+ */
+export function cardPlacesText(tables: string[], phone: boolean): string {
+  const last = tables.at(-1);
+  const names = tables.length > 1 ? `${tables.slice(0, -1).join(", ")} e ${last}` : last;
+  const where = names === undefined ? [] : [`${tables.length > 1 ? "Mesas" : "Mesa"} ${names}`];
+  return [...where, ...(phone ? ["celular"] : [])].join(" · ");
+}

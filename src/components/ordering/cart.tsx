@@ -21,9 +21,18 @@ import {
 } from "./cart-state";
 import { brl } from "./format";
 import { LineChanges } from "./line-changes";
+import { CARD_STEP_SECONDS, TabletCardStep } from "./tablet-card-step";
 
-export type SubmitInput = { clientRequestId: string; lines: ReturnType<typeof toOrderLines> };
+export type SubmitInput = {
+  clientRequestId: string;
+  lines: ReturnType<typeof toOrderLines>;
+  /** O código da comanda lido pela câmera do tablet (spec 021, US5). */
+  cardCode?: string;
+};
 export type SubmitFn = (input: SubmitInput) => Promise<ActionResult<SubmitOrderResult>>;
+
+/** "Enviar para a Comanda 045?": a comanda lida pelo tablet no modo Comanda (spec 021, US5-3). */
+export type PeekCardFn = (input: { code: string }) => Promise<ActionResult<{ label: string }>>;
 
 const newId = () => crypto.randomUUID();
 
@@ -48,6 +57,7 @@ export function Cart({
   onClose,
   titleRef,
   onLockChange,
+  card,
 }: {
   lines: CartLine[];
   onChange: (lines: CartLine[]) => void;
@@ -60,6 +70,11 @@ export function Cart({
   onClose?: () => void;
   titleRef?: React.Ref<HTMLHeadingElement>;
   onLockChange?: (locked: boolean) => void;
+  /**
+   * Tablet no modo Comanda (spec 021, US5): cada envio lê a comanda pela câmera e pergunta "Enviar
+   * para a Comanda 045?". O mesmo envio sem resposta continua na mesma comanda.
+   */
+  card?: { peek: PeekCardFn };
 }) {
   const [confirming, setConfirming] = useState(false);
   // A conferência é modal: a página atrás fica inerte (sem foco, sem toque, fora da leitura de tela).
@@ -73,6 +88,8 @@ export function Cart({
   const [messages, setMessages] = useState<string[]>([]);
   const [sent, setSent] = useState<SubmitOrderResult | null>(null);
   const requestId = useRef<string | null>(null);
+  /** A comanda lida neste envio; só na memória da tela. */
+  const [chosen, setChosen] = useState<{ code: string; label: string } | null>(null);
   const [locked, setLockedState] = useState(false);
   const setLocked = (next: boolean) => {
     setLockedState(next);
@@ -82,17 +99,38 @@ export function Cart({
 
   const open = () => {
     requestId.current ??= newId();
-    if (!locked) setMessages([]);
+    // Um envio novo lê a comanda de novo; o envio sem resposta continua na comanda dele.
+    if (!locked) {
+      setMessages([]);
+      setChosen(null);
+    }
     setSent(null);
     setConfirming(true);
   };
+
+  // 60 s na pergunta sem tocar em nada: volta ao carrinho, e o próximo envio lê a comanda de novo.
+  const asking = confirming && chosen !== null && !sending && !locked;
+  const question = !card
+    ? "Confira o pedido"
+    : chosen
+      ? `Enviar para a ${chosen.label}?`
+      : "Leia a sua comanda";
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => setConfirming(false), CARD_STEP_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [asking]);
 
   const confirm = async () => {
     requestId.current ??= newId();
     setSending(true);
     setMessages([]);
     try {
-      const r = await submit!({ clientRequestId: requestId.current, lines: toOrderLines(lines) });
+      const r = await submit!({
+        clientRequestId: requestId.current,
+        lines: toOrderLines(lines),
+        ...(chosen && { cardCode: chosen.code }),
+      });
       setLocked(false);
       if (r.ok) {
         setSent(r.data);
@@ -228,53 +266,63 @@ export function Cart({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Confira o pedido"
+            aria-label={question}
             className="fixed inset-0 z-50 grid place-items-end bg-overlay sm:place-items-center"
           >
             <div className="grid max-h-[90vh] w-full grid-cols-1 max-w-md gap-3 overflow-y-auto rounded-t-xl bg-background p-4 sm:rounded-xl">
-              <h2 className="text-lg font-semibold">Confira o pedido</h2>
-              <ul className="grid grid-cols-1 gap-2 text-sm">
-                {lines.map((l) => (
-                  <li key={l.key}>
-                    <div className="flex flex-wrap justify-between gap-x-2">
-                      <span>
-                        {l.quantity} × {l.name}
-                      </span>
-                      <span>{brl(lineTotal(l))}</span>
-                    </div>
-                    <LineChanges changes={lineChanges(l)} />
-                  </li>
-                ))}
-              </ul>
-              <p className="flex flex-wrap justify-between gap-x-3 font-semibold">
-                <span>Total</span>
-                <span>{brl(total)}</span>
-              </p>
-              {messages.length > 0 && (
-                <Alert tone="warning" role="alert">
-                  {messages.map((m) => (
-                    <p key={m}>{m}</p>
-                  ))}
-                </Alert>
+              {card && !chosen ? (
+                <TabletCardStep
+                  check={card.peek}
+                  onRead={(code, d) => setChosen({ code, label: d.label })}
+                  onCancel={() => setConfirming(false)}
+                />
+              ) : (
+                <>
+                  <h2 className="text-lg font-semibold">{question}</h2>
+                  <ul className="grid grid-cols-1 gap-2 text-sm">
+                    {lines.map((l) => (
+                      <li key={l.key}>
+                        <div className="flex flex-wrap justify-between gap-x-2">
+                          <span>
+                            {l.quantity} × {l.name}
+                          </span>
+                          <span>{brl(lineTotal(l))}</span>
+                        </div>
+                        <LineChanges changes={lineChanges(l)} />
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="flex flex-wrap justify-between gap-x-3 font-semibold">
+                    <span>Total</span>
+                    <span>{brl(total)}</span>
+                  </p>
+                  {messages.length > 0 && (
+                    <Alert tone="warning" role="alert">
+                      {messages.map((m) => (
+                        <p key={m}>{m}</p>
+                      ))}
+                    </Alert>
+                  )}
+                  <Button
+                    type="button"
+                    size="xl"
+                    className="h-auto min-h-12 whitespace-normal py-2"
+                    disabled={sending}
+                    onClick={confirm}
+                  >
+                    Confirmar
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-11"
+                    disabled={sending}
+                    onClick={() => setConfirming(false)}
+                  >
+                    {chosen ? "Cancelar" : "Voltar"}
+                  </Button>
+                </>
               )}
-              <Button
-                type="button"
-                size="xl"
-                className="h-auto min-h-12 whitespace-normal py-2"
-                disabled={sending}
-                onClick={confirm}
-              >
-                Confirmar
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="h-11"
-                disabled={sending}
-                onClick={() => setConfirming(false)}
-              >
-                Voltar
-              </Button>
             </div>
           </div>,
           document.body,

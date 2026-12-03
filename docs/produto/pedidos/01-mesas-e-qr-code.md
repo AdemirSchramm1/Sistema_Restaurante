@@ -30,6 +30,13 @@ Chave do restaurante, no topo da tela de Mesas. Desligada, quem escaneia vê "O 
 está recebendo pedidos agora. Chame um garçom." e nenhum envio é aceito. Pedidos já enviados
 continuam na cozinha. Ligar e desligar vai para a trilha de auditoria.
 
+## Modo Comanda (spec 021)
+
+O quadro **Comandas** da tela Mesas diz o modo de conta do restaurante e leva a **Comandas e modo de
+conta** ([10 — Comandas](10-comandas.md)). No modo Comanda, as mesas continuam (o garçom escolhe a
+mesa e o tablet continua ligado nela), mas o QR code da mesa **não abre o cardápio**: mostra "Use o
+QR code da sua comanda para pedir." O cliente pede pelo QR code do cartão da comanda.
+
 ## Auditoria
 
 Criar, renomear, inativar, reativar mesa, trocar QR code e mudar a chave ficam no histórico com

@@ -255,3 +255,75 @@ describe("mensagens do tablet e da aparência (spec 016, contracts/use-cases.md)
     );
   });
 });
+
+describe("comanda individual (spec 021, contracts/use-cases.md)", () => {
+  it("cadastro e modo de conta", () => {
+    expect(messageFor({ code: "INVALID_CARD_RANGE" })).toBe(
+      "Use números de 1 a 9999, o primeiro menor que o último, até 500 comandas de uma vez.",
+    );
+    expect(messageFor({ code: "OPEN_TABS_EXIST" })).toBe("Feche todas as contas antes de trocar o modo.");
+    expect(messageFor({ code: "OPEN_TABS_EXIST", details: { open: 1 } })).toBe(
+      "Feche todas as contas antes de trocar o modo. Há 1 conta aberta.",
+    );
+    expect(messageFor({ code: "OPEN_TABS_EXIST", details: { open: 3 } })).toBe(
+      "Feche todas as contas antes de trocar o modo. Há 3 contas abertas.",
+    );
+    expect(messageFor({ code: "NO_CHANGE", details: { tabMode: "CARD" } })).toBe(
+      "O restaurante já usa esse modo.",
+    );
+    expect(messageFor({ code: "NO_CHANGE" })).toBe("O saldo já é esse. Não há o que acertar.");
+    expect(messageFor({ code: "TAB_MODE_CHANGED" })).toBe(
+      "O restaurante trocou o modo de conta. Atualize a tela e envie de novo.",
+    );
+  });
+
+  it("inativar e reativar a comanda que já está assim", () => {
+    expect(messageFor({ code: "NO_CHANGE", details: { active: false } })).toBe("A comanda já está inativa.");
+    expect(messageFor({ code: "NO_CHANGE", details: { active: true } })).toBe("A comanda já está ativa.");
+  });
+
+  it("leitura da comanda: o número vem com 3 dígitos", () => {
+    expect(messageFor({ code: "NOT_A_CARD" })).toBe("Este QR code não é de uma comanda.");
+    expect(messageFor({ code: "CARD_INVALID" })).toBe("Comanda inválida.");
+    expect(messageFor({ code: "CARD_NOT_FOUND", details: { number: 999 } })).toBe(
+      "Não existe a Comanda 999.",
+    );
+    expect(messageFor({ code: "CARD_NOT_FOUND", details: { number: 7 } })).toBe("Não existe a Comanda 007.");
+    expect(messageFor({ code: "CARD_NOT_FOUND" })).toBe("Não existe essa comanda.");
+    expect(messageFor({ code: "CARD_INACTIVE", details: { number: 45 } })).toBe(
+      "Comanda 045 inativa. Use outra comanda.",
+    );
+    expect(messageFor({ code: "CARD_INACTIVE" })).toBe("Esta comanda está inativa. Use outra comanda.");
+    expect(messageFor({ code: "CARD_FREE", details: { number: 45 } })).toBe("Comanda 045 sem consumo.");
+    expect(messageFor({ code: "CARD_FREE" })).toBe("Esta comanda está sem consumo.");
+  });
+
+  it("filtro pelo número da comanda em Contas fechadas e Vendas", () => {
+    expect(messageFor({ code: "INVALID_CARD_NUMBER", field: "cardNumber" })).toBe(
+      "Digite o número da comanda, de 1 a 9999.",
+    );
+  });
+
+  it("conta da comanda e celular", () => {
+    expect(messageFor({ code: "CARD_HAS_OPEN_TAB" })).toBe(
+      "A comanda já tem outra conta aberta. Feche-a antes.",
+    );
+    expect(messageFor({ code: "CARD_TAB_CLOSED" })).toBe("Esta comanda foi fechada.");
+    expect(messageFor({ code: "CARD_MODE" })).toBe("Use o QR code da sua comanda para pedir.");
+    expect(messageFor({ code: "CARD_MODE_OFF" })).toBe(
+      "O restaurante não usa comandas agora. Chame um garçom.",
+    );
+  });
+});
+
+describe("celular pela comanda (spec 021, US6): o cliente está com o cartão na mão", () => {
+  it("comanda trocada ou desconhecida, inativa e tempo do acesso", () => {
+    expect(messageFor({ code: "CARD_QR_INVALID" })).toBe("Comanda inválida. Chame um garçom.");
+    expect(messageFor({ code: "CARD_QR_INACTIVE" })).toBe(
+      "Esta comanda não está recebendo pedidos. Chame um garçom.",
+    );
+    expect(messageFor({ code: "CARD_QR_EXPIRED" })).toBe(
+      "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
+    );
+  });
+});

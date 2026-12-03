@@ -92,6 +92,57 @@ describe("lançamentos com a venda pelo pedido (spec 011, US4)", () => {
   });
 });
 
+describe("lançamentos com a venda da comanda (spec 021, FR-006)", () => {
+  it("a venda diz a mesa e a comanda; a do celular, a comanda e o celular", () => {
+    render(
+      <MovementTable
+        rows={[
+          {
+            ...sale,
+            id: "v1",
+            order: { id: "o7", number: 7, tableName: "12", card: { number: 45, source: "STAFF" } },
+          },
+          {
+            ...sale,
+            id: "v2",
+            order: { id: "o8", number: 8, tableName: "3", card: { number: 46, source: "TABLET" } },
+          },
+          {
+            ...sale,
+            id: "v3",
+            order: { id: "o9", number: 9, tableName: null, card: { number: 47, source: "QR" } },
+          },
+        ]}
+        timezone="America/Sao_Paulo"
+        canReverse={false}
+      />,
+    );
+    expect(screen.getByText("Pedido 7, Mesa 12 · Comanda 045")).toBeTruthy();
+    expect(screen.getByText("Pedido 8, Mesa 3 · tablet · Comanda 046")).toBeTruthy();
+    expect(screen.getByText("Pedido 9, Comanda 047 · celular")).toBeTruthy();
+  });
+
+  it("a perda do cancelamento diz a comanda; sem comanda continua só a mesa", () => {
+    const loss = row({
+      id: "perda",
+      type: "LOSS",
+      quantity: d("-0.14"),
+      totalCost: d("-7"),
+      reasonId: "x",
+      reasonLabel: "Pedido cancelado",
+      order: { id: "o9", number: 9, tableName: null, card: { number: 47, source: "QR" } },
+    });
+    const tablet = {
+      ...sale,
+      id: "v4",
+      order: { id: "o4", number: 4, tableName: "5" },
+    };
+    render(<MovementTable rows={[loss, tablet]} timezone="America/Sao_Paulo" canReverse={false} />);
+    expect(screen.getByText("Pedido cancelado · pedido 9, Comanda 047 · celular")).toBeTruthy();
+    expect(screen.getByText("Pedido 4, Mesa 5")).toBeTruthy();
+  });
+});
+
 describe("lista de lançamentos: cada coluna (spec 018, US2 e R4)", () => {
   const cells = (id: string) =>
     within(screen.getByText(`linha ${id}`).closest("tr")!)

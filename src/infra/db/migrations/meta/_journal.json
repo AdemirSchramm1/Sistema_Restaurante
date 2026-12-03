@@ -127,6 +127,13 @@
       "when": 1795831943067,
       "tag": "0017_small_operation",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796263404500,
+      "tag": "0018_tab_cards",
+      "breakpoints": true
     }
   ]
 }

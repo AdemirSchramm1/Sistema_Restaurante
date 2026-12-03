@@ -11,6 +11,7 @@ import {
   CookingPot,
   FolderTree,
   HandPlatter,
+  IdCard,
   NotebookPen,
   Package,
   Receipt,
@@ -147,11 +148,25 @@ const SECTIONS: readonly { id: NavSectionId; label: string }[] = [
 
 export type NavSection = { id: NavSectionId; label: string; entries: NavEntry[] };
 
-export const navFor = (roles: readonly Role[]): NavEntry[] => NAV.filter((n) => can(roles, n.action));
+/** Comandas (spec 021): no menu só no modo Comanda; no modo mesa a tela abre pela tela Mesas. */
+const CARDS: NavEntry = {
+  href: "/pedidos/comandas",
+  label: "Comandas",
+  action: "card.manage",
+  section: "settings",
+  icon: IdCard,
+};
+const CARD_MODE_NAV = NAV.flatMap((n) => (n.href === "/pedidos/mesas" ? [n, CARDS] : [n]));
+
+/** O que o restaurante usa hoje e muda o menu. */
+export type NavOptions = { cardMode?: boolean };
+
+export const navFor = (roles: readonly Role[], opts: NavOptions = {}): NavEntry[] =>
+  (opts.cardMode ? CARD_MODE_NAV : NAV).filter((n) => can(roles, n.action));
 
 /** As entradas visíveis agrupadas por área, sem trocar a ordem; área vazia não aparece. */
-export function navSections(roles: readonly Role[]): NavSection[] {
-  const visible = navFor(roles);
+export function navSections(roles: readonly Role[], opts: NavOptions = {}): NavSection[] {
+  const visible = navFor(roles, opts);
   return SECTIONS.map((s) => ({ ...s, entries: visible.filter((n) => n.section === s.id) })).filter(
     (s) => s.entries.length > 0,
   );
@@ -190,6 +205,7 @@ export function MainNav({
   negativeCount = 0,
   pathname = "",
   onNavigate,
+  cardMode = false,
 }: {
   roles: readonly Role[];
   reorderCount: number;
@@ -197,8 +213,10 @@ export function MainNav({
   negativeCount?: number;
   pathname?: string;
   onNavigate?: () => void;
+  /** Restaurante no modo Comanda (spec 021): o gerente vê Comandas. */
+  cardMode?: boolean;
 }) {
-  const sections = navSections(roles);
+  const sections = navSections(roles, { cardMode });
   const current = activeHref(
     pathname,
     sections.flatMap((s) => s.entries.map((e) => e.href)),

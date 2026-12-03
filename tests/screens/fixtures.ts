@@ -9,6 +9,11 @@ import { login, seedMenu, type Seeded, type SeedScenario } from "../support/seed
  */
 type WorkerFixtures = {
   scenario: SeedScenario;
+  /**
+   * Restaurante no modo Comanda, com as Comandas 045 a 048 (spec 021). Opção do processo: o arquivo
+   * que liga ganha um restaurante só dele, e os outros continuam na Conta por mesa.
+   */
+  comandas: boolean;
   seeded: Seeded;
   /** Arquivo com a sessão do gerente já logado. */
   staffSession: string;
@@ -18,9 +23,10 @@ type WorkerFixtures = {
 
 export const test = base.extend<{ asStaff: Page; asCustomer: Page; asTablet: Page }, WorkerFixtures>({
   scenario: ["board", { scope: "worker", option: true }],
+  comandas: [false, { scope: "worker", option: true }],
   seeded: [
-    async ({ scenario }, provide) => {
-      await provide(seedMenu(scenario));
+    async ({ scenario, comandas }, provide) => {
+      await provide(seedMenu(scenario, comandas ? "modo-comanda" : undefined));
     },
     { scope: "worker" },
   ],

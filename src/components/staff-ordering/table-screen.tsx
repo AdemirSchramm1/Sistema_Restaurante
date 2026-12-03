@@ -39,11 +39,13 @@ import {
   type PriceChanges,
   type Unavailable,
 } from "@/components/ordering/cart-state";
+import { CardStep, type CardChoice, type PeekFn } from "./card-step";
 import { cartKey, deviceStorage, loadCart, removeCart, saveCart, type SendLock } from "./cart-storage";
 import { itemsText } from "./format";
 import {
   isOffline,
   OFFLINE_TEXT,
+  PREVIOUS_CARD_TAB_CLOSED_TEXT,
   PREVIOUS_TAB_CLOSED_TEXT,
   send,
   SESSION_EXPIRED_TEXT,
@@ -83,7 +85,8 @@ const plain = (p: StaffMenuProduct): CartLineData => ({
 /**
  * A mesa no Lançar pedido (spec 015, US1, US3 a US6): cardápio em Fotos ou Lista com busca, tela
  * do prato com a observação, carrinho guardado no aparelho e travado quando o envio fica sem
- * resposta, resumo "Conferir: Mesa 12" com o aviso de pedido parecido, e Pedidos da mesa.
+ * resposta, resumo "Conferir: Mesa 12" com o aviso de pedido parecido, e Pedidos da mesa. No modo
+ * Comanda (spec 021, US3), Enviar pede a comanda antes do resumo "Conferir: Mesa 12 · Comanda 045".
  */
 type ScreenProps = {
   menu: StaffMenuView;
@@ -94,6 +97,8 @@ type ScreenProps = {
   serverNow: string;
   initialView?: "menu" | "orders";
   place: PlaceFn;
+  /** Lê a comanda do envio (modo Comanda, spec 021). */
+  peek?: PeekFn;
   deliver: FormAction;
   cancel: FormAction;
 };
@@ -118,6 +123,7 @@ function Screen({
   serverNow,
   initialView = "menu",
   place,
+  peek,
   deliver,
   cancel,
 }: ScreenProps) {
@@ -131,6 +137,9 @@ function Screen({
     stored ? stored.tabIdSeen : (menu.tab?.id ?? null),
   );
   const [lock, setLock] = useState<SendLock>(stored?.send ?? { state: "idle" });
+  // Modo Comanda: a comanda deste envio; some quando o envio acaba ou volta atrás.
+  const [card, setCard] = useState<CardChoice | null>(stored?.card ?? null);
+  const [choosingCard, setChoosingCard] = useState(false);
   const [view, setView] = useState<View>(initialView);
   const [mode, setMode] = useState<Mode>(readMode);
   const [q, setQ] = useState("");
@@ -150,16 +159,19 @@ function Screen({
         lines,
         clientRequestId: requestId,
         tabIdSeen,
+        card,
         savedAt: Date.now(),
         send: lock,
       });
-  }, [key, lines, requestId, tabIdSeen, lock]);
+  }, [key, lines, requestId, tabIdSeen, card, lock]);
 
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
   }, [confirming]);
 
   const locked = lock.state === "uncertain";
+  // "Mesa 12", ou "Mesa 12 · Comanda 045" no modo Comanda.
+  const where = card ? `Mesa ${table.name} · ${card.label}` : `Mesa ${table.name}`;
   const products = useMemo(() => menu.sections.flatMap((s) => s.products), [menu.sections]);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const shown = q ? products.filter((p) => matchesSearch(p.name, q)) : null;
@@ -189,12 +201,8 @@ function Screen({
     setView("cart");
   };
 
-  const startSend = () => {
-    setMessages([]);
-    if (isOffline()) {
-      setMessages([OFFLINE_TEXT]);
-      return;
-    }
+  /** Abre o "Conferir", com o aviso de pedido parecido nos pedidos da mesa (spec 015, R21). */
+  const openConfirm = () => {
     const similar = similarRecentOrders({
       orders: orders.orders.map((o) => ({
         ...o,
@@ -212,6 +220,23 @@ function Screen({
     setConfirming(true);
   };
 
+  const startSend = () => {
+    setMessages([]);
+    if (isOffline()) {
+      setMessages([OFFLINE_TEXT]);
+      return;
+    }
+    if (menu.cards) setChoosingCard(true);
+    else openConfirm();
+  };
+
+  const chooseCard = (chosen: CardChoice) => {
+    setChoosingCard(false);
+    setCard(chosen);
+    setTabIdSeen(chosen.tabId);
+    openConfirm();
+  };
+
   const confirm = async () => {
     if (isOffline() && !locked) {
       setConfirming(false);
@@ -226,11 +251,18 @@ function Screen({
       lines,
       clientRequestId: requestId,
       tabIdSeen,
+      card,
       savedAt: Date.now(),
       send: pending,
     });
     const r = await send(() =>
-      place({ tableId: table.id, clientRequestId: requestId, tabIdSeen, lines: toStaffOrderLines(lines) }),
+      place({
+        tableId: table.id,
+        clientRequestId: requestId,
+        tabIdSeen,
+        ...(card && { card: { number: card.number } }),
+        lines: toStaffOrderLines(lines),
+      }),
     );
     setSending(false);
     setConfirming(false);
@@ -241,6 +273,8 @@ function Screen({
       return;
     }
     setLock({ state: "idle" });
+    // O envio acabou: o próximo pede a comanda de novo.
+    setCard(null);
     if (r.kind === "sent") {
       setSent({ ...r.data, lines: count });
       setLines([]);
@@ -415,9 +449,12 @@ function Screen({
         <Alert tone="success">
           <p className="font-semibold">Pedido {sent.number} enviado para a cozinha</p>
           <p>
-            Mesa {sent.tableName} · {brl(sent.total)}
+            Mesa {sent.tableName} · {sent.cardLabel && `${sent.cardLabel} · `}
+            {brl(sent.total)}
           </p>
-          {sent.previousTabClosed && <p>{PREVIOUS_TAB_CLOSED_TEXT}</p>}
+          {sent.previousTabClosed && (
+            <p>{sent.cardLabel ? PREVIOUS_CARD_TAB_CLOSED_TEXT : PREVIOUS_TAB_CLOSED_TEXT}</p>
+          )}
         </Alert>
       )}
       {locked && view !== "cart" && (
@@ -607,11 +644,21 @@ function Screen({
         </div>
       )}
 
+      {choosingCard && (
+        <CardStep
+          table={table.name}
+          cards={menu.cards!}
+          peek={peek!}
+          onChoose={chooseCard}
+          onCancel={() => setChoosingCard(false)}
+        />
+      )}
+
       {confirming && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Conferir: Mesa ${table.name}`}
+          aria-label={`Conferir: ${where}`}
           className="fixed inset-0 z-50 grid place-items-end bg-overlay sm:place-items-center"
         >
           <div
@@ -619,7 +666,7 @@ function Screen({
             tabIndex={-1}
             className="grid max-h-[90vh] w-full max-w-md grid-cols-1 gap-3 overflow-y-auto rounded-t-xl bg-background p-4 outline-none sm:rounded-xl"
           >
-            <h2 className="font-display text-2xl font-semibold">Conferir: Mesa {table.name}</h2>
+            <h2 className="font-display text-2xl font-semibold">Conferir: {where}</h2>
             <ul className="grid grid-cols-1 gap-2 text-sm">
               {lines.map((l) => (
                 <li key={l.key}>
@@ -654,7 +701,10 @@ function Screen({
               variant="ghost"
               size="lg"
               disabled={sending}
-              onClick={() => setConfirming(false)}
+              onClick={() => {
+                setConfirming(false);
+                setCard(null);
+              }}
             >
               Voltar
             </Button>
