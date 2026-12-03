@@ -79,3 +79,20 @@ O teste ponta a ponta dos 20 minutos recua `opened_at` e `expires_at` no banco (
 | Componentes | `product-card`, `section-bar`, `cart-bar`, `cart-panel`, `menu-header`, `appearance-form`, `table-tablet-card`, `tablet-welcome`, `still-there`, `tablet-shell` (relógio falso), `tablet-preview`, `preview-frame` |
 | Telas | `customer-menu.spec.ts` (carrinho à vista por layout), matriz por `menuLayout` |
 | Ponta a ponta | `tests/e2e/tablet.spec.ts` (ligar, pedir, 3 min, 30 s, 12 h, liberar, trocar) e `accessibility.spec.ts` |
+
+## 021 — Comanda individual
+
+Portão `pnpm test:comandas` (100% de linhas, desvios e funções no código novo da comanda, somando
+unidade e integração; parte `comandas` da CI). O código antigo que a comanda mexe continua nos
+portões dele (`test:menu`, `test:orders`, `test:staff`, `test:billing`, `test:cash`), e os testes das
+specs 009 a 020 passam sem edição: os casos novos ficam em `describe` próprios ou em
+`tests/integration/comandas/`.
+
+| Camada | Testes |
+|---|---|
+| Domínio | `tab-card` (faixa, número, leitura do cartão), `tab-mode` (troca e pedido que não cabe no modo), `order-origin` (os três textos) |
+| Integração (`tests/integration/comandas/`) | `schema` (checks, índices, gatilhos, enum), `repository`, `tab-cards` (faixa, trocar QR code encerrando acessos, inativar, auditoria sem código), `tab-mode` (troca recusada com conta aberta, troca × pedido em corrida, acessos encerrados), `staff` (garçom: leitura, número, toque duplo, conta fechada no meio, grade e Pedidos da mesa), `tablet` (leitura, 60 s, Pedidos enviados), `caixa` (ler, receber, fechar liberando, sem consumo, reabrir, Contas fechadas, Vendas e fechamento do turno), `public-route` (celular pela comanda: 20 minutos, 10 pedidos, `RESCAN`, fechada, inativa, trocada, outro restaurante), `indexes` (as consultas novas por índice; o modo mesa com as mesmas idas ao banco) |
+| Componentes | `qr-reader` (câmera negada, sem câmera, sem HTTPS, leitura), `decode-frame` (jsQR num quadro gerado do QR code, o caminho do iPad), `lazy-qr-reader`, `card-step` (garçom), `tablet-card-step`, `tablet-card-orders`, `card-scan-field` e `card-desk` (caixa), `card-list`, `card-range-form`, `card-qr-card`, `mode-switch` |
+| Telas | `tests/screens/comandas.spec.ts`: Comandas, folha, etapa do garçom e do tablet, Cozinha, Caixa e celular, nos tamanhos de uso (parte `operacoes`) |
+| Ponta a ponta | `tests/e2e/comandas.spec.ts`: quatro comandas na Mesa 12 pelos três canais, com a câmera falsa do Chromium (um navegador por cartão), pagas separadas; axe nas telas novas |
+| Desempenho | `scripts/perf/statements.mjs` antes e depois, `card-read.mjs` com o banco a 5 ms e `js-weight.mjs` ([04-desempenho](../04-desempenho.md#resultado-da-021-comanda-individual)) |

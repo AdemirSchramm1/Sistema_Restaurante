@@ -132,6 +132,8 @@ Menu **Contas** (ou "Contas fechadas" no Caixa). Gerente e caixa.
   histórico.
 - **Resumo do período**: quanto entrou por forma de pagamento (sem os pagamentos tirados), o total de
   taxa de serviço e o total das contas.
+- No modo Comanda, ou com conta de comanda no período (spec 021), a lista mostra a comanda ("Comanda
+  045") e filtra também pelo número da comanda.
 
 ## Reabrir conta
 
@@ -142,6 +144,7 @@ lançado errado.
 - O histórico guarda o motivo, quem reabriu e os valores de antes (subtotal, taxa, total, quem
   fechou e quando).
 - Se a mesa já abriu outra conta, a reabertura é recusada: "A mesa já tem outra conta aberta.
+  Feche-a antes." Na conta de uma comanda que já abriu outra: "A comanda já tem outra conta aberta.
   Feche-a antes."
 
 ## Quem pode
@@ -172,6 +175,15 @@ Desconto e cortesia, couvert, dividir por itens, transferir pedido entre mesas e
 pagamento pelo celular do cliente, maquininha e Pix automático, nota fiscal, pedido lançado pela
 equipe e delivery. Abrir e fechar o caixa (troco, sangria, reforço, contagem) é o
 [capítulo 7](07-caixa-do-dia.md): desde a spec 014, lançar e tirar pagamento exigem o caixa aberto.
+
+## Conta da comanda (spec 021)
+
+No modo Comanda, a conta é da **comanda**, não da mesa: abre no primeiro pedido da comanda, de
+qualquer mesa e de qualquer canal, e o caixa a abre lendo o cartão. Taxa de serviço, pagamento,
+troco, dividir, tirar a taxa, tirar pagamento, imprimir, fechar e reabrir seguem as mesmas regras e
+mensagens deste capítulo; a conta mostra de onde veio cada pedido ("Mesa 12 · Comanda 045",
+"Comanda 045 · celular"). Fechar libera a comanda para o próximo cliente. Detalhes em
+[10 — Comandas](10-comandas.md#caixa).
 
 ## Fechar a conta e o tablet da mesa (spec 016)
 

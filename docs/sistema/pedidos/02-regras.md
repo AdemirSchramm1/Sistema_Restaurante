@@ -211,3 +211,50 @@ fecha (`REMAINING_NOT_ZERO`) até tirar o pagamento a mais.
 - Aparência (`src/application/menu/appearance.ts`): logo e capa gravados antes no armazenamento e só
   depois no banco; os arquivos antigos saem depois do commit; falhou o banco, os novos são apagados.
   Auditoria `{ logo: [antes, depois] }` ou `{ cover: [...] }` na entidade `restaurant`.
+
+## Comanda (021) — `src/domain/ordering/` e aplicação
+
+- `tab-mode.ts`: `TabMode` `TABLE` (padrão) ou `CARD`. `checkModeChange(atual, novo, contasAbertas)`
+  recusa com `OPEN_TABS_EXIST` se houver qualquer conta aberta. `orderFitsMode(modo, cardId)`: no
+  modo mesa o pedido não tem comanda; no modo Comanda, tem.
+- `setTabMode` (`src/application/ordering/tab-mode.ts`): trava a linha do restaurante
+  (`lockTabMode`, `for update`), conta as contas abertas, grava o modo pela `version` (trava
+  otimista), encerra os acessos `QR` abertos com `MODE_CHANGED` e grava a auditoria
+  `{ tabMode: [de, para] }`. Os tablets continuam.
+- `saveOrder` lê a taxa e o modo numa consulta só, com a linha do restaurante em `for key share` até
+  o fim: a troca de modo espera o pedido em andamento (e vê a conta dele), e o pedido seguinte espera
+  a troca e segue o modo novo. Pedido que não cabe no modo: `TAB_MODE_CHANGED`, sem gravar nada
+  (research R4). No celular, o acesso encerrado pela troca responde com a mensagem do modo
+  (`CARD_MODE` no QR code da mesa, `CARD_MODE_OFF` no da comanda).
+- Conta da comanda: `openForCardOrder` faz `insert … on conflict (restaurant_id, card_id) where
+  status = 'OPEN' and card_id is not null do update` (como a conta da mesa na 011): dois primeiros
+  pedidos ao mesmo tempo abrem uma conta só. O pedido grava o `card_id` da conta.
+- `tab-card.ts`: `cardRange` (1 a 9999, até 500), `cardLabel` ("Comanda 045"), `parseCardNumber`,
+  `cardCodeFromScan` (aceita só o endereço `…/c/{código}`; o resto é `NOT_A_CARD`), `readCardInput`
+  (o que o campo do caixa recebeu: endereço do leitor USB ou número) e `numberRanges` ("45 a 50, 60").
+- `usableCard(repos, { code } | { number })` (`tab-cards.ts`) é a busca única do garçom, do tablet
+  e do caixa: `CARD_INVALID` (código desconhecido ou de outro restaurante: o RLS não acha),
+  `CARD_NOT_FOUND { number }`, `CARD_INACTIVE { number }`. Comanda inativa com conta aberta continua
+  no Caixa.
+- `createCards` cria as que faltam numa faixa (`on conflict do nothing`) e devolve criadas e já
+  existentes; `rotateCardQr` troca o código e encerra os acessos da comanda com `CARD_ROTATED` na
+  mesma transação; `setCardActive` inativa ou reativa. Auditoria na entidade `tab_card` com o número
+  e a hora da troca, nunca com o código (um teste varre o `audit_log` atrás de qualquer `qr_token`).
+- Garçom: `peekCard` confere a comanda antes do resumo (com a conta aberta dela, para o aviso de
+  conta fechada no meio); `placeStaffOrder` recebe `card: { number }` e compara também a comanda no
+  toque duplo (`REQUEST_REUSED` se o mesmo envio vier com outra comanda). `listTablesForStaff` soma
+  "2 comandas · R$ 120,00" sem contar duas vezes a comanda que pediu em duas mesas.
+- Tablet (`tablet-cards.ts`): `peekTabletCard` e `listTabletCardOrders` conferem o cookie do tablet e
+  a comanda lida; o envio leva o `cardCode`. Sem comanda no modo Comanda: `TAB_MODE_CHANGED`.
+- Celular (`menu-access.ts`): `openCardAccess` acha a comanda pelo código (`tabCardByQrToken`) e
+  recusa nesta ordem: código desconhecido `CARD_QR_INVALID`, modo mesa `CARD_MODE_OFF`, inativa
+  `CARD_QR_INACTIVE`, chave desligada `ORDERING_PAUSED`. Depois é o acesso `QR` da 009 (20 minutos,
+  10 pedidos, `RESCAN`) com `card_id` e sem mesa. `closedAccessError` dá `CARD_TAB_CLOSED` e
+  `CARD_QR_EXPIRED` no acesso da comanda e `CARD_QR_INVALID` depois de `CARD_ROTATED`.
+- Caixa: `openCardTab` lê o código ou o número e devolve a conta aberta da comanda (`CARD_FREE` sem
+  conta), numa transação com número fixo de consultas, coberta pelo índice. Fechar a conta encerra os
+  acessos `QR` da comanda (`endOpenForCard`, `TAB_CLOSED`). Reabrir com outra conta aberta na comanda:
+  `CARD_HAS_OPEN_TAB`.
+- Origem do pedido (`order-origin.ts`): `orderPlace` e `tabOwnerLabel` montam "Mesa 12 · Comanda
+  045", "Mesa 12 · tablet · Comanda 045" e "Comanda 045 · celular" para a Cozinha, o Garçom, a
+  conta, Pedidos e os lançamentos do estoque.

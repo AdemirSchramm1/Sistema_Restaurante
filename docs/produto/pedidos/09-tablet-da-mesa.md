@@ -54,6 +54,16 @@ Criar, ligar, liberar e trocar vão para a trilha de auditoria com quem e quando
 - A cozinha, o garçom, a conta e a consulta mostram "Mesa 12 · tablet"; o filtro "Lançado por" da
   consulta tem "Tablet da mesa".
 
+## No modo Comanda (spec 021)
+
+O tablet continua ligado à mesa, sem prazo e sem limite de pedidos, e passa a pedir a comanda a cada
+envio: **Enviar pedido** abre **Leia a sua comanda** (câmera da frente), e depois da leitura
+**Enviar para a Comanda 045?** com **Confirmar** e **Cancelar**. Não aceita número digitado; sem
+leitura em 60 s volta ao carrinho sem perder nada. **Pedidos enviados** pede a leitura de uma comanda
+e mostra só os pedidos dela. Fechar uma comanda não manda o tablet para as boas-vindas. A cozinha
+mostra "Mesa 12 · tablet · Comanda 045". Detalhes em
+[10 — Comandas](10-comandas.md#pedido-pelo-tablet-da-mesa).
+
 ## Travar o aparelho
 
 Uma página não consegue impedir o cliente de sair do navegador. A ajuda **Como travar o tablet**,

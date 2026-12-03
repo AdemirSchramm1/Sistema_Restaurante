@@ -66,10 +66,15 @@ tela do seu menu.
 | Cadastrar e mudar adicionais e preços; quadro "Adicionar e tirar" do produto | `addon.write` | Gerente |
 | Tela Cardápio: seções, ordem, foto, descrição, preço de venda, produto novo, "Ver como o cliente" (013) | `menu.write` | Gerente, chef |
 | Aparência do cardápio: logo e foto de capa (016); o chef vê, não troca | `menu.appearance` | Gerente |
+| Tela Comandas: criar, imprimir, trocar QR code, inativar e reativar comanda (021) | `card.manage` | Gerente |
+| Trocar o modo de conta (Conta por mesa ou Comanda) (021) | `tab.mode` | Gerente |
 
-O cliente não tem usuário: o pedido registra a mesa e o acesso de origem. Toda escrita da equipe
-(mesa, QR code, situação, cancelamento, esgotado, chave, adicional, quadro) vai para a trilha de
-auditoria, e tentativa sem permissão fica registrada como negada.
+O cliente não tem usuário: o pedido registra a mesa (ou a comanda) e o acesso de origem. Toda
+escrita da equipe (mesa, QR code, situação, cancelamento, esgotado, chave, adicional, quadro,
+comanda e modo de conta) vai para a trilha de auditoria, e tentativa sem permissão fica registrada
+como negada. No modo Comanda (021), lançar pedido na comanda segue `order.place`, e ler a comanda no
+caixa e receber seguem as permissões da conta (abaixo). O código do QR code da comanda nunca vai
+para o histórico (só a hora da troca). Ver [10 — Comandas](../pedidos/10-comandas.md).
 
 Na tela **Cardápio** (feature 013) vão para a auditoria: criar, renomear, ordenar e apagar seção;
 mudar a ordem dos produtos; pôr, trocar e tirar foto; mudar descrição, seção e preço; criar produto
