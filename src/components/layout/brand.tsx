@@ -30,3 +30,8 @@ export function Brand({ name, caption, className }: { name: string; caption?: st
     </div>
   );
 }
+
+/** Esqueleto da spec 021 (teste vermelho antes do código). */
+export function BrandLogo(_: { className?: string }) {
+  return null;
+}

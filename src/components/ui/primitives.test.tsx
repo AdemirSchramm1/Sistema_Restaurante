@@ -63,6 +63,11 @@ describe("Button: variantes e tamanhos do tema", () => {
     expect(buttonVariants({ variant: "secondary" })).toContain("bg-secondary");
   });
 
+  it("principal escurece para o vermelho escuro no hover (manual OrderMenu, spec 021)", () => {
+    expect(buttonVariants()).toContain("hover:bg-primary-hover");
+    expect(buttonVariants()).not.toContain("hover:bg-primary/90");
+  });
+
   it("tamanho xl (48 px) para toque na cozinha e no caixa", () => {
     render(<Button size="xl">Começar preparo</Button>);
     expect(screen.getByRole("button", { name: "Começar preparo" }).className).toContain("h-12");
