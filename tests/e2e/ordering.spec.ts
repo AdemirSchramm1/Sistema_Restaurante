@@ -9,6 +9,7 @@ import {
   newItem,
   qrPath,
   tableCard,
+  useTableTabs,
 } from "./ordering-helpers";
 
 const phone = devices["Pixel 7"];
@@ -21,6 +22,7 @@ test("do QR code da mesa à entrega, com adicionar e tirar por botão (specs 009
   test.setTimeout(240_000);
   const restaurant = `Lanchonete QR ${Date.now()}`;
   await signUp(page, restaurant);
+  await useTableTabs(page);
 
   // Cadastro: X-Burger R$ 28,00 com cebola que dá para tirar e queijo extra a R$ 3,00 (até 3 vezes).
   await newItem(page, "Pão", "un");
@@ -218,6 +220,7 @@ test("garçom vê Lançar pedido, Garçom, Caixa (só para ver a conta) e Pedido
   test.setTimeout(120_000);
   const a = `Restaurante A ${Date.now()}`;
   await signUp(page, a);
+  await useTableTabs(page);
   await newItem(page, "Arroz", "kg");
   await newDish(page, "Prato da casa", [{ component: "Arroz (kg)", quantity: "200", unit: "g" }], "35,00");
 
@@ -256,6 +259,7 @@ test("garçom vê Lançar pedido, Garçom, Caixa (só para ver a conta) e Pedido
   const bPage = await bContext.newPage();
   const b = `Restaurante B ${Date.now()}`;
   await signUp(bPage, b);
+  await useTableTabs(bPage);
   await createTables(bPage, 1, 1);
   const bTable = await qrPath(bPage, "1");
   await bContext.close();

@@ -1,8 +1,9 @@
 # 10. Comandas (conta por pessoa)
 
 Cada cliente recebe na entrada uma **comanda**: um cartão com número e QR code. Todo pedido é
-lançado na comanda, e o cliente paga no caixa só o que consumiu, mostrando o cartão. É uma **opção**
-do restaurante: o modo **Conta por mesa** continua igual e é o padrão. Spec
+lançado na comanda, e o cliente paga no caixa só o que consumiu, mostrando o cartão. É o **padrão**
+do restaurante novo: o cliente sempre entra, pega a comanda e senta na mesa. O modo **Conta por
+mesa** continua igual, como opção. Spec
 [021](../../../specs/021-comanda-individual/spec.md).
 
 ```text
@@ -21,9 +22,11 @@ Na tela **Comandas** (só o gerente, `tab.mode`), quadro **Modo de conta**:
 
 | Modo | Como funciona |
 |---|---|
-| **Conta por mesa** (padrão) | Uma conta por mesa: o cliente pede pelo QR code da mesa e a mesa paga junta. Tudo como nos capítulos 1 a 9 |
-| **Comanda** | Uma conta por pessoa, na comanda que ela recebe na entrada: garçom, tablet e celular lançam na comanda, e o caixa recebe pela comanda |
+| **Conta por mesa** | Uma conta por mesa: o cliente pede pelo QR code da mesa e a mesa paga junta. Tudo como nos capítulos 1 a 9 |
+| **Comanda** (padrão) | Uma conta por pessoa, na comanda que ela recebe na entrada: garçom, tablet e celular lançam na comanda, e o caixa recebe pela comanda |
 
+- O restaurante novo já começa no modo Comanda (desde 2026-12-04): antes do primeiro cliente, crie e
+  imprima as comandas nesta tela. O restaurante que já existia continua no modo em que estava.
 - **Trocar para Comanda** (ou **Trocar para Conta por mesa**) pede confirmação e diz o que muda.
 - A troca é recusada enquanto houver qualquer conta aberta, de mesa ou de comanda: "Feche todas as
   contas antes de trocar o modo."

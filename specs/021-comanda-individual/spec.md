@@ -6,7 +6,8 @@ plan prontos; implementação espera a aprovação do dono)
 **Pedido do dono** (resumo): hoje a conta é da mesa. O restaurante quer a **opção** de conta por
 pessoa: cada cliente recebe na entrada uma comanda física (cartão com número e QR code), todo pedido
 é lançado na comanda e o cliente paga no caixa apresentando a comanda. O modo atual ("Conta por
-mesa") continua igual e é o padrão.
+mesa") continua igual. **Revisão de 2026-12-04**: o modo Comanda passou a ser o padrão do
+restaurante novo (ver "Revisão de 2026-12-04" abaixo).
 
 ## Contexto
 
@@ -32,6 +33,18 @@ comanda; cozinha, garçom, caixa, pagamentos, turno e relatórios continuam os m
 3. O pedido pelo celular não pergunta a mesa (poucos restaurantes usam este canal).
 4. O tablet continua existindo no modo Comanda.
 
+## Revisão de 2026-12-04 (decisão do dono)
+
+O fluxo do restaurante é sempre o mesmo: o cliente entra, pega a comanda e senta na mesa, peça ele
+pelo celular, pelo garçom ou pelo tablet ("isso é padrão do sistema"). Por isso:
+
+- O restaurante **novo nasce no modo Comanda**. "Conta por mesa" continua como opção: o gerente
+  troca em **Pedidos → Comandas**, com as mesmas regras de antes.
+- O restaurante que já existe continua no modo em que está: a migração `0019_card_mode_default` só
+  muda o padrão da coluna, sem tocar em nenhuma linha.
+- Nada mais muda no comportamento dos dois modos. Os testes das specs 009 a 020 dizem o modo deles:
+  o restaurante de teste é criado e trocado para "Conta por mesa" antes do cenário.
+
 ## Histórias
 
 ### US1 — Escolher o modo de conta (P1)
@@ -46,7 +59,7 @@ recusada.
 **Cenários**
 
 1. A configuração fica na tela **Pedidos → Comandas**, só para o gerente: **Conta por mesa**
-   (padrão de todo restaurante) ou **Comanda**.
+   ou **Comanda** (padrão do restaurante novo desde a revisão de 2026-12-04).
 2. A troca é recusada enquanto houver conta ou comanda aberta: "Feche todas as contas antes de
    trocar o modo."
 3. A troca pede confirmação e vai para a auditoria (de, para, quem e quando).
@@ -228,10 +241,12 @@ pedido e fecha no caixa. O cartão do pedido (cozinha, garçom, consulta, conta)
 
 ## Requisitos
 
-- **FR-001** Modo de conta do restaurante: `Conta por mesa` (padrão) ou `Comanda`; só o gerente troca;
+- **FR-001** Modo de conta do restaurante: `Comanda` (padrão do restaurante novo, revisão de
+  2026-12-04) ou `Conta por mesa`; só o gerente troca;
   troca recusada com conta aberta; troca na auditoria; troca encerra os acessos de celular abertos.
 - **FR-002** No modo "Conta por mesa", nenhum comportamento muda: os testes das specs 009 a 020
-  passam sem edição.
+  passam sem edição. Desde a revisão de 2026-12-04, a única mudança neles é colocar o restaurante de
+  teste em "Conta por mesa" logo depois do cadastro.
 - **FR-003** Comanda: número de 1 a 9999 único no restaurante; QR code com código aleatório de 32
   bytes, imprevisível; ativa ou inativa; criada em faixa (até 500 por vez); trocar QR code; inativar
   e reativar; tudo na auditoria sem o código.

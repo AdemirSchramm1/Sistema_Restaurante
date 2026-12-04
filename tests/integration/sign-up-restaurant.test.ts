@@ -20,8 +20,13 @@ describe("criar a conta do restaurante (spec 001, US5.1)", () => {
     const db = ownerTestDb();
     const id = r.value.restaurantId;
 
-    const rest = await db.execute(sql`select name, timezone from restaurants where id = ${id}`);
-    expect(rest.rows[0]).toEqual({ name: "Cantina da Praça", timezone: "America/Sao_Paulo" });
+    // Spec 021, revisão de 2026-12-04: o restaurante novo já nasce no modo Comanda.
+    const rest = await db.execute(sql`select name, timezone, tab_mode from restaurants where id = ${id}`);
+    expect(rest.rows[0]).toEqual({
+      name: "Cantina da Praça",
+      timezone: "America/Sao_Paulo",
+      tab_mode: "CARD",
+    });
 
     const roles =
       await db.execute(sql`select mr.role from membership_roles mr join memberships m on m.id = mr.membership_id

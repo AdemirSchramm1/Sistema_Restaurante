@@ -1,4 +1,5 @@
 import { inject } from "vitest";
+import { sql } from "drizzle-orm";
 import { createDb, type Db } from "../../src/infra/db/db";
 import { makeDeps } from "../../src/infra/deps";
 import { MemoryMailer } from "../../src/infra/mailer/memory";
@@ -100,7 +101,11 @@ export function testEnv(): TestEnv {
 }
 
 let seq = 0;
-/** Cria restaurante com gerente e devolve o contexto do gerente. */
+/**
+ * Cria restaurante com gerente e devolve o contexto do gerente. O restaurante fica no modo "Conta por
+ * mesa", o dos cenários das specs 009 a 020: o cadastro de verdade nasce em Comanda (spec 021, revisão
+ * de 2026-12-04), e os testes da comanda trocam o modo pelo caso de uso.
+ */
 export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): Promise<RequestContext> {
   seq += 1;
   const email = `gerente${seq}-${Date.now()}@teste.com.br`;
@@ -110,6 +115,9 @@ export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): P
     { channel: "test" },
   );
   if (!r.ok) throw new Error(`signUp falhou: ${JSON.stringify(r.error)}`);
+  await ownerTestDb().execute(
+    sql`update restaurants set tab_mode = 'TABLE' where id = ${r.value.restaurantId}`,
+  );
   return contextFor(r.value, ["MANAGER"]);
 }
 

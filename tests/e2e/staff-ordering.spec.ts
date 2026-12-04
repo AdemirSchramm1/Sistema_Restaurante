@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
-import { createTables, newDish, newItem } from "./ordering-helpers";
+import { createTables, newDish, newItem, useTableTabs } from "./ordering-helpers";
 
 /** Convida e aceita o garçom; devolve a página dele, já logada. */
 async function inviteWaiter(page: Page, browser: Browser, name: string) {
@@ -31,6 +31,7 @@ test("garçom lança na mesa, a cozinha vê quem lançou, cancela o próprio e a
 }) => {
   test.setTimeout(300_000);
   await signUp(page, `Restaurante Garçom ${Date.now()}`);
+  await useTableTabs(page);
   await newItem(page, "Carne", "kg");
   await newItem(page, "Laranja", "kg");
   await newDish(page, "X-Burger", [{ component: "Carne (kg)", quantity: "150", unit: "g" }], "30,00");

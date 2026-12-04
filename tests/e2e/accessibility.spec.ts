@@ -1,7 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { signUp } from "./helpers";
-import { createTables, customize, newAddon, newDish, newItem, openCash, qrPath } from "./ordering-helpers";
+import {
+  createTables,
+  customize,
+  newAddon,
+  newDish,
+  newItem,
+  openCash,
+  qrPath,
+  useTableTabs,
+} from "./ordering-helpers";
 import { login, seedMenu } from "../support/seed";
 import { openTabletMenu } from "../support/tablet";
 
@@ -82,6 +91,7 @@ test("cardápio do celular, tela do prato, cozinha, garçom e telas de pedidos s
 }) => {
   test.setTimeout(180_000);
   await signUp(page, `Pedidos Acessíveis ${Date.now()}`);
+  await useTableTabs(page);
   await newItem(page, "Pão", "un");
   await newItem(page, "Queijo", "kg");
   await newItem(page, "Cebola", "kg");
@@ -178,6 +188,7 @@ test("caixa, conta da mesa, conta impressa, contas fechadas e cancelar depois do
 }) => {
   test.setTimeout(180_000);
   await signUp(page, `Caixa Acessível ${Date.now()}`);
+  await useTableTabs(page);
   await newItem(page, "Laranja", "kg");
   await newDish(page, "Suco", [{ component: "Laranja (kg)", quantity: "300", unit: "g" }], "9,00");
   await createTables(page, 1, 1);
