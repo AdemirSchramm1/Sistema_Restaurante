@@ -121,7 +121,9 @@ export async function seedDemoRestaurant(env: SeedEnv, opts: SeedOptions): Promi
     };
     const state = await deps.tenant(owner.restaurantId, async (repos): Promise<Result<State>> => {
       const name = (await repos.restaurants.get())?.name ?? "";
-      if (await repos.suppliers.findActiveByName(normalizeDescription(MARKER_SUPPLIER)))
+      const marker = normalizeDescription(MARKER_SUPPLIER);
+      const active = await repos.suppliers.list({ status: "active" });
+      if (active.some((s) => normalizeDescription(s.name) === marker))
         return ok({ name, status: "ALREADY_SEEDED" });
       if (await repos.cashSessions.current()) return ok({ name, status: "CASH_SESSION_OPEN" });
       const used =
@@ -285,8 +287,12 @@ async function buildCatalog(
     });
     const duplicate = !created.ok && created.error.code === "ITEM_DUPLICATE_DESCRIPTION";
     const id: string = duplicate
-      ? (await read((repos) =>
-          repos.items.findActiveByDescription(subgroupId, normalizeDescription(it.description)),
+      ? (await read(async (repos) =>
+          (
+            await repos.items.list({ subgroupId, status: "active", page: 1, pageSize: 1000 })
+          ).rows.find(
+            (row) => normalizeDescription(row.description) === normalizeDescription(it.description),
+          ),
         ))!.id
       : must(created, `item ${it.description}`).id;
     items.set(it.key, id);
@@ -317,7 +323,11 @@ async function buildCatalog(
   const lines = (ls: DemoLine[]): RecipeLineData[] =>
     ls.map((l) => ({ component: ref(l), quantity: d(l[1]), unit: l[2] }));
   const existingRecipe = (name: string) =>
-    read((repos) => repos.recipes.findActiveByName(normalizeDescription(name)));
+    read(async (repos) =>
+      (await repos.recipes.list({ status: "active" })).find(
+        (r) => normalizeDescription(r.name) === normalizeDescription(name),
+      ),
+    );
 
   for (const s of DEMO_SUB_RECIPES) {
     const created = await createRecipe(deps, chef, {
