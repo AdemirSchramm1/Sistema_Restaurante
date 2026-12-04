@@ -83,6 +83,14 @@ Ficam em `tests/screens/layout.ts`, uma por regra da US6:
 As asserções têm teste próprio: `tests/screens/layout.spec.ts` monta páginas quebradas de propósito
 e exige que cada uma **falhe** nelas. Um verde da camada de tela quer dizer alguma coisa.
 
+O axe (`seriousViolations`, em `tests/screens/fixtures.ts`) olha a página parada, como a pessoa a
+vê: antes de rodar, espera as transições de cor acabarem e o `<title>` chegar. Na resposta de uma
+Server Action ou de uma atualização da tela, o Next 16 manda os metadados com uma chave nova a cada
+pedido, num Suspense próprio: o `<title>` antigo sai com o conteúdo antigo e o novo chega por
+streaming, às vezes depois. Num servidor ocupado a página fica uns instantes sem título, e o axe
+acusava "document-title" de vez em quando no Caixa (validação da 021). Página que nunca ganha título
+continua falhando (`layout.spec.ts`).
+
 Specs: `customer-menu.spec.ts` (cardápio do cliente e tela do prato), `section-bar.spec.ts` (8
 seções), `menu-board.spec.ts` (tela Cardápio, página do produto e "Ver como o cliente") e
 `weight.spec.ts` (peso e velocidade, só Chromium). Os dados vêm de `tests/support/seed-menu.mts`,
