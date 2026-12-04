@@ -141,6 +141,13 @@
       "when": 1796345718829,
       "tag": "0019_card_mode_default",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796426833252,
+      "tag": "0020_card_fk_restaurant",
+      "breakpoints": true
     }
   ]
 }

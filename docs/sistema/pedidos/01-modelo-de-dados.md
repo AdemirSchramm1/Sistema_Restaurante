@@ -2,8 +2,8 @@
 
 Migrações `0009_ordering` (feature 009), `0010_addons` (feature 010), `0011_tabs` (feature 011,
 [conta da mesa](#conta-da-mesa-feature-011)), `0013_menu_editing` (feature 013,
-[cardápio editável](#cardápio-editável-feature-013)), `0018_tab_cards` e `0019_card_mode_default`
-(feature 021, [comanda](#comanda-feature-021)). Toda tabela nova tem
+[cardápio editável](#cardápio-editável-feature-013)), `0018_tab_cards`, `0019_card_mode_default` e
+`0020_card_fk_restaurant` (feature 021, [comanda](#comanda-feature-021)). Toda tabela nova tem
 `id uuid` (UUID v7 gerado na aplicação), `restaurant_id`, `created_at`, `created_by`, RLS
 `tenant_isolation` (ver [ADR 0004](../adr/0004-rls-tenant.md)) e `GRANT` para `app_user`; essas
 colunas ficam omitidas abaixo. Dinheiro em `numeric(12,2)`, quantidade em `numeric(14,4)`.
@@ -278,14 +278,21 @@ erDiagram
 Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaurante, criação nem
 `number`.
 
+Comanda só do próprio restaurante (migração `0020_card_fk_restaurant`, validação da 021): as
+chaves de `table_tabs`, `orders` e `menu_accesses` são `(card_id, restaurant_id)` →
+`tab_cards (id, restaurant_id)` (`table_tabs_card_fk`, `orders_card_fk`, `menu_accesses_card_fk`),
+com o índice único `tab_cards_id_restaurant` como alvo. A chave estrangeira não passa pelo RLS: com
+só `card_id`, o banco aceitava a comanda de outro restaurante (é o jeito do `recipes_menu_section_fk`
+da 013).
+
 ### Colunas novas em tabelas existentes
 
 | Tabela | Mudança |
 |---|---|
 | `restaurants` | `tab_mode` (enum `tab_mode`: `TABLE`, `CARD`), `default 'CARD'` (migração `0019_card_mode_default`; era `'TABLE'`, e os restaurantes de antes ficaram como estavam). Trocar exige nenhuma conta aberta, com `for update` na linha do restaurante |
-| `table_tabs` | `table_id` aceita nulo; `card_id` → `tab_cards`. Check `table_tabs_one_owner`: `num_nonnulls(table_id, card_id) = 1`. Único parcial `table_tabs_one_open_card (restaurant_id, card_id) where status = 'OPEN' and card_id is not null` (uma conta aberta por comanda, sob concorrência); `table_tabs_one_open` da mesa não mudou. Índice `table_tabs_card (restaurant_id, card_id, closed_day)` para Contas fechadas. O gatilho `app_tab_fixed` também não deixa trocar `card_id` |
-| `orders` | `table_id` aceita nulo; `card_id` → `tab_cards`, igual ao da conta. Check `orders_owner_shape`: `table_id is not null or (card_id is not null and source = 'QR')` (só o celular pela comanda não tem mesa). Índice `orders_card_day (restaurant_id, card_id, business_day)`. `app_order_status_only` também protege `card_id` |
-| `menu_accesses` | `table_id` aceita nulo; `card_id` → `tab_cards`. Check `menu_accesses_owner`: acesso `QR` tem a mesa **ou** a comanda; `TABLET` só a mesa. Índice `menu_accesses_card (restaurant_id, card_id, expires_at)`. Motivos novos de fim: `MODE_CHANGED` (troca do modo) e `CARD_ROTATED` (Trocar QR code). `app_menu_access_frozen` também protege `card_id` |
+| `table_tabs` | `table_id` aceita nulo; `card_id` → comanda do mesmo restaurante (`table_tabs_card_fk`). Check `table_tabs_one_owner`: `num_nonnulls(table_id, card_id) = 1`. Único parcial `table_tabs_one_open_card (restaurant_id, card_id) where status = 'OPEN' and card_id is not null` (uma conta aberta por comanda, sob concorrência); `table_tabs_one_open` da mesa não mudou. Índice `table_tabs_card (restaurant_id, card_id, closed_day)` para Contas fechadas. O gatilho `app_tab_fixed` também não deixa trocar `card_id` |
+| `orders` | `table_id` aceita nulo; `card_id` → comanda do mesmo restaurante (`orders_card_fk`), igual ao da conta. Check `orders_owner_shape`: `table_id is not null or (card_id is not null and source = 'QR')` (só o celular pela comanda não tem mesa). Índice `orders_card_day (restaurant_id, card_id, business_day)`. `app_order_status_only` também protege `card_id` |
+| `menu_accesses` | `table_id` aceita nulo; `card_id` → comanda do mesmo restaurante (`menu_accesses_card_fk`). Check `menu_accesses_owner`: acesso `QR` tem a mesa **ou** a comanda; `TABLET` só a mesa. Índice `menu_accesses_card (restaurant_id, card_id, expires_at)`. Motivos novos de fim: `MODE_CHANGED` (troca do modo) e `CARD_ROTATED` (Trocar QR code). `app_menu_access_frozen` também protege `card_id` |
 
 Os índices novos são parciais (`where card_id is not null`): as contas, os pedidos e os acessos de
 mesa não entram neles, e as consultas do modo mesa não mudam de plano. `tab_payments`, `tab_events`,
