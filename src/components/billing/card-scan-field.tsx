@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LazyQrReader } from "@/components/qr-reader/lazy-qr-reader";
 import { messageFor } from "@/components/forms/error-messages";
+import { useCardScanner } from "./card-scanner";
 
 /** A ação do servidor: achou a conta, vai para ela (não volta); senão, o porquê. */
 export type OpenCardFn = (input: CardInput) => Promise<ActionState>;
@@ -21,13 +22,18 @@ const NO_ANSWER_TEXT = "Sem resposta do servidor. Tente de novo.";
  * "Ler comanda" no Caixa (spec 021, US4-1 e US4-5): o campo fica com o foco para o leitor USB, que
  * digita o endereço do QR code e o Enter; também o número digitado e a câmera. Depois de cada leitura
  * o campo fica limpo para o próximo cartão. O número digitado também filtra a lista (`onSearch`).
+ * Com o foco fora do campo (o caixa clicou em outro lugar), a leitura do leitor vale do mesmo jeito
+ * (`useCardScanner`) e o foco volta ao campo.
  */
 export function CardScanField({
   open,
   onSearch,
+  now,
 }: {
   open: OpenCardFn;
   onSearch?: (number: number | null) => void;
+  /** Relógio das teclas do leitor; os testes trocam. */
+  now?: () => number;
 }) {
   const [text, setText] = useState("");
   const [camera, setCamera] = useState(false);
@@ -61,6 +67,13 @@ export function CardScanField({
     if (card.ok) void check(card.value);
     else setMessage(/^\s*\d+\s*$/.test(raw) ? NUMBER_TEXT : NOT_A_CARD_TEXT);
   };
+
+  useCardScanner(
+    (card) => {
+      if (!busy) void check(card);
+    },
+    { now, skip: input },
+  );
 
   const onRead = (scanned: string) => {
     setCamera(false);

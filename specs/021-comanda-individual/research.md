@@ -144,7 +144,15 @@ e trocar pelo `barcode-detector` é mudar um arquivo. Licença Apache-2.0 (compa
   não é de uma comanda."); `formatCardNumber(45) → "045"`; `parseCardNumber("045") → 45`; faixa de
   criação (1 a 9999, até 500). O servidor sempre confere que a comanda é do restaurante e está ativa.
 - Leitor USB no caixa: campo `input` com foco que, no Enter, manda o texto para o mesmo
-  `cardCodeFromScan`. Nada de escutar teclado na página inteira.
+  `cardCodeFromScan`. ~~Nada de escutar teclado na página inteira.~~
+- **Revisto em 2026-12-04** (validação da 021, achado 1): só o campo não bastava. Depois de um clique
+  fora dele a leitura se perdia, e na conta da comanda o leitor escrevia o endereço dentro do Valor
+  do pagamento. Agora `useCardScanner` (`src/components/billing/card-scanner.tsx`) ouve o teclado na
+  página do Caixa e da conta da comanda e reconhece a rajada do leitor (`scan-burst.ts`: no máximo
+  50 ms entre as teclas, 20 caracteres ou mais, terminando em Enter, com o endereço do cartão). Uma
+  pessoa digitando não chega perto desse ritmo. Na leitura, o Enter não envia o formulário do foco,
+  o campo volta ao valor de antes da rajada e a conta da comanda abre. O campo Ler comanda continua
+  cuidando das próprias leituras.
 
 ## R8. Rota pública da comanda
 

@@ -8,10 +8,12 @@ import { can } from "@/domain/access/permissions";
 import {
   addPaymentAction,
   closeTabAction,
+  openCardTabAction,
   removePaymentAction,
   reopenTabAction,
   setServiceWaivedAction,
 } from "@/actions/billing";
+import { CardScanListener } from "@/components/billing/card-scanner";
 import { CloseTabForm, PaymentList } from "@/components/billing/payment-form";
 import { PaymentPanel } from "@/components/billing/payment-panel";
 import { ServiceChargeToggle } from "@/components/billing/service-charge";
@@ -32,6 +34,7 @@ export const dynamic = "force-dynamic";
 /**
  * Conta da mesa (spec 011) ou da comanda (spec 021): aberta ou fechada. A aberta atualiza sozinha
  * a cada 10 segundos e, para quem recebe (gerente e caixa), tem o pagamento, a taxa e o fechamento.
+ * Na conta da comanda, o leitor USB abre a conta do próximo cartão, com o foco onde estiver.
  */
 export default async function Page({ params }: PageProps<"/caixa/[id]">) {
   const ctx = await requireContext();
@@ -77,6 +80,7 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
           </>
         }
       />
+      {t.cardNumber != null && <CardScanListener open={openCardTabAction} />}
       <TabDetail tab={view} timezone={t.timezone}>
         {canPay && owing && (
           <Card className="grid gap-3">

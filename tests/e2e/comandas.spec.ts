@@ -214,12 +214,13 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
     await deliver(page, "Pedido 3, Comanda 047 · celular", "Comanda 047 · celular, pedido 3");
     await deliver(page, "Pedido 4, Mesa 12 · Comanda 048", "Mesa 12 · Comanda 048, pedido 4");
 
-    // 8. Caixa: a 045 pelo leitor USB (o endereço e o Enter), só com o X-Burger, em Pix.
+    // 8. Caixa: a 045 pelo leitor USB (o endereço e o Enter, digitados em rajada), só com o
+    // X-Burger, em Pix. O caixa clicou fora do campo Ler comanda antes: a leitura vale do mesmo jeito.
     await openCash(page);
     expect(await seriousViolations(page), "caixa com Ler comanda").toEqual([]);
-    const reader = page.getByLabel("Ler comanda");
-    await reader.fill(`${BASE}/c/${code(45)}`);
-    await reader.press("Enter");
+    await page.getByRole("heading", { name: "Caixa", level: 1 }).click();
+    await page.keyboard.type(`${BASE}/c/${code(45)}`);
+    await page.keyboard.press("Enter");
     await payAndClose(page, "Comanda 045", { products: ["X-Burger"], total: "R$ 30,80", method: "Pix" });
     await expect(page).toHaveURL(/\/caixa\?comanda=45$/);
 
@@ -238,7 +239,22 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
     });
     await expect(cashier).toHaveURL(/\/caixa\?comanda=46$/);
 
-    // A 047 pelo número, no débito: o celular dela vê que a comanda foi fechada.
+    // A 047 pela lista de contas abertas. Com o foco no Valor dela, o leitor lê a 048: abre a conta
+    // da 048, e o Enter da leitura não lança pagamento na 047. A 048 no crédito.
+    await page.goto("/caixa");
+    await page.getByRole("link", { name: /Comanda 047/ }).click();
+    await expect(page.getByRole("heading", { name: "Comanda 047 · conta aberta" })).toBeVisible();
+    await page.getByRole("form", { name: "Lançar pagamento" }).getByLabel("Valor (R$)").click();
+    await page.keyboard.type(`${BASE}/c/${code(48)}`);
+    await page.keyboard.press("Enter");
+    await payAndClose(page, "Comanda 048", {
+      products: ["Água"],
+      total: "R$ 5,50",
+      method: "Cartão de crédito",
+    });
+
+    // A 047 pelo número, no débito: o celular dela vê que a comanda foi fechada. Uma comanda livre
+    // diz que está sem consumo.
     await page.goto("/caixa");
     await page.getByLabel("Ler comanda").fill("47");
     await page.getByLabel("Ler comanda").press("Enter");
@@ -249,15 +265,6 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
     });
     await phone.reload();
     await expect(phone.getByText("Esta comanda foi fechada.")).toBeVisible();
-
-    // A 048 pela lista de contas abertas, no crédito. Uma comanda livre diz que está sem consumo.
-    await page.goto("/caixa");
-    await page.getByRole("link", { name: /Comanda 048/ }).click();
-    await payAndClose(page, "Comanda 048", {
-      products: ["Água"],
-      total: "R$ 5,50",
-      method: "Cartão de crédito",
-    });
     await page.getByLabel("Ler comanda").fill("50");
     await page.getByLabel("Ler comanda").press("Enter");
     await expect(page.getByText("Comanda 050 sem consumo.")).toBeVisible();
