@@ -273,3 +273,37 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
     for (const b of opened) await b.close();
   }
 });
+
+/**
+ * Se o Caixa, aberto num navegador novo (sem nada no cache), baixa o código da comanda. A marca é um
+ * texto que só existe em card-desk.tsx, sem o "ú", que o build escreve como "\\xfa".
+ */
+async function caixaLoadsCardDesk(browser: Browser, s: Seeded): Promise<boolean> {
+  const page = await signedIn(browser, s);
+  const bodies: Promise<string>[] = [];
+  page.on("response", (r) => {
+    if (r.request().resourceType() === "script") bodies.push(r.text().catch(() => ""));
+  });
+  await page.goto("/caixa");
+  await expect(page.getByRole("heading", { level: 1, name: "Caixa" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const scripts = await Promise.all(bodies);
+  await page.context().close();
+  return scripts.some((js) => js.includes("Nenhuma comanda aberta com o n"));
+}
+
+test("o Caixa só baixa o código da comanda no modo Comanda (validação da 021, achado 6)", async ({
+  browser,
+  page,
+}) => {
+  const s = seedMenu("board", "comandas");
+  expect(await caixaLoadsCardDesk(browser, s), "Caixa no modo Conta por mesa").toBe(false);
+
+  await login(page, s.manager, s.password);
+  await page.goto("/pedidos/comandas");
+  const mode = page.getByRole("region", { name: "Modo de conta" });
+  await mode.getByRole("button", { name: "Trocar para Comanda" }).click();
+  await mode.getByRole("button", { name: "Sim, trocar para Comanda" }).click();
+  await expect(mode.getByText("Modo de agora: Comanda")).toBeVisible();
+  expect(await caixaLoadsCardDesk(browser, s), "Caixa no modo Comanda").toBe(true);
+});
