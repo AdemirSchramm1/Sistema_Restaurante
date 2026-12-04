@@ -132,6 +132,13 @@ Tela **Caixa** no modo Comanda: o campo **Ler comanda** fica com o foco e recebe
 digita o endereço do QR code e o Enter). Também dá para tocar em **Câmera** (a traseira) ou digitar o
 número e **Abrir**. Abre a conta da comanda, com os pedidos, subtotal, serviço, total, pago e falta.
 
+O leitor USB funciona com o foco em qualquer lugar do Caixa e da conta da comanda: o caixa não
+precisa clicar antes no campo. O sistema reconhece a leitura pela rajada de teclas (bem mais rápida
+que uma pessoa digitando) com o endereço do cartão e o Enter. Se o foco estava num campo (o **Valor**
+do pagamento, por exemplo), o que o leitor escreveu sai dele e o Enter da leitura não lança nada: só
+abre a conta da comanda lida. Na conta de uma comanda, passar o cartão de outro cliente abre a conta
+dele.
+
 - Embaixo, as **comandas com conta aberta**, a mais antiga primeiro: "Comanda 045", onde pediu
   ("Mesas 12 e 14 · celular"), há quanto tempo, total, falta e pedidos não entregues. O número
   digitado filtra a lista.

@@ -93,10 +93,12 @@ describe("leitor USB fora do campo Ler comanda (spec 021, US4-1)", () => {
     const { amount, submit } = screenWith(open);
     amount.focus();
     clock.t += 500;
+    // O Enter segue para o formulário (o navegador envia; o jsdom não, então o teste envia).
+    expect(await keys(amount, "74,80", 150)).toBe(true);
     fireEvent.submit(amount.closest("form")!);
-    await keys(amount, "74,80", 150);
     expect(open).not.toHaveBeenCalled();
     expect(amount.value).toBe("74,80");
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 
   it("comanda livre, inválida ou sem resposta: o aviso aparece na tela", async () => {
@@ -134,5 +136,42 @@ describe("leitor USB fora do campo Ler comanda (spec 021, US4-1)", () => {
     clock.t += 500;
     expect(await keys(document.body, url, 8)).toBe(true);
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("num campo de texto longo (observação) o texto também volta; o relógio padrão é o do navegador", async () => {
+    const open = going();
+    render(
+      <>
+        <CardScanListener open={open} />
+        <textarea aria-label="Observação" defaultValue="sem gelo" />
+      </>,
+    );
+    const note = screen.getByLabelText("Observação") as HTMLTextAreaElement;
+    note.focus();
+    // Sem `now`, vale o relógio do navegador: as teclas daqui saem juntas, como as do leitor.
+    for (const ch of url)
+      if (fireEvent.keyDown(note, { key: ch }))
+        fireEvent.change(note, { target: { value: note.value + ch } });
+    await act(async () => {
+      fireEvent.keyDown(note, { key: "Enter" });
+    });
+    expect(open).toHaveBeenCalledWith({ code });
+    expect(note.value).toBe("sem gelo");
+  });
+
+  it("leitura sem nada escrito no campo do foco (o leitor só mandou o Enter ali) não mexe no campo", async () => {
+    const open = going();
+    const { amount } = screenWith(open);
+    clock.t += 500;
+    for (const ch of url) {
+      clock.t += 8;
+      fireEvent.keyDown(amount, { key: ch });
+    }
+    clock.t += 8;
+    await act(async () => {
+      fireEvent.keyDown(amount, { key: "Enter" });
+    });
+    expect(open).toHaveBeenCalledWith({ code });
+    expect(amount.value).toBe("");
   });
 });

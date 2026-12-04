@@ -204,4 +204,15 @@ describe("leitor USB com o foco fora do campo Ler comanda (spec 021, US4-1)", ()
     await act(async () => fireEvent.submit(input.closest("form")!));
     expect(open).toHaveBeenCalledTimes(1);
   });
+
+  it("enquanto pergunta ao servidor, outra leitura fora do campo espera", async () => {
+    const open = vi.fn<OpenCardFn>(() => new Promise(() => undefined));
+    render(<CardScanField open={open} now={() => clock.t} />);
+    const input = screen.getByLabelText("Ler comanda") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "45" } });
+    await act(async () => fireEvent.submit(input.closest("form")!));
+    input.blur();
+    await scanner(document.body, `https://app.exemplo.com.br/c/${code}`);
+    expect(open).toHaveBeenCalledTimes(1);
+  });
 });
