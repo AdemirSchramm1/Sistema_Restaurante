@@ -104,16 +104,18 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
     });
   });
 
-  it("modo de conta do restaurante: Conta por mesa por padrão", async () => {
+  it("modo de conta do restaurante: Comanda por padrão (revisão de 2026-12-04)", async () => {
     const env = testEnv();
     const r = await newRestaurant(env);
     await inTx(async (c) => {
       expect(
-        (await c.query("select tab_mode from restaurants where id = $1", [r.restaurantId])).rows[0],
-      ).toEqual({
-        tab_mode: "TABLE",
-      });
-      expect(await fails(c, "update restaurants set tab_mode = 'CARD' where id = $1", [r.restaurantId])).toBe(
+        (
+          await c.query(
+            "select column_default from information_schema.columns where table_name = 'restaurants' and column_name = 'tab_mode'",
+          )
+        ).rows[0],
+      ).toEqual({ column_default: "'CARD'::tab_mode" });
+      expect(await fails(c, "update restaurants set tab_mode = 'TABLE' where id = $1", [r.restaurantId])).toBe(
         "OK",
       );
       expect(await fails(c, "update restaurants set tab_mode = 'X' where id = $1", [r.restaurantId])).toMatch(
