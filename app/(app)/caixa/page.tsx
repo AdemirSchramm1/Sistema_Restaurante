@@ -12,7 +12,7 @@ import { getServiceChargeSettings } from "@/application/billing/settings";
 import { openCardTabAction, setServiceChargeRateAction } from "@/actions/billing";
 import { can } from "@/domain/access/permissions";
 import { OpenTabs, type OpenTabCard } from "@/components/billing/open-tabs";
-import { CardDesk } from "@/components/billing/card-desk";
+import { LazyCardDesk } from "@/components/billing/lazy-card-desk";
 import { ServiceRateForm } from "@/components/billing/service-charge";
 import { AutoRefresh } from "@/components/ordering/auto-refresh";
 import { NoAccess } from "@/components/layout/no-access";
@@ -90,7 +90,7 @@ export default async function Page({ searchParams }: PageProps<"/caixa">) {
       )}
       {closed && <Alert tone="success">{closed}</Alert>}
       {cardMode ? (
-        <CardDesk tabs={tabs} serverNow={r.value.serverNow} open={openCardTabAction} />
+        <LazyCardDesk tabs={tabs} serverNow={r.value.serverNow} open={openCardTabAction} />
       ) : (
         <OpenTabs serverNow={r.value.serverNow} tabs={tabs} />
       )}
