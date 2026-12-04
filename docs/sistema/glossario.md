@@ -143,7 +143,7 @@
 | Trocar QR code da comanda | – | `rotateCardQr`; acessos acabam com `CARD_ROTATED` | O cartão impresso antigo para de funcionar |
 | Inativar / Reativar comanda | – | `setCardActive` | Inativa não aceita pedido; a conta aberta continua no Caixa |
 | Criar comandas | – | `createCards` (`cardRange`, até 500) | Cria as que faltam e diz quais já existiam (`numberRanges`) |
-| Modo de conta | – | `tab_mode` (`TabMode`: `TABLE`, `CARD`) | "Conta por mesa" (padrão) ou "Comanda"; troca só sem conta aberta (`checkModeChange`) e encerra os acessos de celular (`MODE_CHANGED`) |
+| Modo de conta | – | `tab_mode` (`TabMode`: `TABLE`, `CARD`) | "Comanda" (padrão do restaurante novo) ou "Conta por mesa"; troca só sem conta aberta (`checkModeChange`) e encerra os acessos de celular (`MODE_CHANGED`) |
 | Conta da comanda | – | `table_tabs.card_id` (`table_tab` com dono comanda) | Uma conta aberta por comanda (`table_tabs_one_open_card`); dono é a mesa **ou** a comanda |
 | Comanda do pedido | – | `orders.card_id` | Pedido do celular pela comanda não tem mesa (`orders_owner_shape`) |
 | De onde veio o pedido | – | `orderPlace`, `tabOwnerLabel` | "Mesa 12 · Comanda 045", "Mesa 12 · tablet · Comanda 045", "Comanda 045 · celular" |

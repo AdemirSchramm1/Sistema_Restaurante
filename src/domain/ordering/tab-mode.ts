@@ -1,8 +1,8 @@
 import { err, ok, type Result } from "../shared/result";
 
 /**
- * Modo de conta do restaurante (spec 021, FR-001): "Conta por mesa" (padrão, specs 011 e 014) ou
- * "Comanda" (uma conta por pessoa, no cartão).
+ * Modo de conta do restaurante (spec 021, FR-001): "Comanda" (uma conta por pessoa, no cartão; padrão
+ * do restaurante novo desde 2026-12-04) ou "Conta por mesa" (specs 011 e 014).
  */
 export const TAB_MODES = ["TABLE", "CARD"] as const;
 export type TabMode = (typeof TAB_MODES)[number];

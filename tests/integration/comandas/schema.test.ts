@@ -115,9 +115,9 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
           )
         ).rows[0],
       ).toEqual({ column_default: "'CARD'::tab_mode" });
-      expect(await fails(c, "update restaurants set tab_mode = 'TABLE' where id = $1", [r.restaurantId])).toBe(
-        "OK",
-      );
+      expect(
+        await fails(c, "update restaurants set tab_mode = 'TABLE' where id = $1", [r.restaurantId]),
+      ).toBe("OK");
       expect(await fails(c, "update restaurants set tab_mode = 'X' where id = $1", [r.restaurantId])).toMatch(
         /invalid input value for enum tab_mode/,
       );

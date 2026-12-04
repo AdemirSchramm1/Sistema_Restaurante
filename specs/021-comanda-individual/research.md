@@ -81,7 +81,8 @@ foi recusada: girar o segredo invalida todos os cartões e é mais uma chave par
 
 ## R4. Modo de conta e corrida com o pedido
 
-- `restaurants.tab_mode` (enum `tab_mode`: `TABLE`, `CARD`), `not null default 'TABLE'`.
+- `restaurants.tab_mode` (enum `tab_mode`: `TABLE`, `CARD`), `not null default 'TABLE'`. **Revisto
+  em 2026-12-04**: o padrão passou a `'CARD'` (migração `0019_card_mode_default`), por decisão do dono.
 - O pedido lê o modo **na mesma consulta** que já lê a taxa de serviço (`billingSettings.forOrder()`),
   agora com `for key share` na linha do restaurante: nenhuma ida a mais.
 - A troca faz `select … for update` na linha do restaurante, conta as contas abertas, grava o modo

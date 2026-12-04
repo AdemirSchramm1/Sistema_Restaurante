@@ -1,6 +1,15 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
-import { createTables, customize, newAddon, newDish, newItem, openCash, qrPath } from "./ordering-helpers";
+import {
+  createTables,
+  customize,
+  newAddon,
+  newDish,
+  newItem,
+  openCash,
+  qrPath,
+  useTableTabs,
+} from "./ordering-helpers";
 
 const phone = devices["Pixel 7"];
 
@@ -45,6 +54,7 @@ test("do pedido à conta fechada: divisão, troco, mesa livre, contas e baixa do
   test.setTimeout(300_000);
   const restaurant = `Restaurante Conta ${Date.now()}`;
   await signUp(page, restaurant);
+  await useTableTabs(page);
 
   // Cadastro: X-Burger R$ 28,00 (+ queijo R$ 3,00, sem cebola) e Suco R$ 9,00; 1 kg de queijo a R$ 50,00.
   await newItem(page, "Pão", "un");

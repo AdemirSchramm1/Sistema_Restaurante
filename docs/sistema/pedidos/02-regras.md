@@ -214,7 +214,7 @@ fecha (`REMAINING_NOT_ZERO`) até tirar o pagamento a mais.
 
 ## Comanda (021) — `src/domain/ordering/` e aplicação
 
-- `tab-mode.ts`: `TabMode` `TABLE` (padrão) ou `CARD`. `checkModeChange(atual, novo, contasAbertas)`
+- `tab-mode.ts`: `TabMode` `CARD` (padrão do restaurante novo) ou `TABLE`. `checkModeChange(atual, novo, contasAbertas)`
   recusa com `OPEN_TABS_EXIST` se houver qualquer conta aberta. `orderFitsMode(modo, cardId)`: no
   modo mesa o pedido não tem comanda; no modo Comanda, tem.
 - `setTabMode` (`src/application/ordering/tab-mode.ts`): trava a linha do restaurante

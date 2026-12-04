@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
-import { createTables, newDish, newItem, openCash, qrPath } from "./ordering-helpers";
+import { createTables, newDish, newItem, openCash, qrPath, useTableTabs } from "./ordering-helpers";
 
 /** Violações sérias de acessibilidade (WCAG 2.1 AA), como em accessibility.spec.ts. */
 async function seriousViolations(page: Page) {
@@ -43,6 +43,7 @@ test("caixa do dia: abrir com troco, sangria, reforço, contar sem ver o esperad
 }) => {
   test.setTimeout(300_000);
   await signUp(page, `Restaurante Caixa ${Date.now()}`);
+  await useTableTabs(page);
   await newItem(page, "Carne", "kg");
   await newItem(page, "Laranja", "kg");
   await newDish(page, "X-Burger", [{ component: "Carne (kg)", quantity: "150", unit: "g" }], "30,00");

@@ -37,7 +37,7 @@ Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaura
 
 | Coluna | Regra |
 |---|---|
-| `tab_mode` | Enum novo `tab_mode` (`TABLE`, `CARD`), `not null default 'TABLE'`. Trocar exige nenhuma conta aberta (aplicação, com `for update` na linha; R4) |
+| `tab_mode` | Enum novo `tab_mode` (`TABLE`, `CARD`), `not null default 'CARD'` (era `'TABLE'` até a migração `0019_card_mode_default`, revisão de 2026-12-04; os restaurantes que já existiam ficaram como estavam). Trocar exige nenhuma conta aberta (aplicação, com `for update` na linha; R4) |
 
 ## `table_tabs` (conta) — dono mesa ou comanda
 

@@ -87,6 +87,15 @@ const signed = unwrap(
 const m: RequestContext = { ...signed, roles: ["MANAGER"], origin: { channel: "test" } };
 const audit = () => ({ at: deps.clock.now(), by: m.userId });
 
+// O cadastro nasce em Comanda (spec 021, revisão de 2026-12-04). Este restaurante começa em "Conta
+// por mesa", o modo das telas de 009 a 020; quem pede comandas troca no fim, pelo caso de uso.
+unwrap(
+  await deps.tenant(m.restaurantId, async (repos) => {
+    const { version } = await repos.orderingSettings.lockTabMode();
+    return repos.orderingSettings.setTabMode("TABLE", version, audit());
+  }),
+);
+
 async function member(who: string, name: string, roles: Role[]) {
   const user = unwrap(await deps.auth.createUser({ email: email(who), password: PASSWORD, name }));
   unwrap(

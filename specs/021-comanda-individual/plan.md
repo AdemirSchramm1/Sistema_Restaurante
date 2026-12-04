@@ -4,7 +4,8 @@
 
 ## Resumo
 
-O restaurante escolhe o **modo de conta**: "Conta por mesa" (padrão, como hoje) ou "Comanda". No
+O restaurante escolhe o **modo de conta**: "Conta por mesa" (como hoje) ou "Comanda" (padrão do restaurante novo desde a revisão de
+2026-12-04). No
 modo Comanda, a conta da 011 passa a ter como dono a **comanda** em vez da mesa, e os três canais
 (garçom, tablet, celular) lançam o pedido nela. Pagamentos, turno do caixa, relatórios, cozinha e
 garçom são os mesmos, porque tudo continua pendurado em `table_tabs.id`.
@@ -51,7 +52,7 @@ Detalhe em [data-model.md](data-model.md).
 
 ```text
 tab_cards        nova: number (1..9999, único no restaurante), qr_token (texto, único), qr_rotated_at, active
-restaurants      + tab_mode (TABLE | CARD, padrão TABLE)
+restaurants      + tab_mode (TABLE | CARD, padrão CARD desde a 0019; era TABLE)
 table_tabs       table_id nulo; + card_id; check exatamente um dono;
                  único (restaurant_id, card_id) where status = 'OPEN'   (o da mesa não muda)
 orders           table_id nulo; + card_id; check: mesa, ou comanda com source = 'QR'
