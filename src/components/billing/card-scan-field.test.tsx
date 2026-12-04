@@ -169,3 +169,39 @@ describe("busca pelo número no Caixa (spec 021, US4-4)", () => {
     expect(open).toHaveBeenCalledWith({ number: 45 });
   });
 });
+
+describe("leitor USB com o foco fora do campo Ler comanda (spec 021, US4-1)", () => {
+  const clock = { t: 0 };
+  /** O leitor: teclas com 8 ms entre elas e o Enter, no elemento com o foco. */
+  async function scanner(target: Element, text: string) {
+    clock.t += 500;
+    for (const ch of text) {
+      clock.t += 8;
+      if (fireEvent.keyDown(target, { key: ch }) && target instanceof HTMLInputElement)
+        fireEvent.change(target, { target: { value: target.value + ch } });
+    }
+    clock.t += 8;
+    await act(async () => {
+      fireEvent.keyDown(target, { key: "Enter" });
+    });
+  }
+
+  it("depois de um clique fora, a leitura abre a conta e o foco volta ao campo", async () => {
+    const open = going();
+    render(<CardScanField open={open} now={() => clock.t} />);
+    const input = screen.getByLabelText("Ler comanda") as HTMLInputElement;
+    input.blur();
+    await scanner(document.body, `https://app.exemplo.com.br/c/${code}`);
+    expect(open).toHaveBeenCalledWith({ code });
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("com o foco no próprio campo, a leitura abre a conta uma vez só", async () => {
+    const open = going();
+    render(<CardScanField open={open} now={() => clock.t} />);
+    const input = screen.getByLabelText("Ler comanda") as HTMLInputElement;
+    await scanner(input, `https://app.exemplo.com.br/c/${code}`);
+    await act(async () => fireEvent.submit(input.closest("form")!));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+});
