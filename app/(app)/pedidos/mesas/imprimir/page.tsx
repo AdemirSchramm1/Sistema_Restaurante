@@ -20,10 +20,13 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/mesas/i
   return (
     <div className="grid gap-4">
       <div className="no-print flex flex-wrap items-center gap-3">
-        <TextLink href="/pedidos/mesas">Voltar para as mesas</TextLink>
-        <PrintButton />
+        <TextLink href="/pedidos/mesas" className="inline-flex min-h-11 items-center">
+          Voltar para as mesas
+        </TextLink>
+        <PrintButton size="lg" />
       </div>
-      <ul className="qr-sheet grid grid-cols-2 gap-4 sm:grid-cols-3">
+      {/* Uma coluna no celular: o QR code de 192 px não cabe em duas colunas abaixo de 640 px. */}
+      <ul className="qr-sheet grid grid-cols-1 gap-4 sm:grid-cols-3">
         {r.value.tables.map((t) => (
           <li key={t.id} className="break-inside-avoid">
             <TableQrCard restaurantName={r.value.restaurantName} table={{ ...t, version: 0 }} />
