@@ -12,6 +12,7 @@ import {
   expectSurvivesRotation,
   expectTapTargets,
 } from "./layout";
+import { seriousViolations } from "./fixtures";
 
 /**
  * Teste das próprias asserções de layout (spec 013, TDD-003 e research R9): cada uma passa numa
@@ -367,5 +368,30 @@ test.describe("expectLazyPhotos", () => {
     await serve(page);
     await show(page, body(photo("longe", "lazy")).replaceAll('sizes="100vw"', 'sizes="1200px"'));
     await fails(() => expectLazyPhotos(page, page.locator("img[data-photo]")), /maior que precisa/);
+  });
+});
+
+test.describe("seriousViolations", () => {
+  // Depois de uma Server Action ou de uma atualização da tela, o Next 16 troca o <title> por um novo
+  // que chega por streaming, às vezes depois do conteúdo: num servidor ocupado, a página fica uns
+  // instantes sem <title> e o axe acusava "document-title" de vez em quando (validação da 021).
+  const lateTitle = `<h1>Caixa</h1><script>
+    setTimeout(() => {
+      const t = document.createElement("title");
+      t.textContent = "Caixa · OrderMenu";
+      document.head.append(t);
+    }, 500);
+  </script>`;
+
+  test("espera o <title> que chega por streaming depois do conteúdo", async ({ page }) => {
+    await show(page, lateTitle);
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("falha quando a página não tem <title>", async ({ page }) => {
+    await show(page, `<h1>Caixa</h1>`);
+    expect(await seriousViolations(page)).toEqual([
+      "document-title: Documents must have <title> element to aid in navigation → html",
+    ]);
   });
 });
