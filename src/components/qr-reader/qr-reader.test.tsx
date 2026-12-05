@@ -226,4 +226,61 @@ describe("leitor de QR code (spec 021, R7)", () => {
     await wait(300);
     expect(cam.getUserMedia).toHaveBeenCalledTimes(1);
   });
+
+  // Validação da 021, achado 10: um erro do decodificador num quadro parava a leitura em silêncio.
+  it("um quadro com erro do decodificador não para a leitura: o próximo quadro lê", async () => {
+    const cam = camera();
+    let calls = 0;
+    const decode = vi.fn(async () => {
+      if (calls++ === 0) throw new DOMException("x", "InvalidStateError");
+      return "https://app/c/abc";
+    });
+    const onRead = vi.fn();
+    render(<QrReader {...props} facingMode="environment" onRead={onRead} loadDecoder={async () => decode} />);
+    await wait(500);
+    expect(decode).toHaveBeenCalledTimes(2);
+    expect(onRead).toHaveBeenCalledWith("https://app/c/abc");
+    expect(cam.stop).toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("decodificador com erro em todos os quadros por 3 s: desliga a câmera e mostra a alternativa", async () => {
+    const cam = camera();
+    const decode = vi.fn(async (): Promise<string | null> => {
+      throw new DOMException("x", "NotSupportedError");
+    });
+    render(
+      <QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={async () => decode} />,
+    );
+    await wait(2000);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(cam.stop).not.toHaveBeenCalled();
+    await wait(1500);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Não foi possível usar a câmera. Digite o número da comanda.",
+    );
+    expect(cam.stop).toHaveBeenCalled();
+    const tries = decode.mock.calls.length;
+    setVisibility("hidden");
+    setVisibility("visible");
+    await wait(1000);
+    expect(decode.mock.calls.length).toBe(tries);
+    expect(cam.getUserMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it("erro em quadros soltos, com leituras vazias no meio, não faz desistir", async () => {
+    camera();
+    let calls = 0;
+    const decode = vi.fn(async () => {
+      if (calls++ % 2 === 0) throw new DOMException("x", "InvalidStateError");
+      return null;
+    });
+    render(
+      <QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={async () => decode} />,
+    );
+    await wait(6000);
+    expect(decode.mock.calls.length).toBeGreaterThan(30);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByLabelText("Câmera para ler a comanda").tagName).toBe("VIDEO");
+  });
 });
