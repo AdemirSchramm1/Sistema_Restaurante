@@ -31,6 +31,13 @@
 - Tabelas no plural, `snake_case`. Chave primária `id uuid` (gerado na aplicação, UUID v7).
 - Toda tabela de negócio: `restaurant_id`, `created_at`, `created_by`.
 - Migrações versionadas no repositório; nunca alterar migração já aplicada em produção.
+- Migração com o restaurante funcionando (validação da 021, achado 2): o migrador (`pnpm db:migrate`,
+  `src/infra/db/migrate.ts`) roda todas as migrações pendentes numa transação só e espera no máximo
+  3 s por uma tabela em uso (`lock_timeout`). Passou disso, desiste sem mudar nada e pede para rodar
+  de novo. Rode fora do horário de movimento.
+- Em tabela que já tem dados, checagem e chave estrangeira novas vão com `NOT VALID`: valem para as
+  linhas novas sem ler a tabela inteira com ela travada (a 0014 faz assim). Índice `CONCURRENTLY` não
+  roda dentro da transação do migrador: vai num script à parte.
 - Tabelas de livro (movimentações, auditoria) **não têm `updated_at`**: são só inserção.
 
 ## Entrada (formulários e URL)
