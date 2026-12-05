@@ -247,6 +247,28 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
     });
   });
 
+  it("comanda de outro restaurante: conta, acesso e pedido recusados (validação da 021, achado 4)", async () => {
+    // A chave estrangeira não passa pelo RLS: só com o restaurante nela o banco recusa a comanda alheia.
+    const env = testEnv();
+    const r = await newRestaurant(env);
+    const other = await newRestaurant(env, "Outro Restaurante");
+    await inTx(async (c) => {
+      await addCard(c, ID(1), other.restaurantId, 45);
+      await addCard(c, ID(2), r.restaurantId, 46);
+      await c.query(tab, [ID(10), r.restaurantId, NOW, null, ID(2)]);
+      await c.query(access, [ID(20), r.restaurantId, NOW, null, ID(2), IN20, "QR", "20"]);
+      const place = (id: number, cardId: string) =>
+        fails(c, order, [ID(id), r.restaurantId, NOW, null, cardId, ID(20), id, ID(10), "QR", null]);
+
+      expect(await fails(c, tab, [ID(11), r.restaurantId, NOW, null, ID(1)])).toBe("table_tabs_card_fk");
+      expect(await fails(c, access, [ID(21), r.restaurantId, NOW, null, ID(1), IN20, "QR", "21"])).toBe(
+        "menu_accesses_card_fk",
+      );
+      expect(await place(30, ID(1))).toBe("orders_card_fk");
+      expect(await place(31, ID(2))).toBe("OK");
+    });
+  });
+
   it("as linhas do jeito de antes da 021 continuam valendo: mesa sem comanda", async () => {
     const env = testEnv();
     const r = await newRestaurant(env);

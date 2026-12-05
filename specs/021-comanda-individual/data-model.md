@@ -44,7 +44,7 @@ Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaura
 | Mudança | Regra |
 |---|---|
 | `table_id` | Passa a aceitar nulo |
-| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo |
+| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo. Desde a 0020: `(card_id, restaurant_id)` → `tab_cards (id, restaurant_id)`, comanda do mesmo restaurante |
 | Check `table_tabs_one_owner` | `num_nonnulls(table_id, card_id) = 1` |
 | Índice `table_tabs_one_open` | Sem mudança: `(restaurant_id, table_id) where status = 'OPEN'` |
 | Índice novo `table_tabs_one_open_card` | Único `(restaurant_id, card_id) where status = 'OPEN' and card_id is not null`: uma conta aberta por comanda, só com as contas de comanda (as consultas do modo mesa não mudam de plano; research R1). `TABLE_HAS_OPEN_TAB` vira `CARD_HAS_OPEN_TAB` na reabertura |
@@ -56,7 +56,7 @@ Gatilho `tab_cards_fixed`: `DELETE` recusado; `UPDATE` não troca `id`, restaura
 | Mudança | Regra |
 |---|---|
 | `table_id` | Passa a aceitar nulo |
-| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo; igual ao `card_id` da conta (aplicação; teste de integração confere) |
+| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo (desde a 0020, com o restaurante na chave); igual ao `card_id` da conta (aplicação; teste de integração confere) |
 | Check `orders_owner_shape` | `table_id is not null or (card_id is not null and source = 'QR')` |
 | Gatilho `app_order_status_only` | Também não deixa trocar `card_id` |
 | Índice novo `orders_card_day` | `(restaurant_id, card_id, business_day) where card_id is not null`: filtro por comanda em Pedidos e Vendas |
@@ -70,7 +70,7 @@ comanda; `QR` + comanda sem mesa. `QR` + mesa sem comanda e `STAFF`/`TABLET` sem
 | Mudança | Regra |
 |---|---|
 | `table_id` | Passa a aceitar nulo |
-| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo |
+| `card_id` (nova) | `uuid` → `tab_cards.id`, nulo (desde a 0020, com o restaurante na chave) |
 | Check `menu_accesses_owner` | `(kind = 'QR' and num_nonnulls(table_id, card_id) = 1) or (kind = 'TABLET' and table_id is not null and card_id is null)` |
 | Check `menu_accesses_expiry_by_kind` | Sem mudança |
 | Índice novo `menu_accesses_card` | `(restaurant_id, card_id, expires_at) where card_id is not null` |

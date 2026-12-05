@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   jsonb,
   numeric,
@@ -49,7 +50,8 @@ export const tableTabs = pgTable(
     ...editable,
     /** Dono da conta: a mesa (modo "Conta por mesa") ou a comanda (modo "Comanda"), nunca os dois. */
     tableId: uuid("table_id").references(() => diningTables.id),
-    cardId: uuid("card_id").references(() => tabCards.id),
+    /** Do mesmo restaurante da conta (`table_tabs_card_fk`, validação da 021). */
+    cardId: uuid("card_id"),
     status: tabStatusEnum("status").notNull().default("OPEN"),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     /** Copiada do restaurante ao abrir; nula = sem taxa. */
@@ -76,6 +78,11 @@ export const tableTabs = pgTable(
     index("table_tabs_card")
       .on(t.restaurantId, t.cardId, t.closedDay)
       .where(sql`card_id is not null`),
+    foreignKey({
+      name: "table_tabs_card_fk",
+      columns: [t.cardId, t.restaurantId],
+      foreignColumns: [tabCards.id, tabCards.restaurantId],
+    }),
     check("table_tabs_one_owner", sql`num_nonnulls(table_id, card_id) = 1`),
     index("table_tabs_closed_day").on(t.restaurantId, t.closedDay),
     check("table_tabs_service_rate", sql`service_rate between 0 and 20`),

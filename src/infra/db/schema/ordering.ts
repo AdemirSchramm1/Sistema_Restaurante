@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   numeric,
@@ -98,6 +99,8 @@ export const tabCards = pgTable(
   (t) => [
     uniqueIndex("tab_cards_number").on(t.restaurantId, t.number),
     uniqueIndex("tab_cards_qr_token").on(t.qrToken),
+    // Alvo das chaves com o restaurante: a comanda só vale no restaurante dela (validação da 021).
+    uniqueIndex("tab_cards_id_restaurant").on(t.id, t.restaurantId),
     check("tab_cards_number_range", sql`number between 1 and 9999`),
   ],
 );
@@ -113,8 +116,8 @@ export const menuAccesses = pgTable(
     ...base,
     /** Mesa do QR code ou do tablet; nula no acesso pelo QR code da comanda (spec 021). */
     tableId: uuid("table_id").references(() => diningTables.id),
-    /** Comanda do QR code (spec 021); nula nos acessos da mesa. */
-    cardId: uuid("card_id").references(() => tabCards.id),
+    /** Comanda do QR code (spec 021); nula nos acessos da mesa. Do mesmo restaurante (`menu_accesses_card_fk`). */
+    cardId: uuid("card_id"),
     tokenHash: text("token_hash").notNull().unique(),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
@@ -132,6 +135,11 @@ export const menuAccesses = pgTable(
     index("menu_accesses_card")
       .on(t.restaurantId, t.cardId, t.expiresAt)
       .where(sql`card_id is not null`),
+    foreignKey({
+      name: "menu_accesses_card_fk",
+      columns: [t.cardId, t.restaurantId],
+      foreignColumns: [tabCards.id, tabCards.restaurantId],
+    }),
     check(
       "menu_accesses_owner",
       sql`(kind = 'QR' and num_nonnulls(table_id, card_id) = 1) or (kind = 'TABLET' and table_id is not null and card_id is null)`,
@@ -154,8 +162,8 @@ export const orders = pgTable(
     ...base,
     /** Mesa do pedido; nula só no pedido do celular pelo QR code da comanda (spec 021). */
     tableId: uuid("table_id").references(() => diningTables.id),
-    /** Comanda do pedido (spec 021), a mesma da conta; nula no modo "Conta por mesa". */
-    cardId: uuid("card_id").references(() => tabCards.id),
+    /** Comanda do pedido (spec 021), a mesma da conta; nula no modo "Conta por mesa". Do mesmo restaurante. */
+    cardId: uuid("card_id"),
     /** Só no pedido pelo QR code (spec 015). */
     menuAccessId: uuid("menu_access_id").references(() => menuAccesses.id),
     clientRequestId: uuid("client_request_id").notNull(),
@@ -190,6 +198,11 @@ export const orders = pgTable(
     index("orders_card_day")
       .on(t.restaurantId, t.cardId, t.businessDay)
       .where(sql`card_id is not null`),
+    foreignKey({
+      name: "orders_card_fk",
+      columns: [t.cardId, t.restaurantId],
+      foreignColumns: [tabCards.id, tabCards.restaurantId],
+    }),
     check("orders_owner_shape", sql`table_id is not null or (card_id is not null and source = 'QR')`),
     uniqueIndex("orders_day_number").on(t.restaurantId, t.businessDay, t.number),
     index("orders_open").on(t.restaurantId, t.status, t.submittedAt),
