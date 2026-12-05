@@ -6,8 +6,8 @@ import { OpenTabs, type OpenTabCard } from "./open-tabs";
 
 /**
  * Caixa no modo Comanda (spec 021, US4-1 e US4-4): o campo Ler comanda em cima e as comandas com
- * conta aberta embaixo. O número digitado no campo filtra a lista (a conta de mesa reaberta só
- * aparece na lista inteira).
+ * conta aberta embaixo. O número digitado mostra só aquela comanda, pelo número inteiro como na tela
+ * Comandas: "45" não mostra a 145 (a conta de mesa reaberta só aparece na lista inteira).
  */
 export function CardDesk({
   tabs,
@@ -19,8 +19,7 @@ export function CardDesk({
   open: OpenCardFn;
 }) {
   const [search, setSearch] = useState<number | null>(null);
-  const shown =
-    search === null ? tabs : tabs.filter((t) => t.card && String(t.card.number).includes(String(search)));
+  const shown = search === null ? tabs : tabs.filter((t) => t.card?.number === search);
   return (
     <div className="grid gap-4">
       <CardScanField open={open} onSearch={setSearch} />

@@ -146,7 +146,8 @@ dele.
 
 - Embaixo, as **comandas com conta aberta**, a mais antiga primeiro: "Comanda 045", onde pediu
   ("Mesas 12 e 14 · celular"), há quanto tempo, total, falta e pedidos não entregues. O número
-  digitado filtra a lista.
+  digitado mostra só aquela comanda, pelo número inteiro, como na tela Comandas: "45" mostra a 045,
+  não a 145.
 - Pagamento, troco, dividir, tirar a taxa, tirar pagamento, imprimir, fechar e reabrir seguem as
   regras do [capítulo 5](05-conta-da-mesa.md), com o turno do [capítulo 7](07-caixa-do-dia.md).
   Fechar continua exigindo falta R$ 0,00 e todos os pedidos entregues ou cancelados.
