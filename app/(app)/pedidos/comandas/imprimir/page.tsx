@@ -61,7 +61,8 @@ export default async function Page({ searchParams }: PageProps<"/pedidos/comanda
         </p>
       )}
       {r.ok && r.value.cards.length > 0 && (
-        <ul className="qr-sheet grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        // Uma coluna no celular: o QR code de 160 px não cabe em duas colunas abaixo de 640 px.
+        <ul className="qr-sheet grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {r.value.cards.map((c) => (
             <li key={c.id} className="break-inside-avoid">
               <CardQrCard restaurantName={r.value.restaurantName} card={c} />

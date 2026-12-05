@@ -53,7 +53,7 @@ aparelho, também no WebKit, que não tem câmera falsa. Roda na parte `operacoe
 | Tela | Tamanhos |
 |---|---|
 | Comandas (com a troca de modo aberta) | `celular-android`, `tablet-em-pe`, `computador` |
-| Folha das comandas para imprimir | `tablet-em-pe`, `computador` |
+| Folhas para imprimir: comandas e, com o mesmo cartão, mesas (nada sai do cartão) | `celular-pequeno`, `celular-android`, `celular-iphone`, `tablet-em-pe`, `computador` |
 | Garçom: etapa da comanda com a câmera, Conferir com a comanda, comandas abertas na mesa e grade de mesas | `celular-pequeno`, `celular-android`, `celular-iphone`, `tablet-em-pe` |
 | Tablet da mesa: Leia a sua comanda | `tablet-em-pe`, `tablet-deitado`, `computador` |
 | Cozinha com o pedido da comanda | `tablet-em-pe`, `tablet-deitado`, `computador` |
@@ -75,6 +75,7 @@ Ficam em `tests/screens/layout.ts`, uma por regra da US6:
 | `expectPhotoRatio` | Foto em 4:3, sem deformar |
 | `expectNoBrokenImage` | Nenhuma imagem quebrada |
 | `expectColumns(n)` | Cartões em `n` colunas |
+| `expectInsideCards` | Nada sai do cartão: pega o QR code de largura fixa que invade a coluna vizinha mesmo sem a página rolar |
 | `expectStickyAfterScroll` | A barra de seções fica no topo; rolar a barra não rola a página |
 | `expectReadableAt200` | Com a letra em 200%, nada rola para o lado, corta ou sobrepõe |
 | `expectSurvivesRotation` | Girar o aparelho mantém o carrinho e o que estava no topo da tela |
