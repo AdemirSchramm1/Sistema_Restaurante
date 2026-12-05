@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, seriousViolations, test } from "./fixtures";
-import { expectNoClippedText, expectNoSideScroll, expectTapTargets } from "./layout";
+import { expectInsideCards, expectNoClippedText, expectNoSideScroll, expectTapTargets } from "./layout";
 import { COLOR_MODES, screen } from "./matrix";
 import { openTabletMenu } from "../support/tablet";
 
@@ -14,7 +14,10 @@ import { openTabletMenu } from "../support/tablet";
 test.use({ comandas: true });
 
 const MANAGER = ["celular-android", "tablet-em-pe", "computador"].map(screen);
-const SHEET = ["tablet-em-pe", "computador"].map(screen);
+// As folhas de QR code abrem também no celular do gerente (validação da 021, achado 8).
+const SHEET = ["celular-pequeno", "celular-android", "celular-iphone", "tablet-em-pe", "computador"].map(
+  screen,
+);
 const WAITER = ["celular-pequeno", "celular-android", "celular-iphone", "tablet-em-pe"].map(screen);
 const TABLET = ["tablet-em-pe", "tablet-deitado", "computador"].map(screen);
 const KITCHEN = ["tablet-em-pe", "tablet-deitado", "computador"].map(screen);
@@ -107,12 +110,21 @@ for (const mode of COLOR_MODES) {
   }
 
   for (const size of SHEET) {
-    test.describe(`folha das comandas ${size.name} ${mode}`, () => {
+    test.describe(`folhas de QR code ${size.name} ${mode}`, () => {
       test.use({ viewport: { width: size.width, height: size.height }, colorScheme: mode });
 
       test("folha com os cartões de 045 a 048", async ({ asStaff: page }) => {
         await page.goto("/pedidos/comandas/imprimir?de=45&ate=48");
         await expect(page.getByRole("img", { name: /^QR code da Comanda 04[5-8]$/ })).toHaveCount(4);
+        await expectInsideCards(page.getByRole("figure"));
+        await checkLayout(page);
+      });
+
+      // A folha das mesas tem o mesmo cartão e a mesma grade: o QR code também passava da coluna.
+      test("folha das mesas", async ({ asStaff: page }) => {
+        await page.goto("/pedidos/mesas/imprimir");
+        await expect(page.getByRole("img", { name: "QR code da Mesa 12" })).toBeVisible();
+        await expectInsideCards(page.getByRole("figure"));
         await checkLayout(page);
       });
     });

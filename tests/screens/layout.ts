@@ -219,6 +219,35 @@ export async function expectColumns(cards: Locator, n: number): Promise<void> {
   if (columns !== n) throw new Error(`${columns} colunas na primeira linha, esperava ${n}`);
 }
 
+/**
+ * Nada sai do cartão: cada elemento de dentro fica na caixa do cartão (folhas de QR code, validação
+ * da 021, achado 8). Pega a imagem de largura fixa que passa da coluna estreita e invade a vizinha,
+ * mesmo quando a página não chega a rolar para o lado.
+ */
+export async function expectInsideCards(cards: Locator): Promise<void> {
+  const issues = await cards.evaluateAll((els) =>
+    els.flatMap((card) => {
+      const c = card.getBoundingClientRect();
+      const out = Array.from(card.querySelectorAll("*")).find((e) => {
+        const r = e.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        return (
+          r.left < c.left - 0.5 || r.right > c.right + 0.5 || r.top < c.top - 0.5 || r.bottom > c.bottom + 0.5
+        );
+      });
+      if (!out) return [];
+      const what = out.getAttribute("aria-label") ?? out.textContent?.trim() ?? out.tagName;
+      const r = out.getBoundingClientRect();
+      return [
+        `sai do cartão "${(card.textContent ?? "").trim().slice(0, 30)}": ${what.slice(0, 40)} ` +
+          `(${Math.round(r.left)}..${Math.round(r.right)} num cartão de ${Math.round(c.left)}..${Math.round(c.right)})`,
+      ];
+    }),
+  );
+  if (!(await cards.count())) issues.push("nenhum cartão para conferir");
+  fail(issues);
+}
+
 /** US6.1: a barra continua no topo depois de rolar, e rolar a barra para o lado não rola a página. */
 export async function expectStickyAfterScroll(page: Page, bar: Locator): Promise<void> {
   try {
