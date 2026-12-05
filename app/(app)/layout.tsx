@@ -4,10 +4,12 @@ import { serverDeps } from "@/infra/server";
 import { getShellInfo } from "@/application/shell";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReviewBanner } from "@/components/audit/review-banner";
+import { NoCardsBanner } from "@/components/tab-cards/no-cards-banner";
 
 /**
  * Casco das telas da equipe. Sessão e contexto saem do cache da requisição (spec 012, US4); nome do
- * restaurante, contagem do Repor, itens com saldo negativo (spec 011, FR-007) e o aviso de revisão do gerente (spec 019) vêm numa transação só.
+ * restaurante, contagem do Repor, itens com saldo negativo (spec 011, FR-007) e os avisos do gerente
+ * (revisão da spec 019 e modo Comanda sem comandas, revisão da 021) vêm numa transação só.
  */
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await requireContext();
@@ -22,6 +24,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       cardMode={shell.ok && shell.value.tabMode === "CARD"}
       signOut={signOutAction}
     >
+      {shell.ok && shell.value.noCards && <NoCardsBanner />}
       {shell.ok && Boolean(shell.value.pendingReviewWeeks?.length) && (
         <div className="mb-4">
           <ReviewBanner weeks={shell.value.pendingReviewWeeks!} />

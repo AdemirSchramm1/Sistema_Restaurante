@@ -17,6 +17,11 @@ export type ShellInfo = {
   pendingReviewWeeks: string[] | null;
   /** Só no modo Comanda (spec 021): o menu do gerente ganha Comandas. Na mesma consulta. */
   tabMode?: "CARD";
+  /**
+   * Modo Comanda sem nenhuma comanda criada, para quem cria comandas (revisão da 021): o restaurante
+   * novo nasce assim, e sem comanda nenhum pedido entra.
+   */
+  noCards?: true;
 };
 
 /**
@@ -27,8 +32,9 @@ export type ShellInfo = {
 export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Result<ShellInfo>> {
   const stock = can(ctx.roles, "catalog.read");
   const reviews = can(ctx.roles, "audit.read");
+  const cards = can(ctx.roles, "card.manage");
   return deps.tenant(ctx.restaurantId, async (repos) => {
-    const row = await repos.shell.read({ stock, reviews });
+    const row = await repos.shell.read({ stock, reviews, cards });
     if (!row) return err("NOT_FOUND");
     const thisWeek = weekStartOf(businessDay(deps.clock.now(), row.timezone));
     return ok({
@@ -37,6 +43,7 @@ export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Res
       negativeCount: row.negativeCount,
       pendingReviewWeeks: row.unreviewedWeeks?.filter((w) => w < thisWeek) ?? null,
       ...(row.tabMode === "CARD" && { tabMode: row.tabMode }),
+      ...(row.noCards && { noCards: true as const }),
     });
   });
 }
