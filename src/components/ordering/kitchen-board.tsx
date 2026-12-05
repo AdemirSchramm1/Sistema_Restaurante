@@ -43,7 +43,7 @@ export type KitchenOrderView = {
 
 type StageTone = "info" | "warning" | "success";
 
-/** Colunas na ordem do preparo, com as cores de status do manual OrderMenu (spec 021). */
+/** Colunas na ordem do preparo, com as cores de status do manual OrderMenu (spec 022). */
 const COLUMNS: { status: OrderStatus; title: string; tone: StageTone }[] = [
   { status: "RECEIVED", title: "Recebidos", tone: "info" },
   { status: "PREPARING", title: "Em preparo", tone: "warning" },

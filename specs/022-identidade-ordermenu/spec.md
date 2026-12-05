@@ -1,6 +1,10 @@
-# Feature 021 — Identidade visual OrderMenu
+# Feature 022 — Identidade visual OrderMenu
 
-**Branch**: `claude/021-identidade-ordermenu` · **Criada**: 2026-12-02 · **Status**: em revisão
+**Branch**: `claude/021-identidade-ordermenu` · **Criada**: 2026-12-02 · **Status**: implementada (PR #47,
+2026-12-03)
+
+Nasceu como 021, no mesmo dia da comanda individual, que também saiu 021. Virou 022 em 2026-12-05
+(validação da comanda, achado 11); o nome do ramo continua o de antes.
 
 **Pedido** (Gustavo, 2026-12-02): atualizar a identidade visual do sistema seguindo o manual de
 marca "OrderMenu — Identidade visual, versão 1, dezembro de 2026" (logo, paleta, tipografia e

@@ -1,7 +1,7 @@
 # Feature 021 — Comanda individual
 
-**Branch**: `claude/project-thread-r1ybe8` · **Criada**: 2026-12-03 · **Status**: em revisão (clarify e
-plan prontos; implementação espera a aprovação do dono)
+**Branch**: `claude/project-thread-r1ybe8` · **Criada**: 2026-12-03 · **Status**: implementada (PR #46,
+2026-12-03)
 
 **Pedido do dono** (resumo): hoje a conta é da mesa. O restaurante quer a **opção** de conta por
 pessoa: cada cliente recebe na entrada uma comanda física (cartão com número e QR code), todo pedido

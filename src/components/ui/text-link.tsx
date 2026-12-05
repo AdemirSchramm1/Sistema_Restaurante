@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Link de texto do padrão (spec 012), com sublinhado. Texto vermelho pequeno usa o vermelho escuro
- * do manual OrderMenu (spec 021): o vermelho da marca não passa 4,5:1 sobre os fundos suaves.
+ * do manual OrderMenu (spec 022): o vermelho da marca não passa 4,5:1 sobre os fundos suaves.
  */
 export function TextLink({ className, ...props }: React.ComponentProps<typeof Link>) {
   return (

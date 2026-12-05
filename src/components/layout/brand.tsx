@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export const PRODUCT_NAME = "OrderMenu";
 
 /**
- * Símbolo OrderMenu (spec 021, manual de marca v1): o cloche (tampa de prato) diz que é restaurante;
+ * Símbolo OrderMenu (spec 022, manual de marca v1): o cloche (tampa de prato) diz que é restaurante;
  * a comanda embaixo diz que é pedido. Desenhado só com `currentColor`; o reflexo da tampa e as
  * linhas da comanda são vazados por máscara, então a mesma peça serve na versão principal
  * (`text-primary`), na negativa (branco sobre o vermelho) e no fundo escuro. É enfeite.
