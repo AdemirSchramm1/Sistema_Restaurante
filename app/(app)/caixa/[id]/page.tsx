@@ -28,7 +28,8 @@ import { Printer } from "lucide-react";
 import { tabOwnerLabel } from "@/domain/ordering/order-origin";
 import { buttonVariants } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Conta da mesa" };
+// A mesma para a conta da mesa e a da comanda (validação da 021): o cabeçalho diz de quem é a conta.
+export const metadata: Metadata = { title: "Conta" };
 export const dynamic = "force-dynamic";
 
 /**

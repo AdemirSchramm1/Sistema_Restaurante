@@ -96,6 +96,8 @@ async function payAndClose(
   o: { products: string[]; total: string; method: string; received?: string; change?: string },
 ) {
   await expect(p.getByRole("heading", { name: `${owner} · conta aberta` })).toBeVisible();
+  // A aba do navegador e o leitor de tela não chamam a conta da comanda de "Conta da mesa".
+  await expect(p).toHaveTitle("Conta · OrderMenu");
   const orders = p.getByRole("article", { name: /^Pedido \d+/ });
   await expect(orders).toHaveCount(o.products.length);
   for (const [i, product] of o.products.entries()) await expect(orders.nth(i)).toContainText(product);
