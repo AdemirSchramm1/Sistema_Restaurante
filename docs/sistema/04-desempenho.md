@@ -23,7 +23,8 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
 2. **Contexto numa consulta.** `app_membership_for_user` devolve restaurante, situação do membro e
    papéis de uma vez (`tests/integration/access/context.test.ts`).
 3. **Uma transação por caso de uso, e o mínimo de consultas em série dentro dela.** O casco
-   (`getShellInfo`) lê nome, Repor, saldo negativo e semanas sem revisão numa consulta só
+   (`getShellInfo`) lê nome, Repor, saldo negativo, semanas sem revisão e o modo Comanda sem
+   comandas numa consulta só
    (`ShellRepo`, `tests/integration/performance/shell.test.ts`). A transação do restaurante manda
    `begin` e o `set_config` do RLS numa ida (`withTenantTx`, ADR 0004): uma leitura = 3 idas
    (`tenant-tx.test.ts`). Leitura de lista com filhos usa subconsulta com `json_agg` em vez de uma

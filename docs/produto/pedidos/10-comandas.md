@@ -27,6 +27,12 @@ Na tela **Comandas** (só o gerente, `tab.mode`), quadro **Modo de conta**:
 
 - O restaurante novo já começa no modo Comanda (desde 2026-12-04): antes do primeiro cliente, crie e
   imprima as comandas nesta tela. O restaurante que já existia continua no modo em que estava.
+- No modo Comanda sem nenhuma comanda, nenhum pedido entra. Enquanto for assim, o gerente vê no topo
+  de todas as telas: "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum
+  pedido entra. Crie as comandas ou troque para Conta por mesa." com o link **Ir para Comandas**. O
+  aviso some quando a primeira comanda é criada ou quando o modo volta para Conta por mesa. Na
+  própria tela Comandas ele não aparece: ela já mostra "Nenhuma comanda ainda." e o formulário. Os
+  outros papéis não veem o aviso: só o gerente cria comandas e troca o modo.
 - **Trocar para Comanda** (ou **Trocar para Conta por mesa**) pede confirmação e diz o que muda.
 - A troca é recusada enquanto houver qualquer conta aberta, de mesa ou de comanda: "Feche todas as
   contas antes de trocar o modo."

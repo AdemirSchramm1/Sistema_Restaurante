@@ -5,6 +5,7 @@ import path from "node:path";
 import { qrVideo } from "../support/qr-video";
 import { login, seedMenu, type Seeded } from "../support/seed";
 import { openTabletMenu } from "../support/tablet";
+import { signUp } from "./helpers";
 import { openCash } from "./ordering-helpers";
 
 /**
@@ -272,4 +273,29 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
   } finally {
     for (const b of opened) await b.close();
   }
+});
+
+test("restaurante novo nasce no modo Comanda sem comandas: o gerente vê o aviso até criar a primeira", async ({
+  page,
+}) => {
+  await signUp(page);
+  const banner = page.getByRole("status").filter({ hasText: "ainda não tem comandas" });
+  await expect(banner).toHaveText(
+    "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. " +
+      "Crie as comandas ou troque para Conta por mesa. Ir para Comandas",
+  );
+  expect(await seriousViolations(page), "itens com o aviso").toEqual([]);
+  await banner.getByRole("link", { name: "Ir para Comandas" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Comandas" })).toBeVisible();
+  // A tela Comandas já diz que não há comandas: o aviso não repete.
+  await expect(page.getByText("Nenhuma comanda ainda.")).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  const create = page.getByRole("form", { name: "Criar comandas" });
+  await create.getByLabel("Da comanda").fill("1");
+  await create.getByLabel("até a comanda").fill("10");
+  await create.getByRole("button", { name: "Criar comandas" }).click();
+  await expect(create.getByRole("status")).toHaveText("10 comandas criadas.");
+  await page.goto("/estoque/itens");
+  await expect(page.getByRole("heading", { level: 1, name: "Itens" })).toBeVisible();
+  await expect(banner).toHaveCount(0);
 });
