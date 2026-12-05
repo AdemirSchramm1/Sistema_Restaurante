@@ -167,6 +167,8 @@ test("do pedido à conta fechada: divisão, troco, mesa livre, contas e baixa do
   // Caixa abre a conta: suco riscado fora do total; não fecha enquanto falta pagar.
   await card.click();
   await expect(cashier.getByRole("heading", { name: "Mesa 12 · conta aberta" })).toBeVisible();
+  // O mesmo título da aba na conta da mesa e na da comanda: o cabeçalho da tela diz de quem é a conta.
+  await expect(cashier).toHaveTitle("Conta · OrderMenu");
   const tabUrl = new URL(cashier.url()).pathname;
   await expect(cashier.getByRole("article", { name: "Pedido 2 (cancelado)" })).toContainText(
     "Cancelado: Cliente desistiu",
