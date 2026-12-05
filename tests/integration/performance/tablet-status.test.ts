@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { newRestaurant, ownerTestDb, testEnv } from "../harness";
 import { tablet, tableWithQr } from "../ordering/fixtures";
+import { countingEnv } from "./counting";
 import { tabletStatus } from "../../../src/application/ordering/menu-access";
 
 /**
@@ -9,6 +10,26 @@ import { tabletStatus } from "../../../src/application/ordering/menu-access";
  * do teste e o sinal de vida grava no máximo uma vez por minuto por tablet.
  */
 describe("checagem de 60 tablets (spec 016)", () => {
+  // Validação da 021: com 8 idas por checagem, as 60 juntas esperavam umas pelas outras no pool e
+  // passavam dos 200 ms na máquina da CI. Situação, carimbo e sinal de vida saem de uma consulta só.
+  it("cada checagem faz 4 idas ao banco (cookie, begin com o restaurante, consulta, commit), gravando ou não o sinal de vida", async () => {
+    const env = testEnv();
+    const counting = countingEnv(env);
+    try {
+      const m = await newRestaurant(env);
+      const t = await tableWithQr(env, m, "12");
+      const cookie = await tablet(env, m, t.tableId);
+      counting.take();
+      expect((await tabletStatus(counting.deps, cookie))?.state).toBe("OK");
+      expect(counting.take()).toBe(4);
+      env.clock.advance(30_000);
+      expect((await tabletStatus(counting.deps, cookie))?.state).toBe("OK");
+      expect(counting.take()).toBe(4);
+    } finally {
+      await counting.close();
+    }
+  });
+
   it("60 checagens em paralelo, menos de 200 ms cada, e no máximo uma gravação por tablet por minuto", async () => {
     const env = testEnv();
     const m = await newRestaurant(env);
