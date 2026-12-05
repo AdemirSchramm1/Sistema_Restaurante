@@ -17,7 +17,7 @@ describe("aviso de modo Comanda sem comandas", () => {
     render(<NoCardsBanner />);
     expect(screen.getByRole("status").textContent).toBe(
       "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. " +
-        "Crie as comandas ou troque para Conta por mesa.Ir para Comandas",
+        "Crie as comandas ou troque para Conta por mesa. Ir para Comandas",
     );
     expect(screen.getByRole("link", { name: "Ir para Comandas" }).getAttribute("href")).toBe(
       "/pedidos/comandas",

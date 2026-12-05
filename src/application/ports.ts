@@ -119,10 +119,12 @@ export type ShellRow = {
   negativeCount: number | null;
   /** Só com `reviews`: semanas com exceção sem revisão, inclusive a atual. */
   unreviewedWeeks: string[] | null;
+  /** Só com `cards`: modo Comanda sem nenhuma comanda criada. */
+  noCards: boolean | null;
 };
 
 export interface ShellRepo {
-  read(parts: { stock: boolean; reviews: boolean }): Promise<ShellRow | null>;
+  read(parts: { stock: boolean; reviews: boolean; cards: boolean }): Promise<ShellRow | null>;
 }
 
 /**

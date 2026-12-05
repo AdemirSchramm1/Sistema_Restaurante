@@ -282,7 +282,7 @@ test("restaurante novo nasce no modo Comanda sem comandas: o gerente vê o aviso
   const banner = page.getByRole("status").filter({ hasText: "ainda não tem comandas" });
   await expect(banner).toHaveText(
     "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. " +
-      "Crie as comandas ou troque para Conta por mesa.Ir para Comandas",
+      "Crie as comandas ou troque para Conta por mesa. Ir para Comandas",
   );
   expect(await seriousViolations(page), "itens com o aviso").toEqual([]);
   await banner.getByRole("link", { name: "Ir para Comandas" }).click();
