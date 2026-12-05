@@ -71,21 +71,50 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
     });
   });
 
-  it("sinal de vida: grava no máximo uma vez por minuto", async () => {
+  it("sinal de vida na checagem: grava no máximo uma vez por minuto e nunca no acesso encerrado", async () => {
     const env = testEnv();
     const m = await newRestaurant(env);
     const t = await tableWithQr(env, m, "12");
     const a = tablet(env, t.tableId, "h1");
     await inRepos(env, m, (repos) => repos.menuAccesses.insertTablet(a));
-    const touch = () => inRepos(env, m, (repos) => repos.menuAccesses.touch(a.id, env.clock.now()));
-    expect(await touch()).toBe(true);
+    const check = () => inRepos(env, m, (repos) => repos.menuAccesses.tabletCheck(a.id, env.clock.now()));
+    expect(await check()).toMatchObject({ endReason: null, tableName: "12", tableActive: true });
     const first = env.clock.now();
+    expect(await lastSeen(a.id)).toEqual(first);
     env.clock.advance(30_000);
-    expect(await touch()).toBe(false);
+    await check();
     expect(await lastSeen(a.id)).toEqual(first);
     env.clock.advance(31_000);
-    expect(await touch()).toBe(true);
-    expect(await lastSeen(a.id)).toEqual(env.clock.now());
+    await check();
+    const second = env.clock.now();
+    expect(await lastSeen(a.id)).toEqual(second);
+
+    await inRepos(env, m, (repos) => repos.menuAccesses.end(a.id, env.clock.now(), "RELEASED"));
+    env.clock.advance(61_000);
+    expect(await check()).toMatchObject({ endReason: "RELEASED", tableName: "12" });
+    expect(await lastSeen(a.id)).toEqual(second);
+    expect(
+      await inRepos(env, m, (repos) => repos.menuAccesses.tabletCheck(crypto.randomUUID(), env.clock.now())),
+    ).toBeNull();
+  });
+
+  it("checagem e carimbo da mesa leem o mesmo carimbo e a mesma conta", async () => {
+    const env = testEnv();
+    const m = await newRestaurant(env);
+    const s = await orderingScenario(env, m);
+    const a = tablet(env, s.table.tableId, "h1");
+    await inRepos(env, m, (repos) => repos.menuAccesses.insertTablet(a));
+    const both = () =>
+      inRepos(env, m, async (repos) => ({
+        check: (await repos.menuAccesses.tabletCheck(a.id, env.clock.now()))!,
+        stamp: await repos.orders.tabletStamp(s.table.tableId),
+      }));
+    const empty = await both();
+    expect(empty.check).toMatchObject(empty.stamp);
+    await s.place([s.juice()]);
+    const withOrder = await both();
+    expect(withOrder.check.tabId).not.toBeNull();
+    expect(withOrder.check).toMatchObject(withOrder.stamp);
   });
 
   it("fechar a conta encerra só os acessos do QR code (R6)", async () => {
@@ -111,7 +140,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
     await inRepos(env, m, async (repos) => {
       await repos.tables.setTabletToken(t12.tableId, "tab-12", 1, audit);
       await repos.menuAccesses.insertTablet(a);
-      await repos.menuAccesses.touch(a.id, env.clock.now());
+      await repos.menuAccesses.tabletCheck(a.id, env.clock.now());
       expect(await repos.tables.tabletStatus()).toEqual([
         { tableId: t4.tableId, name: "4", tabletToken: null, version: 1, boundAt: null, lastSeenAt: null },
         {

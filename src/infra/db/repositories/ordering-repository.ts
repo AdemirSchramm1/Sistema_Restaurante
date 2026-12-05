@@ -146,6 +146,19 @@ export function diningTableRepository(tx: Tx, restaurantId: string): DiningTable
   };
 }
 
+/**
+ * Carimbo do tablet (spec 016, R5), com o restaurante em `r`, a mesa em `t` e a conta aberta dela em
+ * `tab`. Soma das versões: muda a cada pedido novo e a cada mudança de situação, mesmo no mesmo instante.
+ */
+const tabletStampCols = sql`r.version as rv, t.version as tv, tab.id as tab_id,
+  (select max(o.status_changed_at)::text from orders o where o.tab_id = tab.id) as changed,
+  (select count(*) || '.' || coalesce(sum(o.version), 0) from orders o where o.tab_id = tab.id) as n`;
+type TabletStampRow = { rv: number; tv: number; tab_id: string | null; changed: string | null; n: string };
+const tabletStampOf = (row: TabletStampRow) => ({
+  tabId: row.tab_id,
+  stamp: [row.rv, row.tv, row.tab_id ?? "-", row.changed ?? "-", row.n].join("|"),
+});
+
 export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRepo {
   /** Encerra os acessos do QR code ainda abertos (da mesa, da comanda ou todos). */
   async function endOpenQr(owner: SQL | undefined, at: Date, reason: MenuAccessEndReason) {
@@ -243,18 +256,40 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
         );
       return r ?? null;
     },
-    async touch(id, now) {
-      const r = await tx
-        .update(menuAccesses)
-        .set({ lastSeenAt: now })
-        .where(
-          and(
-            eq(menuAccesses.id, id),
-            sql`(${menuAccesses.lastSeenAt} is null or ${menuAccesses.lastSeenAt} <= ${now}::timestamptz - make_interval(secs => ${HEARTBEAT_SECONDS}))`,
-          ),
-        )
-        .returning({ id: menuAccesses.id });
-      return r.length === 1;
+    async tabletCheck(id, now) {
+      // O `update` do `with` roda uma vez e até o fim mesmo sem ser lido; a leitura vê o acesso de antes.
+      const r = await tx.execute<
+        TabletStampRow & {
+          end_reason: MenuAccessEndReason | null;
+          name: string;
+          active: boolean;
+          accepting: boolean;
+        }
+      >(
+        sql`with seen as (
+              update menu_accesses set last_seen_at = ${now}
+              where id = ${id} and ended_at is null
+                and (last_seen_at is null
+                  or last_seen_at <= ${now}::timestamptz - make_interval(secs => ${HEARTBEAT_SECONDS}))
+              returning id
+            )
+            select a.end_reason, t.name, t.active, r.accepting_qr_orders as accepting, ${tabletStampCols}
+            from menu_accesses a
+            join dining_tables t on t.id = a.table_id
+            join restaurants r on r.id = t.restaurant_id
+            left join table_tabs tab on tab.table_id = t.id and tab.status = 'OPEN'
+            where a.id = ${id} and r.id = ${restaurantId}`,
+      );
+      const row = r.rows[0];
+      return row
+        ? {
+            endReason: row.end_reason,
+            tableName: row.name,
+            tableActive: row.active,
+            acceptingQrOrders: row.accepting,
+            ...tabletStampOf(row),
+          }
+        : null;
     },
   };
 }
@@ -642,28 +677,15 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
         [asc(orders.submittedAt), asc(orders.number)],
       ),
     async tabletStamp(tableId) {
-      const r = await tx.execute<{
-        rv: number;
-        tv: number;
-        tab_id: string | null;
-        changed: string | null;
-        n: string;
-      }>(
-        // Soma das versões: muda a cada pedido novo e a cada mudança de situação, mesmo no mesmo instante.
-        sql`select r.version as rv, t.version as tv, tab.id as tab_id,
-              (select max(o.status_changed_at)::text from orders o where o.tab_id = tab.id) as changed,
-              (select count(*) || '.' || coalesce(sum(o.version), 0) from orders o where o.tab_id = tab.id) as n
+      const r = await tx.execute<TabletStampRow>(
+        sql`select ${tabletStampCols}
             from restaurants r
             join dining_tables t on t.id = ${tableId} and t.restaurant_id = r.id
             left join table_tabs tab on tab.table_id = t.id and tab.status = 'OPEN'
             where r.id = ${restaurantId}`,
       );
       // A mesa vem do acesso do tablet: existe no restaurante.
-      const row = r.rows[0]!;
-      return {
-        tabId: row.tab_id,
-        stamp: [row.rv, row.tv, row.tab_id ?? "-", row.changed ?? "-", row.n].join("|"),
-      };
+      return tabletStampOf(r.rows[0]!);
     },
     list: (f) =>
       load(and(periodWhere(f), f.status ? eq(orders.status, f.status) : undefined), [

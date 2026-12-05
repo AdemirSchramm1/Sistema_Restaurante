@@ -263,10 +263,15 @@ node scripts/perf/card-read.mjs http://localhost:3001 /tmp/comandas/comanda.cook
 
 ## Tablet da mesa (016)
 
-60 tablets checam o restaurante a cada 10 s (60 s nas boas-vindas). A checagem é uma transação curta
-com uma consulta (`tabletStamp`) e grava o sinal de vida no máximo uma vez por minuto por tablet
-(`update … where last_seen_at <= now - 60 s`), então 60 tablets geram no máximo uma gravação por
-segundo. `tests/integration/performance/tablet-status.test.ts` roda 60 checagens em paralelo e exige
-menos de 200 ms cada no banco do teste; `indexes.test.ts` confere que a checagem, o cardápio do
-tablet, os pedidos da conta e a tela Mesas (`listTabletStatus`, uma consulta para todas as mesas)
-não leem tabela inteira.
+60 tablets checam o restaurante a cada 10 s (60 s nas boas-vindas). A checagem lê o cookie e faz
+uma transação curta com uma consulta só (`tabletCheck`): acesso, mesa, chave do restaurante e
+carimbo, com o sinal de vida num `with … update` que grava no máximo uma vez por minuto por tablet
+(`where last_seen_at <= now - 60 s`), então 60 tablets geram no máximo uma gravação por segundo. São
+4 idas ao banco (cookie, `begin` com o restaurante, consulta, `commit`). Eram 8, com acesso, mesa,
+chave, sinal de vida e carimbo em série: com 60 checagens juntas no pool de 5 conexões do teste, a
+última esperava as outras e passou dos 200 ms na CI (validação da 021). No portão `test:menu`
+(cobertura ligada, 4 CPUs), a mais lenta das 60 caiu de 86 a 173 ms para 60 a 110 ms.
+`tests/integration/performance/tablet-status.test.ts` conta as 4 idas, roda 60 checagens em
+paralelo e exige menos de 200 ms cada no banco do teste; `indexes.test.ts` confere que a checagem, o
+cardápio do tablet, os pedidos da conta e a tela Mesas (`listTabletStatus`, uma consulta para todas
+as mesas) não leem tabela inteira.

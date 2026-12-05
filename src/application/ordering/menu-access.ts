@@ -226,31 +226,29 @@ export type TabletStatusView = { state: TabletState; tableName: string; tabId: s
  * `GET /api/cardapio/tablet` (spec 016, R5): situação do tablet, a conta aberta da mesa e um `stamp`
  * que muda quando algo que o tablet mostra mudou. É também o sinal de vida (`last_seen_at`, no
  * máximo uma gravação por minuto). `null`: o cookie não é de um tablet.
+ *
+ * Uma consulta só dentro da transação (`tabletCheck`): 60 tablets checam a cada 10 s, e com uma
+ * consulta por tabela as checagens esperavam umas pelas outras no pool (validação da 021).
  */
 export async function tabletStatus(deps: Deps, cookie: string | null): Promise<TabletStatusView | null> {
   if (!cookie) return null;
   const found = await deps.global.menuAccessByTokenHash(deps.tokens.hash(cookie));
   if (!found || found.kind !== "TABLET") return null;
   const r = await deps.tenant(found.restaurantId, async (repos) => {
-    const loaded = await loadAccess(repos, found.menuAccessId);
-    if (!loaded.ok) return loaded;
-    const { access, settings } = loaded.value;
-    // O tablet é sempre de uma mesa (menu_accesses_owner).
-    const table = loaded.value.table!;
-    const now = deps.clock.now();
-    if (access.endedAt === null) await repos.menuAccesses.touch(access.id, now);
-    const { tabId, stamp } = await repos.orders.tabletStamp(table.id);
-    const state: TabletState =
-      access.endReason === "RELEASED"
-        ? "RELEASED"
-        : access.endReason === "LINK_ROTATED"
-          ? "LINK_ROTATED"
-          : !table.active
-            ? "TABLE_INACTIVE"
-            : !settings.acceptingQrOrders
-              ? "ORDERING_PAUSED"
-              : "OK";
-    return ok({ state, tableName: table.name, tabId, stamp });
+    const check = await repos.menuAccesses.tabletCheck(found.menuAccessId, deps.clock.now());
+    return check ? ok(check) : err("ACCESS_EXPIRED");
   });
-  return r.ok ? r.value : null;
+  if (!r.ok) return null;
+  const c = r.value;
+  const state: TabletState =
+    c.endReason === "RELEASED"
+      ? "RELEASED"
+      : c.endReason === "LINK_ROTATED"
+        ? "LINK_ROTATED"
+        : !c.tableActive
+          ? "TABLE_INACTIVE"
+          : !c.acceptingQrOrders
+            ? "ORDERING_PAUSED"
+            : "OK";
+  return { state, tableName: c.tableName, tabId: c.tabId, stamp: c.stamp };
 }
