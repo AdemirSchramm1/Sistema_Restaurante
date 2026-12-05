@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   expectColumns,
+  expectInsideCards,
   expectLazyPhotos,
   expectNoBrokenImage,
   expectNoClippedText,
@@ -247,6 +248,32 @@ test.describe("expectColumns", () => {
   test("falha com uma coluna a mais", async ({ page }) => {
     const scope = await show(page, grid(3));
     await fails(() => expectColumns(scope.locator("[data-card]"), 2), /3 colunas.*esperava 2/s);
+  });
+});
+
+test.describe("expectInsideCards", () => {
+  // Duas colunas de 160 px na tela de 390 px: o QR code de 200 px passa da coluna, mas a página não rola.
+  const sheet = (qr: string) =>
+    `<ul style="display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:16px;list-style:none;padding:0;margin:0">
+       ${[1, 2].map((n) => `<li><figure style="margin:0;padding:8px;border:1px solid"><div role="img" aria-label="QR code da Comanda ${n}" style="${qr};height:100px;background:#000"></div><figcaption>Comanda ${n}</figcaption></figure></li>`).join("")}
+     </ul>`;
+
+  test("passa com o QR code que encolhe na coluna", async ({ page }) => {
+    const scope = await show(page, sheet("width:100%;max-width:200px"));
+    await expectInsideCards(scope.getByRole("figure"));
+  });
+
+  test("falha com o QR code de largura fixa maior que a coluna, mesmo sem a página rolar", async ({
+    page,
+  }) => {
+    const scope = await show(page, sheet("width:200px"));
+    await expectNoSideScroll(page);
+    await fails(() => expectInsideCards(scope.getByRole("figure")), /sai do cartão.*QR code da Comanda 1/);
+  });
+
+  test("falha quando não há nenhum cartão para conferir", async ({ page }) => {
+    const scope = await show(page, `<p>Nenhuma comanda ativa nessa faixa.</p>`);
+    await fails(() => expectInsideCards(scope.getByRole("figure")), /nenhum cartão/);
   });
 });
 
