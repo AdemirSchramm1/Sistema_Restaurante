@@ -134,6 +134,8 @@ os pedidos feitos neste celular.
 Tela **Caixa** no modo Comanda: o campo **Ler comanda** fica com o foco e recebe o leitor USB (ele
 digita o endereço do QR code e o Enter). Também dá para tocar em **Câmera** (a traseira) ou digitar o
 número e **Abrir**. Abre a conta da comanda, com os pedidos, subtotal, serviço, total, pago e falta.
+Embaixo do campo: "Passe a comanda no leitor, use a câmera ou digite o número." O texto fala em
+comanda, não em cartão, porque a mesma tela tem as formas Cartão de crédito e Cartão de débito.
 
 O leitor USB funciona com o foco em qualquer lugar do Caixa e da conta da comanda: o caixa não
 precisa clicar antes no campo. O sistema reconhece a leitura pela rajada de teclas (bem mais rápida

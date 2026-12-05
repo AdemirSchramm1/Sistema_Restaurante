@@ -114,7 +114,7 @@ export function CardScanField({
         </Button>
       </form>
       <p id={hint} className="text-sm text-muted-foreground">
-        Passe o cartão no leitor, use a câmera ou digite o número.
+        Passe a comanda no leitor, use a câmera ou digite o número.
       </p>
       {camera && (
         <LazyQrReader
