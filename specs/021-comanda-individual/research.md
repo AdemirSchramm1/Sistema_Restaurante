@@ -139,7 +139,8 @@ e trocar pelo `barcode-detector` é mudar um arquivo. Licença Apache-2.0 (compa
   etapa de leitura abre: o JS inicial não muda (`scripts/perf/js-weight.mjs` antes e depois).
 - Erros com mensagem: permissão negada (`NotAllowedError`), sem câmera (`NotFoundError`,
   `OverconstrainedError`), sem HTTPS (`navigator.mediaDevices` ausente), câmera ocupada
-  (`NotReadableError`).
+  (`NotReadableError`) e decodificador com erro em todos os quadros por 3 s (20 seguidos). Um erro
+  solto num quadro só pula para o próximo (validação da 021, achado 10).
 - `src/domain/ordering/tab-card.ts` (puro): `cardCodeFromScan(text)` aceita o endereço `/c/{código}`
   de qualquer host ou o código sozinho (o que o leitor USB digita) e recusa o resto ("Este QR code
   não é de uma comanda."); `formatCardNumber(45) → "045"`; `parseCardNumber("045") → 45`; faixa de
