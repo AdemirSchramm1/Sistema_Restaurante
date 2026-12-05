@@ -18,6 +18,11 @@ const WHY: Record<string, string> = {
 const MAX_WIDTH = 640;
 /** Tempo entre um quadro e o próximo. */
 const EVERY_MS = 150;
+/**
+ * Quadros seguidos com erro do decodificador (3 s) até desistir: um erro solto não para a leitura,
+ * mas erro em todo quadro é um decodificador que não funciona neste aparelho.
+ */
+const MAX_ERRORS = 20;
 
 export type QrReaderProps = {
   /** `environment`: câmera traseira (garçom, caixa); `user`: frontal (tablet). */
@@ -62,6 +67,7 @@ export function QrReader({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let wanted = true; // na tela e sem leitura ainda
     let running = false; // câmera ligada (ou ligando)
+    let errors = 0; // quadros seguidos com erro do decodificador
 
     const stop = () => {
       running = false;
@@ -73,17 +79,30 @@ export function QrReader({
     const tick = async () => {
       const video = videoRef.current!;
       if (video.readyState >= 2 && video.videoWidth > 0) {
-        const scale = Math.min(1, MAX_WIDTH / video.videoWidth);
-        canvas.width = Math.round(video.videoWidth * scale);
-        canvas.height = Math.round(video.videoHeight * scale);
-        const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const text = await decoder!(ctx.getImageData(0, 0, canvas.width, canvas.height));
+        let text: string | null = null;
+        try {
+          const scale = Math.min(1, MAX_WIDTH / video.videoWidth);
+          canvas.width = Math.round(video.videoWidth * scale);
+          canvas.height = Math.round(video.videoHeight * scale);
+          const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          text = await decoder!(ctx.getImageData(0, 0, canvas.width, canvas.height));
+          errors = 0;
+        } catch {
+          // Erro num quadro (validação da 021, achado 10): segue para o próximo.
+          errors++;
+        }
         if (!running) return;
         if (text) {
           wanted = false;
           stop();
           readRef.current(text);
+          return;
+        }
+        if (errors >= MAX_ERRORS) {
+          wanted = false;
+          stop();
+          setFailure("DECODER");
           return;
         }
       }
