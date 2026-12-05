@@ -45,7 +45,10 @@ describe("campo Ler comanda do Caixa (spec 021, US4-1)", () => {
     const { input } = field(open);
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute("autocomplete")).toBe("off");
-    expect(screen.getByText("Passe o cartão no leitor, use a câmera ou digite o número.")).toBeTruthy();
+    // "Comanda", não "cartão": a mesma tela tem as formas Cartão de crédito e Cartão de débito
+    // (validação da 021, achado 5). É a descrição do campo, lida junto com ele.
+    const hint = document.getElementById(input.getAttribute("aria-describedby") ?? "");
+    expect(hint?.textContent).toBe("Passe a comanda no leitor, use a câmera ou digite o número.");
     await enter(input, `https://app.exemplo.com.br/c/${code}`);
     expect(open).toHaveBeenCalledWith({ code });
     expect(input.value).toBe("");
