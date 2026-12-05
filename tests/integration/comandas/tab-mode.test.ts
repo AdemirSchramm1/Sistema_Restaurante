@@ -1,8 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
-import { ownerTestDb, testEnv, type TestEnv } from "../harness";
+import { addMember, newRestaurant, ownerTestDb, testEnv, type TestEnv } from "../harness";
 import { code, scan, tablet, unwrap } from "../ordering/fixtures";
 import { billingScenario } from "../billing/fixtures";
 import { getTabMode, setTabMode } from "../../../src/application/ordering/tab-mode";
+import { createCards } from "../../../src/application/ordering/tab-cards";
 import { submitOrder } from "../../../src/application/ordering/submit-order";
 import { placeStaffOrder } from "../../../src/application/ordering/staff-orders";
 import { getMenu } from "../../../src/application/ordering/menu";
@@ -282,6 +283,23 @@ describe("modo de conta (spec 021, US1)", () => {
     const tenant = vi.spyOn(env.deps, "tenant");
     expect(unwrap(await getShellInfo(env.deps, b.waiter))).toMatchObject({ tabMode: "CARD" });
     expect(tenant).toHaveBeenCalledTimes(1);
+  });
+
+  // Restaurante novo nasce no modo Comanda e sem comandas (revisão 2026-12-04): sem elas, nenhum
+  // pedido entra. O casco avisa quem pode criar as comandas, na mesma consulta.
+  it("o casco avisa o gerente no modo Comanda sem nenhuma comanda; com uma comanda, no modo mesa ou para o garçom, não", async () => {
+    const env = testEnv();
+    const m = await newRestaurant(env, "Cantina");
+    const waiter = await addMember(env, m, ["WAITER"], "Garçom");
+    const version = async () => unwrap(await getTabMode(env.deps, m)).version;
+    expect("noCards" in unwrap(await getShellInfo(env.deps, m))).toBe(false);
+    unwrap(await setTabMode(env.deps, m, { mode: "CARD", version: await version() }));
+    const tenant = vi.spyOn(env.deps, "tenant");
+    expect(unwrap(await getShellInfo(env.deps, m))).toMatchObject({ tabMode: "CARD", noCards: true });
+    expect(tenant).toHaveBeenCalledTimes(1);
+    expect("noCards" in unwrap(await getShellInfo(env.deps, waiter))).toBe(false);
+    unwrap(await createCards(env.deps, m, { from: 1, to: 1 }));
+    expect("noCards" in unwrap(await getShellInfo(env.deps, m))).toBe(false);
   });
 
   it("a troca atualiza sozinhas as telas do Lançar pedido e do Caixa; cozinha e garçom não mudam", async () => {
