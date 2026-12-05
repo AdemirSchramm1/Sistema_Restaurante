@@ -107,7 +107,7 @@ describe("tema com a paleta de comida (spec 012, FR-001 e FR-002)", () => {
 });
 
 /**
- * Manual de marca OrderMenu, versão 1 (spec 021, FR-003 e FR-004): cada token do modo claro é a cor
+ * Manual de marca OrderMenu, versão 1 (spec 022, FR-003 e FR-004): cada token do modo claro é a cor
  * do manual. As três exceções são as cores do manual que não passam o contraste acima; a cor usada
  * no lugar está em docs/sistema/03-padroes-do-front.md.
  */
@@ -179,7 +179,7 @@ function differs(token: string, hex: string): string | null {
   return null;
 }
 
-describe("tema segue o manual de marca OrderMenu (spec 021)", () => {
+describe("tema segue o manual de marca OrderMenu (spec 022)", () => {
   it("cada token do modo claro é a cor do manual", () => {
     expect(
       Object.entries(MANUAL)

@@ -5,7 +5,7 @@ import { Brand, BrandLogo, BrandMark, PRODUCT_NAME } from "./brand";
 
 afterEach(cleanup);
 
-describe("marca OrderMenu (spec 021, US1)", () => {
+describe("marca OrderMenu (spec 022, US1)", () => {
   it("o produto se chama OrderMenu", () => {
     expect(PRODUCT_NAME).toBe("OrderMenu");
   });

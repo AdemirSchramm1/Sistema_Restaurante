@@ -157,7 +157,7 @@ describe("quadro da cozinha (spec 009 US4)", () => {
     expect(cancel).not.toHaveBeenCalled();
   });
 
-  it("cada etapa tem a cor de status do manual: Recebido azul, Em preparo âmbar, Pronto verde (spec 021)", () => {
+  it("cada etapa tem a cor de status do manual: Recebido azul, Em preparo âmbar, Pronto verde (spec 022)", () => {
     render(
       <KitchenBoard
         {...props}

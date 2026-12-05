@@ -4,7 +4,7 @@ import { PRODUCT_NAME } from "@/components/layout/brand";
 import "./globals.css";
 
 /*
- * Fontes do manual OrderMenu (spec 021): Inter no texto e Space Grotesk na logo, nos títulos e nos
+ * Fontes do manual OrderMenu (spec 022): Inter no texto e Space Grotesk na logo, nos títulos e nos
  * números grandes. O next/font baixa os arquivos no build e serve do próprio sistema, sem pedido ao
  * Google no navegador e sem a página pular quando a fonte chega.
  */

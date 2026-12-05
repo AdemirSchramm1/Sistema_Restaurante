@@ -6,7 +6,7 @@
 
 ## Identidade
 
-> Desde a spec 021 o produto se chama **OrderMenu** e segue o manual de marca (versão 1, dezembro de
+> Desde a spec 022 o produto se chama **OrderMenu** e segue o manual de marca (versão 1, dezembro de
 > 2026). A estrutura (tokens por função, modo escuro, testes de contraste) é a da spec 012.
 
 As cores têm **nome por função**, nunca por cor: quem escreve `bg-primary` não precisa saber que é
@@ -45,7 +45,7 @@ Instagram nem material de venda.
 
 - As cores ficam em OKLCH nas variáveis de `app/globals.css` (o hexadecimal do manual fica no
   comentário), com uma segunda tabela para `prefers-color-scheme: dark`. O modo escuro segue o
-  sistema da pessoa; não há botão. Ele não está no manual: é a adaptação da spec 021, com fundo café
+  sistema da pessoa; não há botão. Ele não está no manual: é a adaptação da spec 022, com fundo café
   `#1C1410`, cartão `#261C17`, texto creme e o vermelho clareado (`#F0664B`) com texto café nos
   botões.
 - `tokens.test.ts` confere que cada token claro é a cor do manual (ou a exceção da tabela acima).

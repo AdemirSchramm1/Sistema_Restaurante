@@ -1,4 +1,4 @@
-# Plano técnico: 021 — Identidade visual OrderMenu
+# Plano técnico: 022 — Identidade visual OrderMenu
 
 **Spec**: [spec.md](spec.md) · **Branch**: `claude/021-identidade-ordermenu` · **Data**: 2026-12-02
 
