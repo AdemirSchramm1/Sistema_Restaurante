@@ -13,14 +13,17 @@
   em `withTenantTx` ([ADR 0004](0004-rls-tenant.md)), como em [ADR 0005](0005-cardapio-publico.md).
   **Trocar QR code** gera outro código, grava a hora em `qr_rotated_at` e encerra na mesma transação
   os acessos de celular abertos pelo cartão antigo (`CARD_ROTATED`). O código nunca vai para a
-  auditoria (só a hora da troca), para o log nem para a resposta de outra tela; um teste de
-  integração varre o `audit_log` atrás de qualquer código. Código desconhecido, trocado ou de outro
-  restaurante tem a mesma resposta ("Comanda inválida."), sem dizer se existe.
+  auditoria (só a hora da troca), para os logs do sistema nem para a resposta de outra tela; um
+  teste de integração varre o `audit_log` atrás de qualquer código. Código desconhecido, trocado ou
+  de outro restaurante tem a mesma resposta ("Comanda inválida."), sem dizer se existe.
 - **Consequências**: **Imprimir** e **Baixar imagem** redesenham o QR code a qualquer hora sem
   invalidar os cartões impressos. Quem lê o banco lê os códigos, como já lê os QR codes das mesas e
   os links dos tablets. A foto de um cartão permite pedir naquela comanda até a troca do código: o
   risco foi aceito pelo dono, e a mitigação é **Trocar QR code** e o fechamento da conta encerrar os
   acessos abertos da comanda. Aprovado pelo dono em 2026-12-03 ("Aprovo, código em texto").
+  Como o `/m/{token}` da mesa, o código está no caminho da URL: aparece no log de acesso da
+  hospedagem (Vercel) e de proxies no caminho. Quem lê esses logs pode pedir naquela comanda até a
+  troca do código, como quem fotografa o cartão, e a mitigação é a mesma.
   Alternativas recusadas: guardar só o hash (SHA-256, como o cookie do acesso), que impede a
   reimpressão (cada folha nova trocaria o código e mataria os cartões já impressos); derivar o código
   de um segredo do servidor (HMAC do id), que invalida todos os cartões quando o segredo gira e é mais

@@ -10,7 +10,7 @@ const HIGHLIGHTS = [
 
 /**
  * Telas de entrada (spec 012, US3): no computador, o painel da marca no creme ao lado do formulário
- * (spec 021: fundo da marca no manual OrderMenu); no celular, só a logo em cima do formulário.
+ * (spec 022: fundo da marca no manual OrderMenu); no celular, só a logo em cima do formulário.
  */
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (

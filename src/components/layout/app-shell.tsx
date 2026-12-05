@@ -14,7 +14,7 @@ const PANEL_ID = "menu-lateral";
 
 /**
  * Casco das telas da equipe (spec 012, US2). A partir de 1024 px, menu lateral fixo (claro desde a
- * spec 021, com a logo OrderMenu e o restaurante embaixo); abaixo
+ * spec 022, com a logo OrderMenu e o restaurante embaixo); abaixo
  * disso, barra do topo com o botão "Menu", que abre e fecha a mesma lista (um `<nav>` só). Escolher
  * uma tela ou apertar Esc fecha o menu. Na impressão, só o conteúdo.
  */

@@ -139,7 +139,7 @@
 | Revisão da semana | – | `exception_review` (`week_start` = segunda) | Só inserção; uma por semana |
 | Comanda | – | `tab_card` (`tab_cards`, `TabCardRow`) | Cartão com número (1 a 9999, único no restaurante) e QR code; ativa ou inativa, nunca apagada. Feature 021 |
 | "Comanda 045" | – | `cardLabel(n)`, `formatCardNumber(n)` | O número com pelo menos 3 dígitos |
-| Código do QR code da comanda | – | `qr_token` (`/c/{código}`), `qr_rotated_at` | 32 bytes aleatórios em base64url, em texto (ADR 0007); nunca na auditoria nem no log |
+| Código do QR code da comanda | – | `qr_token` (`/c/{código}`), `qr_rotated_at` | 32 bytes aleatórios em base64url, em texto (ADR 0007); nunca na auditoria nem nos logs do sistema. Como o `/m/{token}` da mesa, está no caminho da URL e aparece no log de acesso da hospedagem e de proxies |
 | Trocar QR code da comanda | – | `rotateCardQr`; acessos acabam com `CARD_ROTATED` | O cartão impresso antigo para de funcionar |
 | Inativar / Reativar comanda | – | `setCardActive` | Inativa não aceita pedido; a conta aberta continua no Caixa |
 | Criar comandas | – | `createCards` (`cardRange`, até 500) | Cria as que faltam e diz quais já existiam (`numberRanges`) |

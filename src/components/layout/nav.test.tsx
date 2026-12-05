@@ -150,7 +150,7 @@ describe("menu lateral por área (spec 012, US2)", () => {
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
-  it("a tela atual fica em pêssego com texto vermelho escuro (manual OrderMenu, spec 021)", () => {
+  it("a tela atual fica em pêssego com texto vermelho escuro (manual OrderMenu, spec 022)", () => {
     render(<MainNav roles={["MANAGER"]} reorderCount={0} pathname="/caixa/contas" />);
     const nav = screen.getByRole("navigation", { name: "Menu principal" });
     const classes = within(nav).getByRole("link", { name: "Contas" }).className.split(" ");

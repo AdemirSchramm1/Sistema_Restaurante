@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Tema OrderMenu (spec 021), do manual de marca versão 1 (dezembro de 2026), sobre a estrutura da
+ * Tema OrderMenu (spec 022), do manual de marca versão 1 (dezembro de 2026), sobre a estrutura da
  * spec 012: cada cor tem nome por função, nunca por cor. Branco e creme para respirar, café no lugar
  * do preto, vermelho OrderMenu só no que é ação, e as quatro cores de status só dentro da plataforma.
  * Valores em OKLCH convertidos do hexadecimal do manual (o hex fica no comentário). Todo par de
@@ -72,7 +72,7 @@
   --on-photo: oklch(1 0 0);
 }
 
-/* Modo escuro adaptado (spec 021): fundo café, texto creme, vermelho e status clareados. */
+/* Modo escuro adaptado (spec 022): fundo café, texto creme, vermelho e status clareados. */
 @media (prefers-color-scheme: dark) {
   :root {
     /* Branco, creme e café (manual: fundo das telas branco, café no lugar do preto, areia nas bordas) */
@@ -142,7 +142,7 @@
 /* Cardápio do cliente (spec 016, R10): 3 colunas a partir de 600 px; lg e xl são os do Tailwind. */
 @theme {
   --breakpoint-tab: 37.5rem;
-  /* Manual OrderMenu (spec 021): botões, campos e itens do menu com 10 px; cartões com 16 px. */
+  /* Manual OrderMenu (spec 022): botões, campos e itens do menu com 10 px; cartões com 16 px. */
   --radius-lg: 0.625rem;
   --radius-xl: 1rem;
 }

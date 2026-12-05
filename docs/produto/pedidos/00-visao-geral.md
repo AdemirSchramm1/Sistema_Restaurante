@@ -14,8 +14,9 @@ formam a conta, que o caixa recebe e fecha, liberando a mesa. Specs:
 Quem não usa o QR code pede ao garçom, que lança pelo celular com o próprio login, ou pelo tablet
 fixo na mesa, que fica com o cardápio aberto sem prazo.
 
-O restaurante escolhe como cobra (021): **Conta por mesa** (o padrão, descrito acima) ou
-**Comanda**, uma conta por pessoa. No modo Comanda, cada cliente recebe na entrada um cartão com
+O restaurante escolhe como cobra (021): **Comanda**, uma conta por pessoa, ou **Conta por mesa**
+(descrito acima). O restaurante novo começa no modo Comanda (desde 2026-12-04); o que já existia
+continua no modo em que estava. No modo Comanda, cada cliente recebe na entrada um cartão com
 número e QR code; garçom, tablet e celular lançam o pedido na comanda, e o caixa lê o cartão e
 recebe só o que aquela pessoa consumiu. Ver [10 — Comandas](10-comandas.md).
 

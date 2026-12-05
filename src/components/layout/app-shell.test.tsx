@@ -97,7 +97,7 @@ describe("casco da tela (spec 012, US2)", () => {
     expect(button.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("a marca é a logo OrderMenu, com o restaurante embaixo (spec 021)", () => {
+  it("a marca é a logo OrderMenu, com o restaurante embaixo (spec 022)", () => {
     shell();
     const brand = screen.getByRole("complementary");
     expect(within(brand).getByRole("img", { name: "OrderMenu" })).toBeTruthy();

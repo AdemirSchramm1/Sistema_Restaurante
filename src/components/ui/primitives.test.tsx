@@ -63,7 +63,7 @@ describe("Button: variantes e tamanhos do tema", () => {
     expect(buttonVariants({ variant: "secondary" })).toContain("bg-secondary");
   });
 
-  it("principal escurece para o vermelho escuro no hover (manual OrderMenu, spec 021)", () => {
+  it("principal escurece para o vermelho escuro no hover (manual OrderMenu, spec 022)", () => {
     expect(buttonVariants()).toContain("hover:bg-primary-hover");
     expect(buttonVariants()).not.toContain("hover:bg-primary/90");
   });
@@ -120,7 +120,7 @@ describe("TextLink", () => {
     expect(link.className).toContain("underline");
   });
 
-  it("é texto vermelho pequeno, então usa o vermelho escuro do manual (spec 021): lê sobre os fundos suaves", () => {
+  it("é texto vermelho pequeno, então usa o vermelho escuro do manual (spec 022): lê sobre os fundos suaves", () => {
     render(<TextLink href="/caixa/contas">Contas fechadas</TextLink>);
     const classes = screen.getByRole("link", { name: "Contas fechadas" }).className.split(" ");
     expect(classes).toContain("text-primary-soft-foreground");
