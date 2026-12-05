@@ -124,9 +124,23 @@ export interface MenuAccessRepo {
   insertTablet(a: NewTabletAccess): Promise<boolean>;
   /** O acesso do tablet aberto da mesa, ou nulo. */
   openTablet(tableId: string): Promise<MenuAccessRecord | null>;
-  /** Grava o sinal de vida só quando o gravado tem mais de 60 s; diz se gravou. */
-  touch(id: string, now: Date): Promise<boolean>;
+  /**
+   * Checagem do tablet (spec 016, R5) numa consulta só: grava o sinal de vida do acesso ainda aberto
+   * quando o gravado tem mais de 60 s e lê o acesso, a mesa, a chave do restaurante e o carimbo
+   * (`OrderRepo.tabletStamp`). Nulo: o acesso não existe.
+   */
+  tabletCheck(id: string, now: Date): Promise<TabletCheckRow | null>;
 }
+
+/** O que a checagem do tablet lê; o carimbo muda quando algo que o tablet mostra mudou. */
+export type TabletCheckRow = {
+  endReason: MenuAccessEndReason | null;
+  tableName: string;
+  tableActive: boolean;
+  acceptingQrOrders: boolean;
+  tabId: string | null;
+  stamp: string;
+};
 
 export type OrderingSettings = {
   restaurantName: string;
