@@ -107,6 +107,14 @@ export { expect } from "@playwright/test";
 
 /** Falhas graves de acessibilidade (WCAG 2.1 A e AA) na página (TDD-005). */
 export async function seriousViolations(page: Page): Promise<string[]> {
+  // Espera o <title>. Na resposta de uma Server Action ou de uma atualização da tela, o Next 16 manda
+  // os metadados com uma chave nova a cada pedido, num Suspense próprio: o <title> antigo sai junto
+  // com o conteúdo antigo e o novo chega por streaming, às vezes depois. Num servidor ocupado (a CI),
+  // a página ficava uns instantes sem <title> e o axe acusava "document-title" de vez em quando
+  // (validação da 021, achado 3). Se o título não chegar, o axe continua acusando.
+  await page
+    .waitForFunction(() => document.title.trim() !== "", undefined, { timeout: 5_000 })
+    .catch(() => undefined);
   // Espera as transições de cor acabarem: no meio delas (botão que acabou de ser tocado) o axe lê
   // uma cor de passagem que a pessoa nunca vê parada e acusa contraste baixo de vez em quando.
   await page.evaluate(() =>
