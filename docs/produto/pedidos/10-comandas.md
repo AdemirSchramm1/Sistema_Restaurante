@@ -87,6 +87,9 @@ Deu certo: "Pedido 5 enviado para a cozinha · Mesa 12 · Comanda 045 · R$ 68,0
 - Conta da comanda fechada enquanto o garçom montava o carrinho: o pedido abre uma conta nova e
   avisa "A conta anterior desta comanda foi fechada. Este pedido abriu uma conta nova."
 - Câmera negada ou sem câmera: a mensagem diz o motivo e o número continua ali.
+- Erro do aparelho ao ler um quadro não para a câmera: ela tenta o próximo. Erro em todos os
+  quadros por 3 s (o leitor não funciona no aparelho) desliga a câmera com "Não foi possível usar
+  a câmera." e o número continua ali.
 
 Na grade de mesas, "Ocupada · R$ 120,00" vira **"2 comandas · R$ 120,00"**: quantas comandas abertas
 pediram nesta mesa e a soma dos pedidos delas lançados aqui. **Pedidos da mesa** mostra esses
@@ -101,9 +104,9 @@ pedidos. No modo Comanda:
    câmera" (câmera da frente).
 2. Lida a comanda: **Enviar para a Comanda 045?** com o pedido, **Confirmar** e **Cancelar** (evita
    cartão errado). Confirmado, o pedido vai para a comanda, com a mesa do tablet.
-3. Sem leitura em 60 s, ou 60 s parado na pergunta, volta ao carrinho sem perder nada. Câmera negada
-   ou ausente: "Não foi possível usar a câmera. Chame um garçom." O tablet **não** aceita número
-   digitado.
+3. Sem leitura em 60 s, ou 60 s parado na pergunta, volta ao carrinho sem perder nada. Câmera negada,
+   ausente ou com erro em todos os quadros por 3 s: "Não foi possível usar a câmera. Chame um
+   garçom." O tablet **não** aceita número digitado.
 4. Cada envio lê a comanda de novo: o tablet não guarda a comanda do envio anterior.
 5. **Pedidos enviados** pede a leitura de uma comanda e mostra só os pedidos da conta aberta dela, de
    qualquer canal; volta ao cardápio com **Voltar** ou depois de 60 s sem toque. Sem leitura, nada
