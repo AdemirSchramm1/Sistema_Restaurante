@@ -23,12 +23,15 @@ const tabs = [card("c45", 45), card("c46", 46), card("c145", 145)];
 const shown = () => screen.queryAllByRole("link").map((l) => l.getAttribute("href"));
 
 describe("Caixa no modo Comanda (spec 021, US4-4)", () => {
-  it("o campo Ler comanda em cima e as comandas abertas embaixo; o número digitado filtra a lista", () => {
+  it("o campo Ler comanda em cima e as comandas abertas embaixo; o número digitado mostra só aquela comanda", () => {
     render(<CardDesk tabs={tabs} serverNow={NOW} open={vi.fn()} />);
     expect(shown()).toEqual(["/caixa/c45", "/caixa/c46", "/caixa/c145"]);
     const input = screen.getByLabelText("Ler comanda");
+    // Número inteiro, como na tela Comandas: "45" não mostra a 145 (validação da 021, achado 9).
     fireEvent.change(input, { target: { value: "45" } });
-    expect(shown()).toEqual(["/caixa/c45", "/caixa/c145"]);
+    expect(shown()).toEqual(["/caixa/c45"]);
+    fireEvent.change(input, { target: { value: "145" } });
+    expect(shown()).toEqual(["/caixa/c145"]);
     fireEvent.change(input, { target: { value: "046" } });
     expect(shown()).toEqual(["/caixa/c46"]);
     fireEvent.change(input, { target: { value: "9" } });
