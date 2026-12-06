@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
 import { ReadyList } from "./ready-list";
+import { STEP_FAILED_TEXT } from "./optimistic-step";
 
 afterEach(cleanup);
 
@@ -135,6 +136,39 @@ describe("garçom responde no toque (spec 020, US1)", () => {
     );
     const back = screen.getByRole("article", { name: "Mesa 12, pedido 4" });
     expect(within(back).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
+  });
+
+  it("sem conexão, 'Entregue' devolve o pedido à lista com o aviso de que ele não mudou (validação 020, A4.1)", async () => {
+    const deliver = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    render(<ReadyList deliver={deliver} orders={[ready("o1", 4)]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Entregue" }));
+    });
+    const back = screen.getByRole("article", { name: "Mesa 12, pedido 4" });
+    expect(within(back).getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+  });
+
+  it("recusado e fora da lista, o aviso fica no topo com o número do pedido (validação 020, A4.1)", async () => {
+    let resolve!: (s: ActionState) => void;
+    const deliver = () => new Promise<ActionState>((r) => (resolve = r));
+    const view = render(<ReadyList deliver={deliver} orders={[ready("o1", 4), ready("o2", 5)]} />);
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("article", { name: "Mesa 12, pedido 4" })).getByRole("button", {
+          name: "Entregue",
+        }),
+      );
+    });
+    view.rerender(<ReadyList deliver={deliver} orders={[ready("o2", 5)]} />);
+    await act(async () =>
+      resolve({
+        ok: false,
+        error: { code: "STALE_RECORD" as const, message: "Este pedido mudou em outra tela." },
+        at: 1,
+      }),
+    );
+    expect(screen.queryByRole("article", { name: "Mesa 12, pedido 4" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Pedido 4: Este pedido mudou em outra tela.");
   });
 });
 

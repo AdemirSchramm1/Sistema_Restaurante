@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
 import { KitchenBoard, type KitchenOrderView } from "./kitchen-board";
+import { STEP_FAILED_TEXT } from "./optimistic-step";
 
 afterEach(cleanup);
 
@@ -245,6 +246,47 @@ describe("cozinha responde no toque (spec 020, US1)", () => {
     const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
     expect(within(card).getByText("Este pedido mudou em outra tela.")).toBeTruthy();
     expect(within(column("Em preparo")).queryByRole("article")).toBeNull();
+  });
+
+  it("sem conexão (a ação nem chega ao servidor), o cartão volta e o aviso diz que o pedido não mudou (validação 020, A4.1)", async () => {
+    const advance = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
+    render(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+
+    const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
+    expect(within(card).getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+    expect(within(column("Em preparo")).queryByRole("article")).toBeNull();
+  });
+
+  it("resposta sem estado (erro no servidor), o cartão volta com o mesmo aviso (validação 020, A4.1)", async () => {
+    const advance = vi.fn(async () => undefined as unknown as ActionState);
+    render(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
+    expect(within(card).getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+  });
+
+  it("recusado e fora da lista (cancelado em outra tela), o aviso fica acima das colunas com o número do pedido (validação 020, A4.1)", async () => {
+    const answer = deferred();
+    const view = render(
+      <KitchenBoard {...props} advance={() => answer.promise} orders={[order({ number: 84 })]} />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    // A ação recarrega a lista do servidor, que já não tem o pedido.
+    view.rerender(<KitchenBoard {...props} advance={() => answer.promise} orders={[]} />);
+    await act(async () => answer.resolve(stale));
+
+    expect(screen.queryByRole("article")).toBeNull();
+    const notice = screen.getByRole("alert");
+    expect(notice.textContent).toContain("Pedido 84: Este pedido mudou em outra tela.");
+    fireEvent.click(within(notice).getByRole("button", { name: "OK" }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
