@@ -67,8 +67,12 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     ficavam prontas em 64 a 122 ms passaram a 324 a 340 ms (banco a 5 ms). Veja "Carga real".
 11. **Botão de operação responde no toque.** Os passos da cozinha e do garçom ("Começar preparo",
     "Pronto", "Entregue") usam `useOptimisticSteps` (`src/components/ordering/optimistic-step.tsx`):
-    o pedido muda de coluna (ou some) no toque; com erro, volta e mostra o aviso. O próximo botão do
-    mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o mesmo padrão.
+    o pedido muda de coluna (ou some) no toque; com erro, volta e mostra o aviso. A ação que nem
+    responde (sem internet, conexão caída, erro 500) também é erro: o cartão volta com "Sem resposta
+    do servidor: o pedido não mudou. Toque de novo." (validação da 020, A4.1). O aviso de um pedido
+    que saiu da tela depois da recusa (cancelado em outra tela) fica no topo, com o número e um "OK".
+    O próximo botão do mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o
+    mesmo padrão.
 12. **Carimbo antes de buscar.** A atualização automática da equipe pergunta primeiro "mudou
     algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta só por
     índice, 44 bytes. Busca a tela inteira só quando o carimbo muda, quando a resposta não traz
