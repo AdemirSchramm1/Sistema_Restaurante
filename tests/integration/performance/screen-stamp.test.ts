@@ -11,6 +11,18 @@ import { LATE_MINUTES } from "../../../src/domain/ordering/order";
 import { supplyInput } from "../../builders/cash-data";
 import { d } from "../../../src/domain/shared/decimal";
 import type { Result } from "../../../src/domain/shared/result";
+import { ownerTestDb } from "../harness";
+import { createTable, renameTable, setTableActive } from "../../../src/application/ordering/tables";
+import { setServiceChargeRate } from "../../../src/application/billing/settings";
+import { closeCashSession, countCash } from "../../../src/application/cash/closing";
+import { openCash } from "../cash/fixtures";
+import { setRecipeSalePrice } from "../../../src/application/inventory/product-costs";
+import { setRecipeActive } from "../../../src/application/inventory/recipes";
+import { moveProduct } from "../../../src/application/menu/order";
+import { setProductPhoto } from "../../../src/application/menu/photo";
+import { createSection } from "../../../src/application/menu/sections";
+import { updateAddon } from "../../../src/application/ordering/addons";
+import { readFile } from "node:fs/promises";
 
 /**
  * Spec 020, US4 (FR-006): antes de buscar a tela inteira, a atualização automática pergunta "mudou
@@ -133,6 +145,153 @@ describe("carimbo das telas que se atualizam sozinhas (spec 020, US4)", () => {
     const tabId = await b.tabId();
     const r = await screenStamp(env.deps, other, "conta", tabId);
     expect(r.ok ? null : r.error.code).toBe("NOT_FOUND");
+  });
+});
+
+/**
+ * Validação da 020 (A3.3): o carimbo também muda com o que a tela mostra e não está em aberto.
+ * Sem isso a tela fica com o dado antigo até a atualização inteira (60 s).
+ */
+describe("carimbo vê mesas, turno, taxa e cardápio (validação 020, A3.3)", () => {
+  let env: TestEnv;
+  beforeEach(() => {
+    env = testEnv();
+  });
+  const version = async (table: string, id: string) =>
+    (await ownerTestDb().$client.query(`select version from ${table} where id = $1`, [id])).rows[0]
+      .version as number;
+
+  it("criar, renomear ou inativar mesa muda cozinha, garçom, Lançar e caixa", async () => {
+    const b = await billingScenario(env);
+    const sent = await b.s.place([b.s.juice()]);
+    await b.advance(sent.orderId, "PREPARING");
+    await b.advance(sent.orderId, "READY");
+    await b.s.place([b.s.juice()]);
+    const stamps = async () => ({
+      cozinha: unwrap(await screenStamp(env.deps, b.chef, "cozinha")),
+      garcom: unwrap(await screenStamp(env.deps, b.waiter, "garcom")),
+      lancar: unwrap(await screenStamp(env.deps, b.waiter, "lancar")),
+      caixa: unwrap(await screenStamp(env.deps, b.cashier, "caixa")),
+    });
+    const expectAllChanged = (after: Record<string, string>, before: Record<string, string>) => {
+      for (const k of Object.keys(before)) expect(after[k], k).not.toBe(before[k]);
+    };
+
+    const start = await stamps();
+    const tableId = b.s.table.tableId;
+    unwrap(
+      await renameTable(env.deps, b.m, {
+        id: tableId,
+        name: "Varanda 12",
+        version: await version("dining_tables", tableId),
+      }),
+    );
+    const renamed = await stamps();
+    expectAllChanged(renamed, start);
+
+    const created = unwrap(await createTable(env.deps, b.m, { name: "13" }));
+    const more = await stamps();
+    expect(more.lancar).not.toBe(renamed.lancar);
+
+    unwrap(
+      await setTableActive(env.deps, b.m, {
+        id: created.id,
+        active: false,
+        version: await version("dining_tables", created.id),
+      }),
+    );
+    expect((await stamps()).lancar).not.toBe(more.lancar);
+  });
+
+  it("mudar a taxa de serviço muda o caixa e a conta", async () => {
+    const b = await billingScenario(env);
+    await b.s.place([b.s.juice()]);
+    const tabId = await b.tabId();
+    const before = {
+      caixa: unwrap(await screenStamp(env.deps, b.cashier, "caixa")),
+      conta: unwrap(await screenStamp(env.deps, b.cashier, "conta", tabId)),
+    };
+    unwrap(
+      await setServiceChargeRate(env.deps, b.m, {
+        rate: d("12.00"),
+        version: await version("restaurants", b.m.restaurantId),
+      }),
+    );
+    expect(unwrap(await screenStamp(env.deps, b.cashier, "caixa"))).not.toBe(before.caixa);
+    expect(unwrap(await screenStamp(env.deps, b.cashier, "conta", tabId))).not.toBe(before.conta);
+  });
+
+  it("fechar ou abrir o turno muda a conta (o pagamento fica bloqueado sem turno)", async () => {
+    const b = await billingScenario(env);
+    await b.s.place([b.s.juice()]);
+    const tabId = await b.tabId();
+    const conta = async () => unwrap(await screenStamp(env.deps, b.cashier, "conta", tabId));
+    const open = await conta();
+    unwrap(
+      await countCash(env.deps, b.cashier, {
+        sessionId: b.cashSessionId,
+        counted: d("0.00"),
+        denominations: null,
+      }),
+    );
+    unwrap(
+      await closeCashSession(env.deps, b.cashier, { sessionId: b.cashSessionId, kept: null, note: null }),
+    );
+    const closed = await conta();
+    expect(closed).not.toBe(open);
+    await openCash(env, b.cashier);
+    expect(await conta()).not.toBe(closed);
+  });
+
+  it("preço, prato inativado, ordem, foto, seção e adicional mudam o Lançar", async () => {
+    const b = await billingScenario(env);
+    const lancar = async () => unwrap(await screenStamp(env.deps, b.waiter, "lancar"));
+    const changes: [string, () => Promise<unknown>][] = [
+      [
+        "preço",
+        async () =>
+          unwrap(
+            await setRecipeSalePrice(env.deps, b.m, b.s.suco, await version("recipes", b.s.suco), d("9.50")),
+          ),
+      ],
+      ["ordem", async () => unwrap(await moveProduct(env.deps, b.m, { id: b.s.suco, direction: "up" }))],
+      [
+        "foto",
+        async () =>
+          unwrap(
+            await setProductPhoto(env.deps, b.m, {
+              id: b.s.suco,
+              bytes: new Uint8Array(await readFile("tests/screens/photos/prato.png")),
+            }),
+          ),
+      ],
+      ["seção", async () => unwrap(await createSection(env.deps, b.m, { name: "Bebidas" }))],
+      [
+        "adicional",
+        async () =>
+          unwrap(
+            await updateAddon(env.deps, b.m, {
+              id: b.s.cheese,
+              version: await version("addons", b.s.cheese),
+              name: "Fatia de queijo",
+              component: { kind: "ITEM", id: b.s.queijo },
+              quantity: d("20"),
+              unit: "g",
+              price: d("3.50"),
+            }),
+          ),
+      ],
+      [
+        "inativar",
+        async () =>
+          unwrap(await setRecipeActive(env.deps, b.m, b.s.suco, await version("recipes", b.s.suco), false)),
+      ],
+    ];
+    for (const [name, change] of changes) {
+      const before = await lancar();
+      await change();
+      expect(await lancar(), name).not.toBe(before);
+    }
   });
 });
 

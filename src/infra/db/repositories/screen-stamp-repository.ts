@@ -4,8 +4,10 @@ import type { Tx } from "../db";
 
 /**
  * Carimbo das telas que se atualizam sozinhas (spec 020, US4): uma consulta, só por índice, sobre o
- * que está em aberto (pedidos na cozinha, contas abertas, turno aberto). Conta e soma de versões, e
- * não o maior horário: uma transação que grava antes e confirma depois ainda muda a conta.
+ * que está em aberto (pedidos na cozinha, contas abertas, turno aberto) e sobre o que a tela mostra
+ * sem estar em aberto (mesas, configuração do restaurante, cardápio; validação 020, A3.3). Conta e
+ * soma de versões, e não o maior horário: uma transação que grava antes e confirma depois ainda muda
+ * a conta.
  */
 export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStampRepo {
   /** Pedidos na cozinha e prontos: entrou, mudou de situação ou saiu (entregue ou cancelado). */
@@ -55,8 +57,37 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
       from cash_sessions s
      where s.restaurant_id = ${restaurantId} and s.status = 'OPEN'), '-')`;
 
-  /** Modo de conta (spec 021): o Lançar pedido e o Caixa mudam de forma quando o gerente troca. */
-  const tabMode = sql`(select r.tab_mode::text from restaurants r where r.id = ${restaurantId})`;
+  /**
+   * Configuração do restaurante: modo de conta (spec 021, o Lançar pedido e o Caixa mudam de forma),
+   * taxa de serviço (Caixa e conta) e "Recebendo pedidos pelo QR code". Toda mudança sobe a versão.
+   */
+  const restaurant = sql`(select r.version::text from restaurants r where r.id = ${restaurantId})`;
+
+  /** Mesas: nome, criada ou inativada (o nome aparece em todas as telas). */
+  const tables = sql`(
+    select count(*) || '.' || coalesce(sum(d.version), 0)
+      from dining_tables d
+     where d.restaurant_id = ${restaurantId})`;
+
+  /** Turno aberto ou não: sem turno a conta bloqueia o pagamento. Sangria e reforço não mudam a conta. */
+  const cashOpen = sql`coalesce((
+    select s.id::text from cash_sessions s where s.restaurant_id = ${restaurantId} and s.status = 'OPEN'), '-')`;
+
+  /**
+   * Cardápio do Lançar pedido: produtos (preço, adicionais e retiradas sobem a versão; ordem, seção e
+   * foto não sobem, por isso entram aqui), seções e adicionais. Esgotado fica em `soldOut`.
+   */
+  const menu = sql`(
+    coalesce((
+      select string_agg(r.id::text || '.' || r.version || '.' || r.active || '.' || coalesce(r.menu_section_id::text, '-') ||
+                        '.' || r.menu_position || '.' || coalesce(r.photo_base, '-'), ',' order by r.id)
+        from recipes r
+       where r.restaurant_id = ${restaurantId} and r.kind = 'DISH'), '') || '|' ||
+    coalesce((
+      select string_agg(s.id::text || '.' || s.version || '.' || s.position, ',' order by s.id)
+        from menu_sections s
+       where s.restaurant_id = ${restaurantId}), '') || '|' ||
+    (select count(*) || '.' || coalesce(sum(a.version), 0) from addons a where a.restaurant_id = ${restaurantId}))`;
 
   /** Uma conta: situação, versão, pedidos, pagamentos e tirados. */
   const tab = (tabId: string) => sql`(
@@ -71,15 +102,15 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
   const parts = (p: StampParts): SQL[] => {
     switch (p.kind) {
       case "kitchen":
-        return [activeOrders(p.lateBefore), soldOut];
+        return [activeOrders(p.lateBefore), soldOut, tables];
       case "ready":
-        return [activeOrders(null)];
+        return [activeOrders(null), tables];
       case "staff":
-        return [activeOrders(null), openTabs, soldOut, tabMode];
+        return [activeOrders(null), openTabs, soldOut, restaurant, tables, menu];
       case "cash":
-        return [openTabs, openTabPayments, openCash, tabMode];
+        return [openTabs, openTabPayments, openCash, restaurant, tables];
       case "tab":
-        return [tab(p.tabId)];
+        return [tab(p.tabId), restaurant, cashOpen, tables];
     }
   };
 
