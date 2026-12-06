@@ -24,6 +24,13 @@ export async function withTenantTx<T>(db: Db, restaurantId: string, fn: (tx: Tx)
   if (!UUID.test(restaurantId)) throw new Error("Restaurante inválido para a transação.");
   const client = await db.$client.connect();
   let destroy = false;
+  // Emprestada, a conexão fica sem o ouvinte de erro do pool: se o banco a derruba (reinício,
+  // tempo de transação parada), o evento `error` viraria erro solto no processo. Aqui ele só marca
+  // a conexão para sair do pool; a consulta em curso (ou a próxima) falha e o `catch` desfaz.
+  const onError = () => {
+    destroy = true;
+  };
+  client.on("error", onError);
   try {
     await client.query(`begin; select set_config('app.restaurant_id', '${restaurantId}', true)`);
     const r = await fn(drizzle(client, { schema }) as unknown as Tx);
@@ -36,6 +43,7 @@ export async function withTenantTx<T>(db: Db, restaurantId: string, fn: (tx: Tx)
     });
     throw e;
   } finally {
+    client.off("error", onError);
     client.release(destroy);
   }
 }
