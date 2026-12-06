@@ -19,7 +19,7 @@ import {
 import { orderPlace } from "@/domain/ordering/order-origin";
 import { cn } from "@/lib/utils";
 import { KitchenNote, LineChanges } from "./line-changes";
-import { StepError, StepForm, useOptimisticSteps } from "./optimistic-step";
+import { StepError, StepForm, StrayStepErrors, useOptimisticSteps } from "./optimistic-step";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -141,116 +141,119 @@ export function KitchenBoard({
   const [seen] = useState(() => new Set(orders.map((o) => o.id)));
   const [cancelling, setCancelling] = useState<string | null>(null);
   // Spec 020, US1: o cartão muda de coluna no toque; recusado, volta com o aviso.
-  const { shown, errors, send } = useOptimisticSteps(orders, (o, to) => ({
+  const { shown, errors, send, stray, dismiss } = useOptimisticSteps(orders, (o, to) => ({
     ...o,
     status: to as OrderStatus,
   }));
 
   return (
-    <div className="grid items-start gap-4 md:grid-cols-3">
-      {COLUMNS.map((col) => {
-        const list = shown.filter((o) => o.status === col.status);
-        return (
-          <section
-            key={col.status}
-            data-stage={col.tone}
-            className="grid content-start gap-3 rounded-2xl bg-muted/60 p-3"
-            aria-label={col.title}
-          >
-            <h2 className="flex items-center gap-2 px-1 text-base font-semibold">
-              <span aria-hidden="true" className={cn("size-2.5 rounded-full", STAGE[col.tone].dot)} />
-              {col.title}{" "}
-              <span className="font-normal tabular-nums text-muted-foreground">({list.length})</span>
-            </h2>
-            {list.map((o) => {
-              const fresh = !seen.has(o.id);
-              const place = orderPlace({
-                tableName: o.tableName,
-                source: o.source ?? "QR",
-                cardNumber: o.cardNumber ?? null,
-              });
-              return (
-                <article
-                  key={o.id}
-                  aria-label={`Pedido ${o.number}, ${place}`}
-                  className={cn(
-                    "grid gap-3 rounded-xl border border-l-4 border-border bg-card p-4 shadow-xs",
-                    STAGE[col.tone].card,
-                    o.late ? "ring-2 ring-destructive" : fresh && "ring-2 ring-primary",
-                  )}
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <strong className="font-display text-2xl font-semibold leading-none">{place}</strong>
-                    {o.placedBy && <span className="text-sm font-medium">{o.placedBy}</span>}
-                    <span className="text-sm text-muted-foreground">Pedido {o.number}</span>
-                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-                      <Clock aria-hidden="true" className="size-3.5" />
-                      há {minutesAgo(o.submittedAt, serverNow)} min
-                    </span>
-                    {fresh && <Badge tone="primary">Novo</Badge>}
-                    {o.late && <Badge tone="danger">Atrasado</Badge>}
-                  </div>
-                  <ul className="grid gap-1.5 text-base">
-                    {o.lines.map((l, i) => (
-                      <li key={i}>
-                        <span className="font-medium">
-                          {l.quantity} × {l.productName}
-                        </span>
-                        <LineChanges changes={l.changes} />
-                        <KitchenNote note={l.kitchenNote} />
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="sr-only">Situação: {ORDER_STATUS_LABELS[o.status]}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {o.status === "RECEIVED" && (
-                      <StepForm
-                        action={send(advance, o.id, "PREPARING")}
-                        hidden={{ id: o.id, version: o.version, to: "PREPARING" }}
-                        submitLabel="Começar preparo"
-                        variant="default"
-                        size="lg"
-                        aria-label={`Começar preparo do pedido ${o.number}`}
-                      />
+    <div className="grid gap-4">
+      <StrayStepErrors items={stray} dismiss={dismiss} />
+      <div className="grid items-start gap-4 md:grid-cols-3">
+        {COLUMNS.map((col) => {
+          const list = shown.filter((o) => o.status === col.status);
+          return (
+            <section
+              key={col.status}
+              data-stage={col.tone}
+              className="grid content-start gap-3 rounded-2xl bg-muted/60 p-3"
+              aria-label={col.title}
+            >
+              <h2 className="flex items-center gap-2 px-1 text-base font-semibold">
+                <span aria-hidden="true" className={cn("size-2.5 rounded-full", STAGE[col.tone].dot)} />
+                {col.title}{" "}
+                <span className="font-normal tabular-nums text-muted-foreground">({list.length})</span>
+              </h2>
+              {list.map((o) => {
+                const fresh = !seen.has(o.id);
+                const place = orderPlace({
+                  tableName: o.tableName,
+                  source: o.source ?? "QR",
+                  cardNumber: o.cardNumber ?? null,
+                });
+                return (
+                  <article
+                    key={o.id}
+                    aria-label={`Pedido ${o.number}, ${place}`}
+                    className={cn(
+                      "grid gap-3 rounded-xl border border-l-4 border-border bg-card p-4 shadow-xs",
+                      STAGE[col.tone].card,
+                      o.late ? "ring-2 ring-destructive" : fresh && "ring-2 ring-primary",
                     )}
-                    {o.status === "PREPARING" && (
-                      <StepForm
-                        action={send(advance, o.id, "READY")}
-                        hidden={{ id: o.id, version: o.version, to: "READY" }}
-                        disabled={o.stepPending}
-                        submitLabel="Pronto"
-                        variant="success"
-                        size="lg"
-                        aria-label={`Pronto: pedido ${o.number}`}
-                      />
-                    )}
-                    {o.status === "READY" && (
-                      <span className="text-sm font-medium text-success-soft-foreground">
-                        Esperando o garçom
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <strong className="font-display text-2xl font-semibold leading-none">{place}</strong>
+                      {o.placedBy && <span className="text-sm font-medium">{o.placedBy}</span>}
+                      <span className="text-sm text-muted-foreground">Pedido {o.number}</span>
+                      <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+                        <Clock aria-hidden="true" className="size-3.5" />
+                        há {minutesAgo(o.submittedAt, serverNow)} min
                       </span>
+                      {fresh && <Badge tone="primary">Novo</Badge>}
+                      {o.late && <Badge tone="danger">Atrasado</Badge>}
+                    </div>
+                    <ul className="grid gap-1.5 text-base">
+                      {o.lines.map((l, i) => (
+                        <li key={i}>
+                          <span className="font-medium">
+                            {l.quantity} × {l.productName}
+                          </span>
+                          <LineChanges changes={l.changes} />
+                          <KitchenNote note={l.kitchenNote} />
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="sr-only">Situação: {ORDER_STATUS_LABELS[o.status]}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {o.status === "RECEIVED" && (
+                        <StepForm
+                          action={send(advance, o.id, o.number, "PREPARING")}
+                          hidden={{ id: o.id, version: o.version, to: "PREPARING" }}
+                          submitLabel="Começar preparo"
+                          variant="default"
+                          size="lg"
+                          aria-label={`Começar preparo do pedido ${o.number}`}
+                        />
+                      )}
+                      {o.status === "PREPARING" && (
+                        <StepForm
+                          action={send(advance, o.id, o.number, "READY")}
+                          hidden={{ id: o.id, version: o.version, to: "READY" }}
+                          disabled={o.stepPending}
+                          submitLabel="Pronto"
+                          variant="success"
+                          size="lg"
+                          aria-label={`Pronto: pedido ${o.number}`}
+                        />
+                      )}
+                      {o.status === "READY" && (
+                        <span className="text-sm font-medium text-success-soft-foreground">
+                          Esperando o garçom
+                        </span>
+                      )}
+                      {cancelling !== o.id && (
+                        <Button
+                          type="button"
+                          size="lg"
+                          variant="ghost"
+                          aria-label={`Cancelar pedido ${o.number}`}
+                          onClick={() => setCancelling(o.id)}
+                        >
+                          Cancelar
+                        </Button>
+                      )}
+                    </div>
+                    <StepError error={errors[o.id]} />
+                    {cancelling === o.id && (
+                      <CancelForm order={o} cancel={cancel} onClose={() => setCancelling(null)} />
                     )}
-                    {cancelling !== o.id && (
-                      <Button
-                        type="button"
-                        size="lg"
-                        variant="ghost"
-                        aria-label={`Cancelar pedido ${o.number}`}
-                        onClick={() => setCancelling(o.id)}
-                      >
-                        Cancelar
-                      </Button>
-                    )}
-                  </div>
-                  <StepError error={errors[o.id]} />
-                  {cancelling === o.id && (
-                    <CancelForm order={o} cancel={cancel} onClose={() => setCancelling(null)} />
-                  )}
-                </article>
-              );
-            })}
-          </section>
-        );
-      })}
+                  </article>
+                );
+              })}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }
