@@ -43,7 +43,14 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
 7. **Toda consulta de tela usa índice.** `tests/integration/performance/indexes.test.ts` roda as
    consultas das telas com `enable_seqscan = off` e `auto_explain`, e falha se aparecer leitura da
    tabela inteira numa tabela do restaurante. Tela nova com consulta nova: inclua no teste; se ficar
-   vermelho, crie o índice na migração.
+   vermelho, crie o índice na migração. Esse teste não pega estimativa errada: com RLS o Postgres
+   ignora a estatística da coluna quando o operador não é `leakproof` (`status = 'OPEN'`, enum), e
+   chuta a seletividade. Com histórico real, o filtro por status virava leitura da tabela inteira.
+   Por isso `stamp-volume.test.ts` põe 3 mil contas fechadas e 6 mil pedidos entregues e roda os
+   carimbos com o planejador normal (`explainingEnv(env, { realPlanner: true })`). Pedido em aberto
+   tem o índice parcial `orders_active (restaurant_id) where status in ('RECEIVED','PREPARING','READY')`.
+   O JIT fica desligado no banco (`ALTER DATABASE … SET jit = off`, migração 0021): o custo
+   estimado alto fazia o Postgres compilar a consulta (~25 ms) para ler poucas linhas.
 8. **Relatório não cresce com o volume.** Vendas (014) lê turnos, somas por forma, produtos,
    adicionais, taxa e pendentes com um número fixo de consultas numa transação;
    `tests/integration/performance/sales-report.test.ts` compara 10 e 500 pedidos (mesmas idas ao

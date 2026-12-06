@@ -32,12 +32,19 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
       cross join lateral (select count(*) as n, coalesce(sum(o.version), 0) as v from orders o where o.tab_id = t.id) x
      where t.restaurant_id = ${restaurantId} and t.status = 'OPEN')`;
 
-  /** Pagamentos das contas abertas, e os tirados. */
+  /**
+   * Pagamentos das contas abertas, e os tirados. Conta por conta (`lateral`, pelo índice de
+   * `tab_payments.tab_id`): com o RLS o planejador acha que metade das contas está aberta e, com um
+   * `join` comum, lia todos os pagamentos do restaurante (validação da 020, A3.2).
+   */
   const openTabPayments = sql`(
-    select count(p.id) || '.' || count(x.id)
+    select coalesce(sum(y.n), 0) || '.' || coalesce(sum(y.r), 0)
       from table_tabs t
-      join tab_payments p on p.tab_id = t.id
-      left join tab_payment_removals x on x.payment_id = p.id
+      cross join lateral (
+        select count(p.id) as n, count(x.id) as r
+          from tab_payments p
+          left join tab_payment_removals x on x.payment_id = p.id
+         where p.tab_id = t.id) y
      where t.restaurant_id = ${restaurantId} and t.status = 'OPEN')`;
 
   /** Turno aberto: abriu, fechou, sangria, reforço e lançamento tirado. */
