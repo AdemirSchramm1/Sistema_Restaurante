@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ownerTestDb, testEnv, type TestEnv } from "../harness";
+import { ownerTestDb, testDb, testEnv, type TestEnv } from "../harness";
 import { billingScenario } from "../billing/fixtures";
 import { explainingEnv } from "./explain";
 import { screenStamp } from "../../../src/application/screen-stamp";
@@ -72,5 +72,13 @@ describe("carimbo por índice com histórico (validação 020, A3.2)", () => {
       if (found.length) scans[name] = found;
     }
     expect(scans).toEqual({});
+  });
+
+  it("o banco não compila as consultas (JIT): com a estimativa errada do RLS, o carimbo do caixa e do Lançar gastava 16 a 21 ms só nisso", async () => {
+    // Com o RLS o planejador acha que metade das contas está aberta; o custo estimado passa do
+    // `jit_above_cost` e o PostgreSQL compila a consulta a cada pergunta. As consultas do app são
+    // curtas: a compilação nunca se paga.
+    const r = await testDb().$client.query<{ jit: string }>("select current_setting('jit') as jit");
+    expect(r.rows[0]!.jit).toBe("off");
   });
 });
