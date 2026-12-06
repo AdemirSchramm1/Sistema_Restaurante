@@ -1,9 +1,9 @@
 "use client";
 
 import { useOptimistic, useState } from "react";
-import type { ActionError, ActionState } from "@/actions/_session";
+import type { ActionState } from "@/actions/_session";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { FormError } from "@/components/forms/form-error";
+import { Alert } from "@/components/ui/alert";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -15,7 +15,12 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
  * fica com `stepPending` até o servidor responder: o próximo botão dele espera (mandaria a versão
  * antiga).
  */
-export function useOptimisticSteps<T extends { id: string }>(
+/** A ação não respondeu com um estado (sem internet, conexão caída, erro no servidor). */
+export const STEP_FAILED_TEXT = "Sem resposta do servidor: o pedido não mudou. Toque de novo.";
+
+type StepFailure = { number: number; message: string };
+
+export function useOptimisticSteps<T extends { id: string; number: number }>(
   items: T[],
   apply: (item: T, to: string) => T | null,
 ) {
@@ -28,17 +33,33 @@ export function useOptimisticSteps<T extends { id: string }>(
         return next ? [{ ...next, stepPending: true }] : [];
       }),
   );
-  const [errors, setErrors] = useState<Record<string, ActionError>>({});
+  const [errors, setErrors] = useState<Record<string, StepFailure>>({});
 
-  /** Ação do `<form>`: o React roda numa transição, onde a mudança otimista vale até o fim. */
-  const send = (action: Action, id: string, to: string) => async (data: FormData) => {
+  /**
+   * Ação do `<form>`: o React roda numa transição, onde a mudança otimista vale até o fim. A ação
+   * que lança (sem internet) ou volta sem estado (erro no servidor) também é recusa: o pedido volta
+   * e o aviso diz que nada mudou (validação da 020, A4.1).
+   */
+  const send = (action: Action, id: string, number: number, to: string) => async (data: FormData) => {
     step({ id, to });
     setErrors(({ [id]: _old, ...rest }) => rest);
-    const r = await action(null, data);
-    if (r && !r.ok) setErrors((e) => ({ ...e, [id]: r.error }));
+    let r: ActionState | undefined;
+    try {
+      r = await action(null, data);
+    } catch {
+      r = undefined;
+    }
+    if (!r) setErrors((e) => ({ ...e, [id]: { number, message: STEP_FAILED_TEXT } }));
+    else if (!r.ok) setErrors((e) => ({ ...e, [id]: { number, message: r.error.message } }));
   };
 
-  return { shown, errors, send };
+  /** Avisos de pedidos que já não estão na tela (cancelados em outra tela): ficam fora do cartão. */
+  const stray = Object.entries(errors)
+    .filter(([id]) => !shown.some((o) => o.id === id))
+    .map(([id, e]) => ({ id, ...e }));
+  const dismiss = (id: string) => setErrors(({ [id]: _old, ...rest }) => rest);
+
+  return { shown, errors, send, stray, dismiss };
 }
 
 /** Formulário de um botão para um passo otimista, com os campos escondidos que a ação lê. */
@@ -74,6 +95,31 @@ export function StepForm({
 }
 
 /** Aviso do servidor no cartão que voltou. */
-export function StepError({ error }: { error?: ActionError }) {
-  return error ? <FormError error={error} /> : null;
+export function StepError({ error }: { error?: StepFailure }) {
+  return error ? <Alert>{error.message}</Alert> : null;
+}
+
+/** Avisos de pedidos que saíram da tela depois da recusa, com o número e um "OK" para fechar. */
+export function StrayStepErrors({
+  items,
+  dismiss,
+}: {
+  items: { id: string; number: number; message: string }[];
+  dismiss: (id: string) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <div className="grid gap-2">
+      {items.map((e) => (
+        <Alert key={e.id} className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            Pedido {e.number}: {e.message}
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={() => dismiss(e.id)}>
+            OK
+          </Button>
+        </Alert>
+      ))}
+    </div>
+  );
 }
