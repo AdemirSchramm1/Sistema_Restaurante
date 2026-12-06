@@ -12,16 +12,20 @@ const GLOBAL_CATALOGS = new Set(["units", "movement_reasons"]);
 /**
  * Dependências cujas consultas passam por uma sessão com `auto_explain` (plano de toda consulta,
  * enviado ao cliente como aviso) e `enable_seqscan = off`: com a leitura sequencial desligada, o
- * PostgreSQL só lê a tabela inteira quando nenhum índice serve (spec 012, R2). A sessão entra como
+ * PostgreSQL só lê a tabela inteira quando nenhum índice serve (spec 012, R2); com `realPlanner`, ele
+ * escolhe como em produção. A sessão entra como
  * superusuário só para carregar o `auto_explain` e já começa como `app_user`, sujeita ao RLS.
  */
-export function explainingEnv(env: TestEnv) {
+export function explainingEnv(env: TestEnv, { realPlanner = false } = {}) {
   const settings = {
     session_preload_libraries: "auto_explain",
     "auto_explain.log_min_duration": "0",
     "auto_explain.log_level": "notice",
     "auto_explain.log_nested_statements": "on",
-    enable_seqscan: "off",
+    // `realPlanner`: o planejador escolhe como em produção (validação da 020, A3.2). Com o RLS, ele
+    // não usa a estatística de colunas enum (`enum_eq` não é leakproof) e erra a estimativa; só o
+    // plano de verdade mostra se a consulta ainda lê a tabela inteira com volume.
+    enable_seqscan: realPlanner ? "on" : "off",
     role: "app_user",
   };
   const pool = new Pool({
