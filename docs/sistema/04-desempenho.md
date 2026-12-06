@@ -76,7 +76,12 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     horário: uma transação que confirma depois de outra ainda muda a contagem). Tela nova que se
     atualiza sozinha ganha um carimbo em `screen-stamp-repository.ts`, um caso em
     `screen-stamp.test.ts` para cada coisa que muda a tela e uma linha em `indexes.test.ts`. O
-    tablet da mesa (016) já fazia assim.
+    tablet da mesa (016) já fazia assim. O carimbo cobre também o que a tela mostra sem estar em
+    aberto (validação 020, A3.3): mesas (nome, criada, inativada) em todas as telas; versão do
+    restaurante (taxa de serviço, modo de conta, pedidos pelo QR) no Caixa, na conta e no Lançar;
+    turno aberto ou não na conta; cardápio no Lançar (produtos com versão, ativo, seção, posição e
+    foto, que mudam sem subir a versão; seções; adicionais). Coluna nova que aparece numa tela e muda
+    sem subir a `version` entra no carimbo dessa tela.
 
 ## Carga real (2026-11-29)
 
