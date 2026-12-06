@@ -12,5 +12,10 @@
   mesa, nunca do cliente), entrega um Drizzle ligado a essa conexão e termina com `commit` ou
   `rollback`; se o `rollback` falhar, a conexão é descartada. Uma ida a menos em toda transação
   (`tests/integration/performance/tenant-tx.test.ts`); o teste de isolamento continua igual.
+- **Revisão (validação da 020, 2026-12-06)**: enquanto está emprestada, a conexão tem um ouvinte de
+  `error` próprio. Sem ele, o banco derrubando a conexão no meio da transação (reinício, tempo de
+  transação parada) virava erro solto no processo (`uncaughtException`), que numa função da Vercel
+  pode encerrar a instância. Agora a ação falha, a conexão sai do pool e a próxima vem limpa
+  (`tenant-tx.test.ts`).
 - **Consequências**: toda escrita e leitura de negócio passa por `withTenantTx`; teste de isolamento
   roda com e sem o filtro da aplicação. Alternativas: só filtro na aplicação; schema por tenant.
