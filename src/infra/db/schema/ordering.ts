@@ -206,6 +206,12 @@ export const orders = pgTable(
     check("orders_owner_shape", sql`table_id is not null or (card_id is not null and source = 'QR')`),
     uniqueIndex("orders_day_number").on(t.restaurantId, t.businessDay, t.number),
     index("orders_open").on(t.restaurantId, t.status, t.submittedAt),
+    // Só os pedidos em aberto (validação da 020, A3.2): com o RLS o planejador não usa a estatística
+    // de `status` e, com histórico, lia a tabela inteira no carimbo da cozinha, do garçom e do Lançar.
+    // O índice parcial é pequeno (só o que está na cozinha) e o planejador o escolhe pelo tamanho.
+    index("orders_active")
+      .on(t.restaurantId)
+      .where(sql`status in ('RECEIVED', 'PREPARING', 'READY')`),
     index("orders_day").on(t.restaurantId, t.businessDay),
     check("orders_total_positive", sql`total > 0`),
     check("orders_cancel_reason", sql`(status = 'CANCELLED') = (cancel_reason is not null)`),
