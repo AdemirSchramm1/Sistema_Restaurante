@@ -250,7 +250,7 @@ export function SupplierItems({
               {canWrite && (
                 <Td>
                   <details>
-                    <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm text-primary">
+                    <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm text-primary-soft-foreground">
                       Editar
                     </summary>
                     <div className="mt-2 grid gap-2">

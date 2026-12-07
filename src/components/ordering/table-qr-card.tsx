@@ -38,14 +38,14 @@ export function TableQrCard({ restaurantName, table, rotateAction }: TableQrCard
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Abrir o cardápio da ${label}`}
-            className="text-primary underline underline-offset-4"
+            className="text-primary-soft-foreground underline underline-offset-4"
           >
             Abrir o cardápio
           </a>
           <a
             href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(table.svg)}`}
             download={`mesa-${table.name}.svg`}
-            className="text-primary underline underline-offset-4"
+            className="text-primary-soft-foreground underline underline-offset-4"
           >
             Baixar imagem
           </a>

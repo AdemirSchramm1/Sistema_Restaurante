@@ -25,7 +25,7 @@ export function PageHeader({
         <Link
           href={back.href}
           // Área de toque de 44 px sem empurrar o título: o espaço a mais sai pelas margens negativas.
-          className="-my-3 -ml-1 inline-flex min-h-11 w-fit items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+          className="-my-3 -ml-1 inline-flex min-h-11 w-fit items-center gap-1 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-primary-soft-foreground focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChevronLeft aria-hidden="true" className="size-4" />
           {back.label}
