@@ -26,7 +26,7 @@ function Tile({ label, value, href }: { label: string; value: string; href?: str
   return (
     <Card className="grid gap-1 p-4">
       {href ? (
-        <Link href={href} className="grid gap-1 hover:text-primary">
+        <Link href={href} className="grid gap-1 hover:text-primary-soft-foreground">
           {body}
         </Link>
       ) : (

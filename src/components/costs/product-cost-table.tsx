@@ -24,7 +24,7 @@ const BAND_STYLE: Record<CostBand, { bar: string; tone: BadgeTone; text: string 
   HIGH: { bar: "bg-destructive", tone: "danger", text: "text-danger-soft-foreground" },
 };
 
-const link = "text-primary underline underline-offset-4";
+const link = "text-primary-soft-foreground underline underline-offset-4";
 
 function Summary({ s }: { s: ProductCostPanel["summary"] }) {
   const lines = [

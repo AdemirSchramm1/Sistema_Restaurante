@@ -27,7 +27,7 @@ export function CardQrCard({
         href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.svg)}`}
         download={`comanda-${formatCardNumber(card.number)}.svg`}
         aria-label={`Baixar imagem da ${card.label}`}
-        className="no-print inline-flex min-h-11 items-center text-sm text-primary underline underline-offset-4"
+        className="no-print inline-flex min-h-11 items-center text-sm text-primary-soft-foreground underline underline-offset-4"
       >
         Baixar imagem
       </a>

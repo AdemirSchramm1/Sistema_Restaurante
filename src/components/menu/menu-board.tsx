@@ -38,7 +38,7 @@ function ProductRow({ product, move }: { product: BoardProduct; move: FormAction
       <div className="grid min-w-0 flex-1 basis-40 gap-1">
         <Link
           href={`/pedidos/cardapio/${product.id}`}
-          className="flex min-h-11 items-center rounded-md font-medium underline-offset-4 [overflow-wrap:anywhere] hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="flex min-h-11 items-center rounded-md font-medium underline-offset-4 [overflow-wrap:anywhere] hover:text-primary-soft-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {product.name}
         </Link>
@@ -91,7 +91,7 @@ function Section({ section, actions }: { section: BoardSection; actions: MenuBoa
       ) : (
         <>
           <details className="group">
-            <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-md text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center rounded-md text-sm font-medium text-primary-soft-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring">
               Renomear ou apagar
             </summary>
             <div className="grid gap-3 pt-2">
