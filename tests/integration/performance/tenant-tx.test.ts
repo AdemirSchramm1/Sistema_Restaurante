@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { newRestaurant, ownerTestDb, testEnv, type TestEnv } from "../harness";
 import { countingEnv } from "./counting";
 import { ok } from "../../../src/domain/shared/result";
-import { createDb, withTenantTx } from "../../../src/infra/db/db";
+import { createDb, withTenantTx, type Tx } from "../../../src/infra/db/db";
 
 /**
  * Spec 020, US2 cenário 3 (research.md, H5): a transação do restaurante manda `begin` e o
@@ -61,36 +61,120 @@ describe("transação do restaurante com uma ida a menos (spec 020, FR-003)", ()
     await expect(counting.deps.tenant("x'); drop table orders; --", async () => ok(null))).rejects.toThrow();
   });
 
-  it("conexão derrubada no meio da transação: a ação falha, o processo não recebe erro solto e o pool segue (validação 020, A2.3)", async () => {
+  /**
+   * Validação 020, A2.3 (PR #61) e a revalidação de 2026-12-07: o banco derruba a conexão
+   * emprestada (reinício, tempo de transação parada). Em qualquer momento a ação recebe um erro
+   * tratado, o que o fn gravou é desfeito, o processo não recebe erro solto e a próxima transação
+   * usa uma conexão nova. Pool de uma conexão: a próxima só funciona se a quebrada saiu do pool.
+   */
+  type DropMoment = (tx: Tx, kill: () => Promise<unknown>) => Promise<unknown>;
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const moments: [string, DropMoment][] = [
+    [
+      "no meio de uma consulta",
+      (tx, kill) => Promise.all([tx.execute(sql`select pg_sleep(2)`), sleep(100).then(kill)]),
+    ],
+    [
+      "entre duas consultas",
+      async (tx, kill) => {
+        await kill();
+        // O fn ainda trabalha fora do banco quando a conexão cai: o erro chega pelo evento.
+        await sleep(200);
+        return tx.execute(sql`select 1`);
+      },
+    ],
+    [
+      "logo antes do commit",
+      async (_tx, kill) => {
+        await kill();
+        await sleep(200);
+        return "fn terminou";
+      },
+    ],
+  ];
+
+  it.each(moments)(
+    "conexão derrubada %s: a ação falha, o gravado é desfeito, nada de erro solto e o pool segue (validação 020, A2.3)",
+    async (_name, moment) => {
+      const m = await newRestaurant(env);
+      const db = createDb(inject("appUrl"), 1);
+      const tag = `teste-a23-${crypto.randomUUID()}`;
+      const loose: unknown[] = [];
+      const onLoose = (e: unknown) => loose.push(e);
+      process.on("uncaughtException", onLoose);
+      process.on("unhandledRejection", onLoose);
+      try {
+        let pid = 0;
+        const error = await withTenantTx(db, m.restaurantId, async (tx) => {
+          await tx.execute(
+            sql`insert into audit_log (id, restaurant_id, entity, action, changes, occurred_at, origin)
+                values (gen_random_uuid(), ${m.restaurantId}, ${tag}, 'CREATE', '{}'::jsonb, now(), '{}'::jsonb)`,
+          );
+          pid = (await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`)).rows[0]!.pid;
+          return moment(tx, () => ownerTestDb().execute(sql`select pg_terminate_backend(${pid})`));
+        }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+        const text = (e: unknown) => `${(e as Error)?.message} ${((e as Error)?.cause as Error)?.message}`;
+        expect(text(error)).toMatch(/terminat|not queryable/i);
+        await sleep(100);
+        expect(loose).toEqual([]);
+        const kept = await ownerTestDb().$client.query(
+          "select count(*)::int as n from audit_log where entity = $1",
+          [tag],
+        );
+        expect(kept.rows[0].n).toBe(0);
+        const again = await withTenantTx(db, m.restaurantId, (tx) =>
+          tx.execute<{ r: string; pid: number }>(
+            sql`select current_setting('app.restaurant_id') as r, pg_backend_pid() as pid`,
+          ),
+        );
+        expect(again.rows[0]!.r).toBe(m.restaurantId);
+        expect(again.rows[0]!.pid).not.toBe(pid);
+        expect(db.$client.totalCount).toBe(1);
+      } finally {
+        process.off("uncaughtException", onLoose);
+        process.off("unhandledRejection", onLoose);
+        await db.$client.end();
+      }
+    },
+  );
+
+  it("o ouvinte de erro da transação sai em todos os caminhos: sucesso, erro no fn, erro de SQL e queda (validação 020, A2.3)", async () => {
     const m = await newRestaurant(env);
-    // Pool de uma conexão: a próxima transação só funciona se a quebrada saiu do pool.
+    // Uma conexão só: se o ouvinte ficasse, ela juntaria um por transação.
     const db = createDb(inject("appUrl"), 1);
-    const loose: unknown[] = [];
-    const onLoose = (e: unknown) => loose.push(e);
-    process.on("uncaughtException", onLoose);
+    const listenersWhenBorrowed = async () => {
+      const client = await db.$client.connect();
+      try {
+        return client.listenerCount("error");
+      } finally {
+        client.release();
+      }
+    };
+    const paths: ((tx: Tx) => Promise<unknown>)[] = [
+      (tx) => tx.execute(sql`select 1`),
+      async () => {
+        throw new Error("falhou no fn");
+      },
+      (tx) => tx.execute(sql`select 1/0`),
+      async (tx) => {
+        const { pid } = (await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`)).rows[0]!;
+        await ownerTestDb().execute(sql`select pg_terminate_backend(${pid})`);
+        return tx.execute(sql`select 1`);
+      },
+    ];
     try {
-      const pid = (
-        await withTenantTx(db, m.restaurantId, (tx) =>
-          tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`),
-        )
-      ).rows[0]!.pid;
-      await expect(
-        withTenantTx(db, m.restaurantId, async (tx) => {
-          await ownerTestDb().execute(sql`select pg_terminate_backend(${pid})`);
-          // O fn ainda trabalha fora do banco quando a conexão cai: o erro chega pelo evento.
-          await new Promise((r) => setTimeout(r, 200));
-          return tx.execute(sql`select 1`);
-        }),
-      ).rejects.toThrow();
-      await new Promise((r) => setTimeout(r, 100));
-      expect(loose).toEqual([]);
-      const again = await withTenantTx(db, m.restaurantId, (tx) =>
-        tx.execute<{ r: string }>(sql`select current_setting('app.restaurant_id') as r`),
-      );
-      expect(again.rows[0]!.r).toBe(m.restaurantId);
-      expect(db.$client.totalCount).toBe(1);
+      // Emprestada fora do withTenantTx, a conexão não tem ouvinte de `error` (o do pool sai).
+      expect(await listenersWhenBorrowed()).toBe(0);
+      for (let round = 0; round < 3; round++) {
+        for (const path of paths) {
+          await withTenantTx(db, m.restaurantId, path).catch(() => null);
+          expect(await listenersWhenBorrowed()).toBe(0);
+        }
+      }
     } finally {
-      process.off("uncaughtException", onLoose);
       await db.$client.end();
     }
   });
