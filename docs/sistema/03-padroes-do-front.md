@@ -55,9 +55,12 @@ Instagram nem material de venda.
   botão usa a cheia.
 - **Cor crua é proibida** em `app/` e `src/components/`: uma classe da paleta do Tailwind
   (`bg-red-500`, `text-white`, `bg-black/40`…) faz `src/components/ui/no-raw-colors.test.ts` falhar.
-  Cor em hexadecimal só existe na regra de impressão de `globals.css`, na cor da barra do navegador
-  (`themeColor`, em `app/layout.tsx`), que não aceita variável, e no ícone do navegador
-  (`app/icon.svg`).
+  O mesmo teste barra cor escrita direto em `app/` e `src/` (hexadecimal, `rgb()`, `hsl()`,
+  `oklch()`, `color-mix()` e valores arbitrários como `bg-[#D93A1F]` ou `fill-[color:…]`). Cor
+  escrita direto só existe em `globals.css` (tema e regra de impressão), na cor da barra do
+  navegador (`themeColor`, em `app/layout.tsx`), que não aceita variável, na camada preta sobre a
+  foto da capa (`src/domain/menu/cover-overlay.ts`, com teste de contraste) e no ícone do navegador
+  (`app/icon.svg`). Exceção nova entra na lista do teste, com o motivo.
 - **Contraste**: todo par de texto e fundo passa 4,5:1 e toda cor que não é texto (borda de campo,
   anel de foco, barras dos gráficos) passa 3:1, nos dois modos. Quem confere é
   `src/components/ui/tokens.test.ts`, que converte OKLCH para sRGB (`src/lib/contrast.ts`).
