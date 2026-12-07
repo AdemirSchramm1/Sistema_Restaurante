@@ -58,13 +58,13 @@ Instagram nem material de venda.
   Cor em hexadecimal só existe na regra de impressão de `globals.css`, na cor da barra do navegador
   (`themeColor`, em `app/layout.tsx`), que não aceita variável, e no ícone do navegador
   (`app/icon.svg`).
+- **Contraste**: todo par de texto e fundo passa 4,5:1 e toda cor que não é texto (borda de campo,
+  anel de foco, barras dos gráficos) passa 3:1, nos dois modos. Quem confere é
+  `src/components/ui/tokens.test.ts`, que converte OKLCH para sRGB (`src/lib/contrast.ts`).
 - **Texto vermelho**: o vermelho da marca (`text-primary`, também no `hover:`) só é texto no preço em
   destaque e na logo; link, resumo de `<details>` e qualquer texto vermelho pequeno usam o vermelho
   escuro (`text-primary-soft-foreground`, 6,5:1 no branco). Quem confere é
   `src/components/ui/small-red-text.test.ts`, com a lista do que pode.
-- **Contraste**: todo par de texto e fundo passa 4,5:1 e toda cor que não é texto (borda de campo,
-  anel de foco, barras dos gráficos) passa 3:1, nos dois modos. Quem confere é
-  `src/components/ui/tokens.test.ts`, que converte OKLCH para sRGB (`src/lib/contrast.ts`).
 
 ### Marca
 
