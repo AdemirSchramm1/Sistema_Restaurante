@@ -16,6 +16,8 @@
   `error` próprio. Sem ele, o banco derrubando a conexão no meio da transação (reinício, tempo de
   transação parada) virava erro solto no processo (`uncaughtException`), que numa função da Vercel
   pode encerrar a instância. Agora a ação falha, a conexão sai do pool e a próxima vem limpa
-  (`tenant-tx.test.ts`).
+  (`tenant-tx.test.ts`, com a queda no meio de uma consulta, entre duas consultas e logo antes do
+  commit). O ouvinte sai no fim de toda transação, com sucesso ou erro; se ficasse, cada conexão
+  juntaria um por transação (revalidação de 2026-12-07).
 - **Consequências**: toda escrita e leitura de negócio passa por `withTenantTx`; teste de isolamento
   roda com e sem o filtro da aplicação. Alternativas: só filtro na aplicação; schema por tenant.
