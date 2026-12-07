@@ -52,7 +52,7 @@ const COLUMNS: { status: OrderStatus; title: string; tone: StageTone }[] = [
 
 const STAGE: Record<StageTone, { dot: string; card: string }> = {
   info: { dot: "bg-info", card: "border-l-info" },
-  warning: { dot: "bg-warning", card: "border-l-warning" },
+  warning: { dot: "bg-warning-strong", card: "border-l-warning-strong" },
   success: { dot: "bg-success", card: "border-l-success" },
 };
 

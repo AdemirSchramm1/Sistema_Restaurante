@@ -47,6 +47,8 @@
   --warning-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
   --warning-soft: oklch(0.9578 0.0365 86.17); /* #FCF0D6 */
   --warning-soft-foreground: oklch(0.4709 0.0967 75.46); /* #7A5206 */
+  /* Âmbar sem texto (marca de etapa da cozinha): o do manual dá 2,4:1 no branco */
+  --warning-strong: oklch(0.6286 0.1315 73.03); /* #B87A0A */
 
   /* Azul: novo, informação */
   --info: oklch(0.5461 0.2152 262.88); /* #2563EB */
@@ -113,6 +115,7 @@
     --warning-foreground: oklch(0.2 0.0154 47.93); /* #1C1410 */
     --warning-soft: oklch(0.3112 0.0497 82.36); /* #3D2E10 */
     --warning-soft-foreground: oklch(0.884 0.1028 85.05); /* #F8D488 */
+    --warning-strong: oklch(0.8075 0.1472 81.22); /* #F0B53C */
 
     /* Azul: novo, informação */
     --info: oklch(0.719 0.1322 264.2); /* #7AA2F7 */
@@ -175,6 +178,7 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-soft: var(--warning-soft);
   --color-warning-soft-foreground: var(--warning-soft-foreground);
+  --color-warning-strong: var(--warning-strong);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-soft-foreground: var(--info-soft-foreground);

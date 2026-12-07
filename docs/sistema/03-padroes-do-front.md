@@ -30,7 +30,9 @@ o vermelho OrderMenu, e o modo escuro troca tudo junto. Regra do manual: fundo b
 | `chart-1` a `chart-4` | Vermelho, âmbar, verde, azul | barras dos gráficos |
 
 Etapas do pedido: Recebido/novo `info`, Em preparo `warning`, Pronto `success`, Entregue neutro,
-Cancelado `danger` (quadro da cozinha e `STATUS_TONES`).
+Cancelado `danger` (quadro da cozinha e `STATUS_TONES`). Na marca sem texto da cozinha (bolinha da
+coluna e faixa do cartão), Em preparo usa `warning-strong`, o âmbar mais escuro (ver exceções); o
+fundo âmbar com texto café continua `warning`.
 
 As quatro cores de status (azul, âmbar, verde, vinho) são só da plataforma: não vão para
 Instagram nem material de venda.
@@ -42,6 +44,7 @@ Instagram nem material de venda.
 | `success`, `chart-3` | `#1E8E4E` | `#1B8548` | texto branco sobre o verde do manual dá 4,2:1 (mínimo 4,5) |
 | `input` | areia `#EADBCB` | café claro `#9C887C` | borda de campo em areia dá 1,4:1 com o branco (mínimo 3) |
 | `chart-2` | `#E09B12` | `#B87A0A` | barra âmbar sobre o creme dá 2,2:1 (mínimo 3) |
+| `warning-strong` | `#E09B12` | `#B87A0A` | marca de etapa sem texto (bolinha e faixa "Em preparo" da cozinha) dá 2,4:1 no branco e 2,2:1 no creme (mínimo 3) |
 
 - As cores ficam em OKLCH nas variáveis de `app/globals.css` (o hexadecimal do manual fica no
   comentário), com uma segunda tabela para `prefers-color-scheme: dark`. O modo escuro segue o
