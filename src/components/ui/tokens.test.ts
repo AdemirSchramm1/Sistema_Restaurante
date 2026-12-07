@@ -71,6 +71,14 @@ const NON_TEXT_PAIRS: [string, string][] = [
   ["chart-2", "muted"],
   ["chart-3", "muted"],
   ["chart-4", "muted"],
+  // Marca de etapa da cozinha (bolinha na coluna creme e faixa do cartão): Recebido, Em preparo,
+  // Pronto. Validação da 022, C1.1: o âmbar do manual dava 2,4:1 no cartão branco.
+  ["info", "card"],
+  ["info", "muted"],
+  ["warning-strong", "card"],
+  ["warning-strong", "muted"],
+  ["success", "card"],
+  ["success", "muted"],
 ];
 
 function below(theme: Map<string, string>, pairs: [string, string][], min: number): string[] {
@@ -149,6 +157,7 @@ const EXCEPTIONS: [string, string, string][] = [
   ["chart-3", "#1E8E4E", "#1B8548"],
   ["input", "#EADBCB", "#9C887C"],
   ["chart-2", "#E09B12", "#B87A0A"],
+  ["warning-strong", "#E09B12", "#B87A0A"],
 ];
 
 /** Hexadecimal → OKLCH (Björn Ottosson), para comparar com as variáveis do tema. */
@@ -194,6 +203,7 @@ describe("tema segue o manual de marca OrderMenu (spec 022)", () => {
     expect(contrastRatio(lum("#FFFFFF"), lum("#1E8E4E"))).toBeLessThan(4.5);
     expect(contrastRatio(lum("#FFFFFF"), lum("#EADBCB"))).toBeLessThan(3);
     expect(contrastRatio(lum("#FFF6EC"), lum("#E09B12"))).toBeLessThan(3);
+    expect(contrastRatio(lum("#FFFFFF"), lum("#E09B12"))).toBeLessThan(3);
   });
 
   it("títulos em Space Grotesk; canto de 10 px em botões e campos e de 16 px em cartões", () => {
