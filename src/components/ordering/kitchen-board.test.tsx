@@ -177,8 +177,17 @@ describe("quadro da cozinha (spec 009 US4)", () => {
     ]);
     const card = (n: number) => screen.getByRole("article", { name: `Pedido ${n}, Mesa 12` }).className;
     expect(card(1)).toContain("border-l-info");
-    expect(card(2)).toContain("border-l-warning");
+    expect(card(2)).toContain("border-l-warning-strong");
     expect(card(3)).toContain("border-l-success");
+  });
+
+  it("a marca âmbar de Em preparo usa o âmbar forte, visível no cartão branco e na coluna creme (validação 022, C1.1)", () => {
+    render(<KitchenBoard {...props} orders={[order({ id: "o2", number: 2, status: "PREPARING" })]} />);
+    const column = screen.getByRole("region", { name: "Em preparo" });
+    expect(column.querySelector('[aria-hidden="true"].rounded-full')?.className).toContain("bg-warning-strong");
+    expect(screen.getByRole("article", { name: "Pedido 2, Mesa 12" }).className).toContain(
+      "border-l-warning-strong",
+    );
   });
 
   it("os botões da cozinha são grandes para o toque e 'Pronto' é verde manjericão (spec 012)", () => {
