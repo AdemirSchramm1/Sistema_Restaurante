@@ -6,6 +6,7 @@ import type { MenuView } from "@/application/ordering/menu";
 
 const refresh = vi.fn(() => Promise.resolve());
 vi.mock("@/actions/refresh", () => ({ refreshScreenAction: () => refresh() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 afterEach(() => {
   cleanup();
   refresh.mockClear();
