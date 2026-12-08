@@ -35,6 +35,16 @@
   `src/infra/db/migrate.ts`) roda todas as migrações pendentes numa transação só e espera no máximo
   3 s por uma tabela em uso (`lock_timeout`). Passou disso, desiste sem mudar nada e pede para rodar
   de novo. Rode fora do horário de movimento.
+- O papel da migração (`DATABASE_MIGRATION_URL`) é o **dono do banco**, não só das tabelas (validação
+  da 020, A3.2): a 0021 faz `ALTER DATABASE … SET jit = off`, que só o dono do banco pode. No Neon é
+  o papel padrão do projeto (ex.: `neondb_owner`); `neon_superuser` não é superusuário. Com outro
+  papel a 0021 falha com `must be owner of database` e, como as pendentes rodam numa transação só,
+  nenhuma migração é aplicada. Conferir: `select pg_get_userbyid(datdba) from pg_database where
+  datname = current_database()` com essa URL devolve o próprio papel.
+- `ALTER DATABASE … SET` só vale para as conexões abertas depois dele. Depois de migrar, reinicie o
+  compute do Neon (no Console: o branch → Computes → Restart compute), fora do horário de movimento:
+  ele derruba as conexões abertas do app e do pooler, que seguiriam com o valor anterior (JIT ligado)
+  até se renovarem.
 - Em tabela que já tem dados, checagem e chave estrangeira novas vão com `NOT VALID`: valem para as
   linhas novas sem ler a tabela inteira com ela travada (a 0014 faz assim). Índice `CONCURRENTLY` não
   roda dentro da transação do migrador: vai num script à parte.

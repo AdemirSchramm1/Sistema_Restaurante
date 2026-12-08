@@ -49,6 +49,9 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
    Por isso `stamp-volume.test.ts` põe 3 mil contas fechadas e 6 mil pedidos entregues e roda os
    carimbos com o planejador normal (`explainingEnv(env, { realPlanner: true })`). Pedido em aberto
    tem o índice parcial `orders_active (restaurant_id) where status in ('RECEIVED','PREPARING','READY')`.
+   `stamp-statuses.test.ts` amarra o enum `order_status`, o domínio, o índice e o carimbo: situação
+   nova no enum tem de ser classificada como em aberto ou encerrada no teste, e as em aberto têm de
+   estar no índice e no carimbo.
    O JIT fica desligado no banco (`ALTER DATABASE … SET jit = off`, migração 0021): o custo
    estimado alto fazia o Postgres compilar a consulta (~25 ms) para ler poucas linhas.
 8. **Relatório não cresce com o volume.** Vendas (014) lê turnos, somas por forma, produtos,
