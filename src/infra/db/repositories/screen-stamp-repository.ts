@@ -49,11 +49,17 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
          where p.tab_id = t.id) y
      where t.restaurant_id = ${restaurantId} and t.status = 'OPEN')`;
 
-  /** Turno aberto: abriu, fechou, sangria, reforço e lançamento tirado. */
+  /**
+   * Turno aberto: abriu, fechou, sangria, reforço e lançamento tirado. Os tirados vêm lançamento por
+   * lançamento do turno (pelo índice de `cash_entry_removals.entry_id`): com um `join`, o planejador lia
+   * todos os tirados do histórico do restaurante (revalidação da A3.3).
+   */
   const openCash = sql`coalesce((
     select s.id || '.' || s.version || '.' ||
-           (select count(*) from cash_entries e where e.cash_session_id = s.id) || '.' ||
-           (select count(*) from cash_entry_removals x join cash_entries e on e.id = x.entry_id where e.cash_session_id = s.id)
+           (select count(*) || '.' ||
+                   coalesce(sum((select count(*) from cash_entry_removals x where x.entry_id = e.id)), 0)
+              from cash_entries e
+             where e.cash_session_id = s.id)
       from cash_sessions s
      where s.restaurant_id = ${restaurantId} and s.status = 'OPEN'), '-')`;
 
@@ -75,7 +81,9 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
 
   /**
    * Cardápio do Lançar pedido: produtos (preço, adicionais e retiradas sobem a versão; ordem, seção e
-   * foto não sobem, por isso entram aqui), seções e adicionais. Esgotado fica em `soldOut`.
+   * foto não sobem, por isso entram aqui), seções e adicionais. Esgotado fica em `soldOut`. O adicional
+   * também sai do cardápio quando o item ou o preparo dele é inativado, sem subir a versão do adicional:
+   * entram os adicionais indisponíveis (revalidação da A3.3).
    */
   const menu = sql`(
     coalesce((
@@ -87,7 +95,12 @@ export function screenStampRepository(tx: Tx, restaurantId: string): ScreenStamp
       select string_agg(s.id::text || '.' || s.version || '.' || s.position, ',' order by s.id)
         from menu_sections s
        where s.restaurant_id = ${restaurantId}), '') || '|' ||
-    (select count(*) || '.' || coalesce(sum(a.version), 0) from addons a where a.restaurant_id = ${restaurantId}))`;
+    (select count(*) || '.' || coalesce(sum(a.version), 0) || '.' ||
+            coalesce(string_agg(a.id::text, ',' order by a.id) filter (where not coalesce(i.active, c.active)), '')
+       from addons a
+       left join items i on i.id = a.item_id
+       left join recipes c on c.id = a.sub_recipe_id
+      where a.restaurant_id = ${restaurantId}))`;
 
   /** Uma conta: situação, versão, pedidos, pagamentos e tirados. */
   const tab = (tabId: string) => sql`(

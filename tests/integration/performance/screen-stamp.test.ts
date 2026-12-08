@@ -22,6 +22,7 @@ import { moveProduct } from "../../../src/application/menu/order";
 import { setProductPhoto } from "../../../src/application/menu/photo";
 import { createSection } from "../../../src/application/menu/sections";
 import { updateAddon } from "../../../src/application/ordering/addons";
+import { setItemActive } from "../../../src/application/inventory/set-item-active";
 import { readFile } from "node:fs/promises";
 
 /**
@@ -286,6 +287,43 @@ describe("carimbo vê mesas, turno, taxa e cardápio (validação 020, A3.3)", (
         async () =>
           unwrap(await setRecipeActive(env.deps, b.m, b.s.suco, await version("recipes", b.s.suco), false)),
       ],
+    ];
+    for (const [name, change] of changes) {
+      const before = await lancar();
+      await change();
+      expect(await lancar(), name).not.toBe(before);
+    }
+  });
+
+  it("inativar ou reativar o item ou o preparo de um adicional muda o Lançar (o adicional sai ou volta)", async () => {
+    // Revalidação da A3.3: o "Bacon extra" ficava no cardápio do Lançar até a atualização inteira
+    // (63 s medidos) depois de inativar o bacon no estoque.
+    const b = await billingScenario(env);
+    const lancar = async () => unwrap(await screenStamp(env.deps, b.waiter, "lancar"));
+    const itemActive = async (active: boolean) =>
+      unwrap(await setItemActive(env.deps, b.m, b.s.queijo, await version("items", b.s.queijo), active));
+    const subRecipeActive = async (active: boolean) =>
+      unwrap(await setRecipeActive(env.deps, b.m, b.s.molho, await version("recipes", b.s.molho), active));
+    const changes: [string, () => Promise<unknown>][] = [
+      ["item inativado", () => itemActive(false)],
+      ["item reativado", () => itemActive(true)],
+      [
+        "adicional passa a ser um preparo",
+        async () =>
+          unwrap(
+            await updateAddon(env.deps, b.m, {
+              id: b.s.cheese,
+              version: await version("addons", b.s.cheese),
+              name: "Molho extra",
+              component: { kind: "RECIPE", id: b.s.molho },
+              quantity: d("50"),
+              unit: "g",
+              price: d("2.00"),
+            }),
+          ),
+      ],
+      ["preparo inativado", () => subRecipeActive(false)],
+      ["preparo reativado", () => subRecipeActive(true)],
     ];
     for (const [name, change] of changes) {
       const before = await lancar();

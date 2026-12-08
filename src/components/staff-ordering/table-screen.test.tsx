@@ -364,6 +364,70 @@ describe("mesa no Lançar pedido: caminhos de volta e recusas (spec 015)", () =>
     expect(screen.getByLabelText("Observação para a cozinha")).toBeTruthy();
   });
 
+  it("a tela se atualiza com a tela do prato aberta: o adicional que saiu some e não vai no pedido", () => {
+    // Revalidação da A3.3: com a tela do prato aberta, o "Bacon extra" de um item inativado ficava
+    // oferecido mesmo depois de a tela se atualizar, até fechar e abrir o prato.
+    const bacon = { id: "bacon", name: "Bacon", price: "4.00", maxTimes: 2 };
+    const withAddons = (addons: (typeof bacon)[]): StaffMenuView => ({
+      ...menu,
+      sections: [
+        {
+          ...menu.sections[0]!,
+          products: menu.sections[0]!.products.map((p) => (p.id === "pure" ? { ...p, addons } : p)),
+        },
+      ],
+    });
+    const props = {
+      orders: noOrders,
+      restaurantId: "r1",
+      userId: "joao",
+      timezone: "America/Sao_Paulo",
+      serverNow: new Date().toISOString(),
+      place: vi.fn<PlaceFn>(),
+      deliver: noop,
+      cancel: noop,
+    };
+    const { rerender } = render(<TableScreen menu={withAddons([bacon])} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver Purê de batata" }));
+    fireEvent.change(screen.getByLabelText("Observação para a cozinha"), { target: { value: "bem quente" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mais Bacon" }));
+    rerender(<TableScreen menu={withAddons([])} {...props} />);
+    expect(screen.queryByRole("button", { name: "Mais Bacon" })).toBeNull();
+    expect((screen.getByLabelText("Observação para a cozinha") as HTMLTextAreaElement).value).toBe(
+      "bem quente",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar ao pedido" }));
+    toCart();
+    const cart = screen.getByRole("region", { name: "Carrinho" });
+    expect(within(cart).queryByText(/Bacon/)).toBeNull();
+    expect(within(cart).getByText(/bem quente/)).toBeTruthy();
+  });
+
+  it("o prato aberto saiu do cardápio na atualização: a tela do prato continua, sem sumir da mão do garçom", () => {
+    const props = {
+      orders: noOrders,
+      restaurantId: "r1",
+      userId: "joao",
+      timezone: "America/Sao_Paulo",
+      serverNow: new Date().toISOString(),
+      place: vi.fn<PlaceFn>(),
+      deliver: noop,
+      cancel: noop,
+    };
+    const { rerender } = render(<TableScreen menu={menu} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver Purê de batata" }));
+    const without: StaffMenuView = {
+      ...menu,
+      sections: [
+        { ...menu.sections[0]!, products: menu.sections[0]!.products.filter((p) => p.id !== "pure") },
+      ],
+    };
+    rerender(<TableScreen menu={without} {...props} />);
+    // O envio é que recusa o prato que saiu (com o motivo), como com o carrinho.
+    expect(screen.getByRole("region", { name: "Purê de batata" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Adicionar ao pedido" })).toBeTruthy();
+  });
+
   it("preço mudou: o carrinho atualiza e avisa", async () => {
     await sendWith(
       refused("PRICE_CHANGED", "O preço mudou.", { prices: [{ recipeId: "chope", price: "14.00" }] }),

@@ -81,8 +81,11 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     O próximo botão do mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o
     mesmo padrão.
 12. **Carimbo antes de buscar.** A atualização automática da equipe pergunta primeiro "mudou
-    algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta só por
-    índice, 44 bytes. Busca a tela inteira só quando o carimbo muda, quando a resposta não traz
+    algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta, 44 bytes.
+    O que cresce com o histórico (pedidos, contas, pagamentos, turnos, sangrias e reforços e os
+    tirados) é lido por índice, só o que está em aberto; o cadastro do restaurante (mesas, produtos,
+    seções, adicionais e os itens e preparos deles) pode ser lido inteiro, porque só cresce com o
+    cadastro. Busca a tela inteira só quando o carimbo muda, quando a resposta não traz
     carimbo ou a cada 60 s. O carimbo soma contagens e versões do que está em aberto (não o maior
     horário: uma transação que confirma depois de outra ainda muda a contagem). Tela nova que se
     atualiza sozinha ganha um carimbo em `screen-stamp-repository.ts`, um caso em
@@ -91,8 +94,12 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     aberto (validação 020, A3.3): mesas (nome, criada, inativada) em todas as telas; versão do
     restaurante (taxa de serviço, modo de conta, pedidos pelo QR) no Caixa, na conta e no Lançar;
     turno aberto ou não na conta; cardápio no Lançar (produtos com versão, ativo, seção, posição e
-    foto, que mudam sem subir a versão; seções; adicionais). Coluna nova que aparece numa tela e muda
-    sem subir a `version` entra no carimbo dessa tela.
+    foto, que mudam sem subir a versão; seções; adicionais, e os que saíram porque o item ou o preparo
+    deles foi inativado). Coluna nova que aparece numa tela e muda sem subir a `version` entra no
+    carimbo dessa tela. Ficam de fora, de propósito, e aparecem na atualização inteira (até 65 ou
+    70 s): o nome do produto nas linhas dos pedidos da Cozinha, do Garçom e da conta, e a lista
+    "Esgotado hoje" da cozinha (nome, prato novo ou inativado). Revalidação de 2026-12-07:
+    `020-desempenho/validacao-a33-pr64.md` nos arquivos do projeto.
 
 ## Carga real (2026-11-29)
 

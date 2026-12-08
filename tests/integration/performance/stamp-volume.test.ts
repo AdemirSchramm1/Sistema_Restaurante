@@ -3,9 +3,13 @@ import { ownerTestDb, testDb, testEnv, type TestEnv } from "../harness";
 import { billingScenario } from "../billing/fixtures";
 import { explainingEnv } from "./explain";
 import { screenStamp } from "../../../src/application/screen-stamp";
+import { closeCashSession, countCash } from "../../../src/application/cash/closing";
+import { openCash } from "../cash/fixtures";
+import { unwrap } from "../ordering/fixtures";
+import { d } from "../../../src/domain/shared/decimal";
 
 /** Tabelas que crescem com o histórico do restaurante: o carimbo não pode lê-las inteiras. */
-const GROWING = ["orders", "table_tabs", "tab_payments"];
+const GROWING = ["orders", "table_tabs", "tab_payments", "cash_entries", "cash_entry_removals"];
 
 /**
  * Validação da 020, A3.2: o carimbo roda a cada 5 ou 10 s por tela aberta. Com o RLS, o PostgreSQL não
@@ -25,7 +29,7 @@ describe("carimbo por índice com histórico (validação 020, A3.2)", () => {
     await explaining.close();
   });
 
-  it("cozinha, garçom, Lançar, caixa e conta não leem a tabela inteira de pedidos, contas e pagamentos", async () => {
+  it("cozinha, garçom, Lançar, caixa e conta não leem a tabela inteira de pedidos, contas, pagamentos e sangrias", async () => {
     const b = await billingScenario(env);
     const sent = await b.s.place([b.s.burger(), b.s.juice()]);
     await b.advance(sent.orderId, "PREPARING");
@@ -52,7 +56,28 @@ describe("carimbo por índice com histórico (validação 020, A3.2)", () => {
          from tabs t where (select count(*) from o) > 0`,
       [b.m.restaurantId, b.s.table.tableId, b.m.userId, b.cashSessionId],
     );
-    await explaining.analyze(...GROWING, "tab_payment_removals", "recipes", "cash_sessions", "cash_entries");
+    // 30 turnos antigos, cada um com 100 reforços e 20 tirados (revalidação da A3.3: o carimbo do
+    // caixa lia todas as sangrias e reforços tirados do histórico); o caixa abre um turno novo.
+    let sessionId = b.cashSessionId;
+    for (let turn = 0; turn < 30; turn++) {
+      await ownerTestDb().$client.query(
+        `with e as (
+           insert into cash_entries (id, restaurant_id, created_at, created_by, cash_session_id, kind, amount,
+                                     client_request_id)
+           select gen_random_uuid(), $1, now(), $2, $3, 'SUPPLY', 10, gen_random_uuid()
+             from generate_series(1, 100)
+           returning id)
+         insert into cash_entry_removals (id, restaurant_id, created_at, created_by, entry_id)
+         select gen_random_uuid(), $1, now(), $2, id from e limit 20`,
+        [b.m.restaurantId, b.cashier.userId, sessionId],
+      );
+      unwrap(await countCash(env.deps, b.cashier, { sessionId, counted: d("0.00"), denominations: null }));
+      unwrap(
+        await closeCashSession(env.deps, b.cashier, { sessionId, kept: null, note: "Turno antigo do teste" }),
+      );
+      sessionId = await openCash(env, b.cashier);
+    }
+    await explaining.analyze(...GROWING, "tab_payment_removals", "recipes", "cash_sessions");
     const { deps, fullScans } = explaining;
     expect(await explaining.currentRole()).toBe("app_user");
 
