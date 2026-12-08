@@ -313,4 +313,91 @@ describe("tela que ficou sem resposta (validação do PR #62, A4.1.2)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
   });
+
+  it("a conta confere pelo id dela; com a aba escondida, o pedido de atualização espera", async () => {
+    render(<AutoRefresh seconds={10} stamp="conta" stampId="0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" />);
+    setVisibility("hidden");
+    stale();
+    await advance(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    setVisibility("visible");
+    await advance(0);
+    stale();
+    await advance(0);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/tela/carimbo?tela=conta&id=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("dois pedidos seguidos fazem uma conferência só", async () => {
+    let release: () => void = () => {};
+    fetchMock.mockImplementation(
+      () => new Promise<Response>((r) => (release = () => r(new Response("{}", { status: 404 })))),
+    );
+    render(<AutoRefresh seconds={60} />);
+    stale();
+    stale();
+    await advance(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    release();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("saindo da tela durante a conferência, não navega nem avisa", async () => {
+    const answers: ((ok: boolean) => void)[] = [];
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve, reject) =>
+          answers.push((ok) => (ok ? resolve(new Response("{}")) : reject(new TypeError("Failed to fetch")))),
+        ),
+    );
+    const first = render(<AutoRefresh seconds={60} />);
+    stale();
+    await advance(0);
+    first.unmount();
+    answers[0]!(true);
+    await advance(0);
+    const second = render(<AutoRefresh seconds={60} />);
+    stale();
+    await advance(0);
+    second.unmount();
+    answers[1]!(false);
+    await advance(0);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a atualização dada por presa que responde depois não mexe no aviso nem na vez da próxima", async () => {
+    let finish: (ok: boolean) => void = () => {};
+    refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          finish = (ok) => (ok ? resolve() : reject(new TypeError("Failed to fetch")));
+        }),
+    );
+    let finish2: (ok: boolean) => void = () => {};
+    refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          finish2 = (ok) => (ok ? resolve() : reject(new TypeError("Failed to fetch")));
+        }),
+    );
+    render(<AutoRefresh seconds={5} />);
+    await advance(5_000);
+    stale();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(1);
+    finish(false);
+    await advance(0);
+    expect(screen.queryByRole("status")).toBeNull();
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    stale();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(2);
+    finish2(true);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
 });
