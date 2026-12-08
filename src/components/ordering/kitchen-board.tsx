@@ -207,7 +207,7 @@ export function KitchenBoard({
                     <div className="flex flex-wrap items-center gap-2">
                       {o.status === "RECEIVED" && (
                         <StepForm
-                          action={send(advance, o.id, o.number, "PREPARING")}
+                          action={send(advance, o.id, o.number, o.version, "PREPARING")}
                           hidden={{ id: o.id, version: o.version, to: "PREPARING" }}
                           submitLabel="Começar preparo"
                           variant="default"
@@ -217,7 +217,7 @@ export function KitchenBoard({
                       )}
                       {o.status === "PREPARING" && (
                         <StepForm
-                          action={send(advance, o.id, o.number, "READY")}
+                          action={send(advance, o.id, o.number, o.version, "READY")}
                           hidden={{ id: o.id, version: o.version, to: "READY" }}
                           disabled={o.stepPending}
                           submitLabel="Pronto"

@@ -15,7 +15,13 @@ Recebido ──► Em preparo ──► Pronto ──► Entregue
 - Cada mudança grava quem e quando. Pedido e linhas não mudam nem são apagados depois do envio;
   erro se corrige cancelando.
 - Duas telas mudando o mesmo pedido: a segunda vê "Este pedido mudou em outra tela." e a tela
-  atualiza.
+  atualiza. Se o pedido foi cancelado ou entregue na outra tela, o aviso diz isso ("Este pedido foi
+  cancelado em outra tela.", "Este pedido já foi entregue em outra tela.").
+- Na cozinha e no garçom, o pedido muda de lugar no toque. Sem internet ou com erro no servidor,
+  ele volta com "Sem resposta do servidor: o pedido não mudou. Toque de novo.". Sem resposta
+  nenhuma em 15 segundos, ele volta com "Sem resposta do servidor. O pedido pode ter mudado: a tela
+  vai se atualizar. Confira antes de tocar de novo." e a tela se atualiza sozinha assim que o
+  servidor responder.
 
 ## Tela da Cozinha
 

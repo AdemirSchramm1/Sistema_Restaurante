@@ -7,6 +7,7 @@ import type { CancelReason, OrderStatus } from "@/domain/ordering/order";
 import type { Result } from "@/domain/shared/result";
 import type { RequestContext } from "@/application/context";
 import { withContext, type ActionState } from "./_session";
+import { staleOrderState } from "./stale-order";
 
 /** Cozinha e garçom (spec 009, US4). */
 
@@ -15,16 +16,14 @@ const meta = (form: FormData) => ({
   version: Number.parseInt(String(form.get("version") ?? "0"), 10),
 });
 
-/** Trava otimista na cozinha: "Este pedido mudou em outra tela" e a tela recarrega. */
+/** Trava otimista na cozinha: o aviso diz o que houve com o pedido e a tela recarrega. */
 async function run(
   path: string,
   fn: (ctx: RequestContext) => Promise<Result<unknown>>,
 ): Promise<ActionState> {
   const state = await withContext(fn);
   revalidatePath(path);
-  if (state && !state.ok && state.error.code === "STALE_RECORD")
-    return { ...state, error: { ...state.error, message: "Este pedido mudou em outra tela." } };
-  return state;
+  return staleOrderState(state);
 }
 
 export async function advanceOrderStatusAction(_prev: ActionState, form: FormData): Promise<ActionState> {
