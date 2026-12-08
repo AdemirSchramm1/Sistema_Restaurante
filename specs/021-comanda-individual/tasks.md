@@ -10,9 +10,10 @@ texto (clarify Q3).
 - Toda tarefa de código vem **depois** da tarefa `[teste]` que a exige. O teste é escrito, rodado e
   visto falhar na asserção (esqueleto vazio antes, se preciso). Depois, o mínimo para passar.
 - Commits `test(021): … (vermelho)` antes de `feat(021): …` do mesmo assunto.
-- Nenhum `.skip`, `.only` ou teste apagado. **Nenhum teste das specs 009 a 020 muda** (FR-002,
-  SC-004): o modo "Conta por mesa" continua idêntico. Se um teste antigo ficar vermelho, o código
-  está errado.
+- Nenhum `.skip`, `.only` ou teste apagado. **Nenhuma asserção dos testes das specs 009 a 020 muda
+  por causa da comanda** (FR-002, SC-004): o modo "Conta por mesa" continua idêntico. Se um teste
+  antigo ficar vermelho, o código está errado. Desde a revisão de 2026-12-04, os testes antigos só
+  ganham o preparo que põe o restaurante em "Conta por mesa"; as outras exceções estão na FR-002.
 - Dinheiro em `Decimal`. Textos em pt-BR; termos do código no glossário.
 - `[P]` = pode andar em paralelo. `[USn]` = história da spec.
 - Números dos testes: Mesa 12 e 14; Comandas 045, 046, 047 e 048; X-Burger R$ 30,00, Suco R$ 9,00;

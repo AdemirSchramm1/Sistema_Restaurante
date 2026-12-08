@@ -244,9 +244,16 @@ pedido e fecha no caixa. O cartão do pedido (cozinha, garçom, consulta, conta)
 - **FR-001** Modo de conta do restaurante: `Comanda` (padrão do restaurante novo, revisão de
   2026-12-04) ou `Conta por mesa`; só o gerente troca;
   troca recusada com conta aberta; troca na auditoria; troca encerra os acessos de celular abertos.
-- **FR-002** No modo "Conta por mesa", nenhum comportamento muda: os testes das specs 009 a 020
-  passam sem edição. Desde a revisão de 2026-12-04, a única mudança neles é colocar o restaurante de
-  teste em "Conta por mesa" logo depois do cadastro.
+- **FR-002** No modo "Conta por mesa", nenhum comportamento muda: nenhuma asserção dos testes das
+  specs 009 a 020 muda por causa da comanda, e nenhum teste é pulado, afrouxado ou apagado. Desde a
+  revisão de 2026-12-04, a mudança da comanda neles é só de preparo: o restaurante de teste vai para
+  "Conta por mesa" logo depois do cadastro (`tests/integration/harness.ts`, `useTableTabs` nos e2e e
+  `tests/support/seed-menu.mts`). Os testes novos da comanda entram nos arquivos antigos só como
+  testes a mais. Asserções antigas que mudaram por outro motivo, levantadas na validação D1.2 de
+  2026-12-07: as cores das etapas da cozinha, a marca e a cor do link de texto (identidade OrderMenu,
+  spec 022, PR #47), o cadastro que nasce em Comanda (revisão de 2026-12-04, PR #49) e o sinal de vida
+  do tablet, testado por `tabletCheck` em vez de `touch` (PR #60, mesma regra de uma gravação por
+  minuto).
 - **FR-003** Comanda: número de 1 a 9999 único no restaurante; QR code com código aleatório de 32
   bytes, imprevisível; ativa ou inativa; criada em faixa (até 500 por vez); trocar QR code; inativar
   e reativar; tudo na auditoria sem o código.
@@ -295,7 +302,8 @@ pedido e fecha no caixa. O cartão do pedido (cozinha, garçom, consulta, conta)
   (`scripts/perf/latency-proxy.mjs`).
 - **SC-003** Nenhum pedido fica sem conta, nenhuma comanda tem duas contas abertas, e o total do turno
   bate com a soma das comandas fechadas (integração, com concorrência).
-- **SC-004** O modo "Conta por mesa" continua idêntico (todos os testes existentes sem edição).
+- **SC-004** O modo "Conta por mesa" continua idêntico: os testes das specs 009 a 020 passam sem
+  mudar asserção por causa da comanda; as exceções de preparo e de outras specs estão na FR-002.
 - **SC-005** Caixa, Lançar pedido, Cozinha e Garçom com o mesmo número de idas ao banco por
   carregamento de antes (`scripts/perf/statements.mjs`, antes e depois).
 - **SC-006** O JS inicial das telas do garçom, do tablet e do caixa não cresce com a leitura de QR
