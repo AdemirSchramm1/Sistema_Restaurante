@@ -74,7 +74,7 @@ export function ReadyList({ orders, deliver }: { orders: ReadyOrderView[]; deliv
                 </ul>
                 <StepError error={errors[o.id]} />
                 <StepForm
-                  action={send(deliver, o.id, o.number, "DELIVERED")}
+                  action={send(deliver, o.id, o.number, o.version, "DELIVERED")}
                   hidden={{ id: o.id, version: o.version }}
                   submitLabel="Entregue"
                   variant="success"

@@ -1,14 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { refreshScreenAction } from "@/actions/refresh";
 import type { StampedScreen } from "@/application/screen-stamp";
+import { SCREEN_STALE_EVENT } from "./optimistic-step";
 
 export const OFFLINE_REFRESH_TEXT =
   "Sem conexão. Esta tela não está atualizando; ela volta sozinha com a internet.";
 
 /** Sem mudança no carimbo, a tela ainda se atualiza inteira a cada minuto (spec 020, FR-006). */
 export const FULL_REFRESH_MS = 60_000;
+
+/**
+ * Atualização que passa disso sem resposta está presa (validação do PR #62, A4.1.2): a Server Action
+ * ficou atrás de outra sem resposta na fila de ações do Next, ou ela mesma não respondeu.
+ */
+export const REFRESH_STUCK_MS = 15_000;
+
+/** Quanto a conferência da rede espera antes de dar a tela por sem conexão. */
+const PROBE_TIMEOUT_MS = 5_000;
 
 /** O carimbo da tela, ou `undefined` quando a resposta não traz um (a tela se atualiza inteira). */
 async function readStamp(screen: StampedScreen, id: string | undefined): Promise<string | undefined> {
@@ -29,6 +40,13 @@ async function readStamp(screen: StampedScreen, id: string | undefined): Promise
  * Com a internet ruim (validação de 2026-11-29, item 6): a tela nunca vira a página de erro do
  * navegador. Sem rede, nem tenta e avisa; a atualização (ou a pergunta) que falha também avisa; a
  * rede voltando atualiza na hora. Uma por vez: a que ficou sem resposta não empilha outras.
+ *
+ * Fila presa (validação do PR #62, A4.1.2): uma Server Action sem resposta segura todas as outras,
+ * inclusive a atualização. Quando um toque fica sem resposta (`SCREEN_STALE_EVENT`) ou a atualização
+ * passa de `REFRESH_STUCK_MS`, a tela confere a rede por fora da fila (um `fetch` simples) e, com
+ * resposta, recarrega pela navegação do Next (`router.replace` do próprio endereço), que passa na
+ * frente da ação presa e a descarta. Sem resposta, não navega (a navegação que falha vira a página de
+ * erro do navegador): avisa sem conexão e tenta de novo no próximo tique.
  */
 export function AutoRefresh({
   seconds,
@@ -41,9 +59,21 @@ export function AutoRefresh({
   stampId?: string;
 }) {
   const [offline, setOffline] = useState(false);
+  // Em ref: o efeito (o relógio) não pode recomeçar a cada renderização por causa do roteador.
+  const router = useRouter();
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     let busy = false;
+    // Desde quando a Server Action da atualização espera resposta (0: não está esperando). A pergunta
+    // do carimbo é um fetch simples, fora da fila de ações: não conta.
+    let actionSince = 0;
+    let recovering = false;
+    // Cada atualização tem um número: a que foi dada por presa não mexe em nada quando responde.
+    let run = 0;
     let live = true;
     let lastStamp: string | undefined;
     let refreshedAt = -Infinity;
@@ -54,22 +84,57 @@ export function AutoRefresh({
         const fresh = Date.now() - refreshedAt < FULL_REFRESH_MS;
         if (current !== undefined && current === lastStamp && fresh) return;
       }
+      actionSince = Date.now();
       await refreshScreenAction();
       lastStamp = current;
       refreshedAt = Date.now();
     };
+    const recover = async () => {
+      if (!navigator.onLine) return setOffline(true);
+      if (recovering) return;
+      recovering = true;
+      try {
+        const query = stamp
+          ? `?${new URLSearchParams({ tela: stamp, ...(stampId ? { id: stampId } : {}) })}`
+          : "";
+        await fetch(`/api/tela/carimbo${query}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+        });
+        if (!live) return;
+        run++;
+        busy = false;
+        actionSince = 0;
+        lastStamp = undefined;
+        refreshedAt = Date.now();
+        setOffline(false);
+        routerRef.current.replace(`${window.location.pathname}${window.location.search}`, { scroll: false });
+      } catch {
+        if (live) setOffline(true);
+      } finally {
+        recovering = false;
+      }
+    };
     const tick = () => {
       if (!navigator.onLine) return setOffline(true);
-      if (busy) return;
+      if (busy) {
+        if (actionSince && Date.now() - actionSince > REFRESH_STUCK_MS) void recover();
+        return;
+      }
       busy = true;
+      actionSince = 0;
+      const mine = ++run;
       update()
         .then(
-          () => live && setOffline(false),
-          () => live && setOffline(true),
+          () => live && mine === run && setOffline(false),
+          () => live && mine === run && setOffline(true),
         )
         .finally(() => {
-          busy = false;
+          if (mine === run) busy = false;
         });
+    };
+    const onStale = () => {
+      if (visible()) void recover();
     };
     const start = () => {
       clearInterval(timer);
@@ -90,12 +155,14 @@ export function AutoRefresh({
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
+    window.addEventListener(SCREEN_STALE_EVENT, onStale);
     return () => {
       live = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener(SCREEN_STALE_EVENT, onStale);
     };
   }, [seconds, stamp, stampId]);
   if (!offline) return null;

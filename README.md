@@ -78,6 +78,17 @@ cardápio), `pnpm test:mutation` (teste de mutação do domínio do cardápio) e
 (cardápio em 9 tamanhos de tela, claro e escuro, Chromium e WebKit; precisa de Docker e de
 `pnpm build`). Ver [testes de tela](docs/sistema/05-testes-de-tela.md).
 
+### Banco no deploy (Neon)
+
+1. `DATABASE_URL`: um login do app sem `BYPASSRLS`, criado no painel do Neon, com
+   `GRANT app_user TO <login>` (ver `scripts/db-dev-login.mts`).
+2. `DATABASE_MIGRATION_URL`: o papel **dono do banco** (no Neon, o papel padrão do projeto, ex.:
+   `neondb_owner`). Outro papel faz a migração 0021 falhar e nenhuma migração entra.
+3. Rode `pnpm db:migrate` com essa URL, fora do horário de movimento.
+4. Depois de migrar, reinicie o compute do Neon (no Console: o branch → Computes → Restart
+   compute). Isso derruba as conexões abertas, e as novas já saem com as configurações novas do
+   banco. Ver [convenções](docs/sistema/02-convencoes.md).
+
 ### Fotos do cardápio no deploy
 
 Em desenvolvimento as fotos ficam na pasta `.menu-photos` (`MENU_PHOTOS=file`). Na Vercel:

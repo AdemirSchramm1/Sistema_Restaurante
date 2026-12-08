@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
 import { KitchenBoard, type KitchenOrderView } from "./kitchen-board";
-import { STEP_FAILED_TEXT } from "./optimistic-step";
+import { SCREEN_STALE_EVENT, STEP_FAILED_TEXT, STEP_TIMEOUT_MS, STEP_TIMEOUT_TEXT } from "./optimistic-step";
 
 afterEach(cleanup);
 
@@ -339,5 +339,161 @@ describe("cozinha com comanda (spec 021, FR-006)", () => {
       const card = screen.getByRole("article", { name: `Pedido ${n}, ${place}` });
       expect(within(card).getByText(place)).toBeTruthy();
     }
+  });
+});
+
+/**
+ * Validação do PR #62 (A4.1.2): a ação que não recebe resposta nenhuma deixava o cartão preso na
+ * coluna nova, sem aviso, e a tela parava de se atualizar. Com o limite de tempo, o cartão volta,
+ * o aviso diz que o pedido pode ter mudado e a tela pede uma atualização.
+ */
+describe("cozinha: toque sem resposta (validação do PR #62, A4.1.2)", () => {
+  const column = (name: string) => screen.getByRole("region", { name });
+  const never = () => new Promise<ActionState>(() => {});
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("sem resposta no limite de tempo, o cartão volta, o aviso diz que o pedido pode ter mudado e a tela pede atualização", async () => {
+    vi.useFakeTimers();
+    const stale = vi.fn();
+    window.addEventListener(SCREEN_STALE_EVENT, stale);
+    render(<KitchenBoard {...props} advance={never} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_TIMEOUT_MS - 1);
+    });
+    expect(within(column("Em preparo")).getByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(stale).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    const card = within(column("Recebidos")).getByRole("article", { name: "Pedido 1, Mesa 12" });
+    expect(within(card).getByRole("alert").textContent).toBe(STEP_TIMEOUT_TEXT);
+    expect(within(column("Em preparo")).queryByRole("article")).toBeNull();
+    expect(stale).toHaveBeenCalledTimes(1);
+    window.removeEventListener(SCREEN_STALE_EVENT, stale);
+  });
+
+  it("o limite é de 15 s: resposta lenta que chega antes vale normalmente", async () => {
+    vi.useFakeTimers();
+    expect(STEP_TIMEOUT_MS).toBe(15_000);
+    let resolve!: (s: ActionState) => void;
+    render(
+      <KitchenBoard
+        {...props}
+        advance={() => new Promise<ActionState>((r) => (resolve = r))}
+        orders={[order({})]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(14_000);
+    });
+    await act(async () => resolve({ ok: true, data: null, at: 1 }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a resposta que chega depois do limite não troca o aviso", async () => {
+    vi.useFakeTimers();
+    let resolve!: (s: ActionState) => void;
+    render(
+      <KitchenBoard
+        {...props}
+        advance={() => new Promise<ActionState>((r) => (resolve = r))}
+        orders={[order({})]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_TIMEOUT_MS);
+    });
+    await act(async () =>
+      resolve({
+        ok: false,
+        error: { code: "STALE_RECORD", message: "Este pedido mudou em outra tela." },
+        at: 1,
+      }),
+    );
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([STEP_TIMEOUT_TEXT]);
+  });
+});
+
+/** Validação do PR #62 (A4.1.1, A4.1.4): o aviso aparece uma vez só e não fica dizendo o que já não é verdade. */
+describe("cozinha: aviso de falha (validação do PR #62)", () => {
+  const column = (name: string) => screen.getByRole("region", { name });
+
+  it("cada falha cria um aviso só, já no cartão que voltou (o leitor de tela não fala duas vezes)", async () => {
+    const added: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes)
+          if (n instanceof Element)
+            for (const a of [n, ...n.querySelectorAll("[role=alert]")].filter((e) =>
+              e.matches("[role=alert]"),
+            ))
+              added.push(a.closest("section")?.getAttribute("aria-label") ?? "fora do cartão");
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    render(
+      <KitchenBoard
+        {...props}
+        advance={() => Promise.reject(new TypeError("Failed to fetch"))}
+        orders={[order({})]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    observer.disconnect();
+    expect(added).toEqual(["Recebidos"]);
+  });
+
+  it("tocar de novo tira o aviso da tentativa anterior na hora, sem levá-lo junto para a outra coluna", async () => {
+    let calls = 0;
+    let resolve!: (s: ActionState) => void;
+    const advance = () =>
+      ++calls === 1
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : new Promise<ActionState>((r) => (resolve = r));
+    render(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    expect(within(column("Em preparo")).getByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => resolve({ ok: true, data: null, at: 1 }));
+  });
+
+  it("o aviso 'o pedido não mudou' sai quando o pedido muda em outra tela, e fica enquanto continua verdade", async () => {
+    const advance = () => Promise.reject(new TypeError("Failed to fetch"));
+    const view = render(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Começar preparo" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+
+    // A tela se atualiza e o pedido continua igual: o aviso ainda é verdade.
+    view.rerender(<KitchenBoard {...props} advance={advance} orders={[order({})]} />);
+    expect(screen.getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+
+    // Outra pessoa começou o preparo: "não mudou" já não é verdade.
+    view.rerender(
+      <KitchenBoard {...props} advance={advance} orders={[order({ status: "PREPARING", version: 2 })]} />,
+    );
+    expect(within(column("Em preparo")).getByRole("article")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

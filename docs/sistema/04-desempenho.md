@@ -49,6 +49,9 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
    Por isso `stamp-volume.test.ts` põe 3 mil contas fechadas e 6 mil pedidos entregues e roda os
    carimbos com o planejador normal (`explainingEnv(env, { realPlanner: true })`). Pedido em aberto
    tem o índice parcial `orders_active (restaurant_id) where status in ('RECEIVED','PREPARING','READY')`.
+   `stamp-statuses.test.ts` amarra o enum `order_status`, o domínio, o índice e o carimbo: situação
+   nova no enum tem de ser classificada como em aberto ou encerrada no teste, e as em aberto têm de
+   estar no índice e no carimbo.
    O JIT fica desligado no banco (`ALTER DATABASE … SET jit = off`, migração 0021): o custo
    estimado alto fazia o Postgres compilar a consulta (~25 ms) para ler poucas linhas.
 8. **Relatório não cresce com o volume.** Vendas (014) lê turnos, somas por forma, produtos,
@@ -76,14 +79,27 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     "Pronto", "Entregue") usam `useOptimisticSteps` (`src/components/ordering/optimistic-step.tsx`):
     o pedido muda de coluna (ou some) no toque; com erro, volta e mostra o aviso. A ação que nem
     responde (sem internet, conexão caída, erro 500) também é erro: o cartão volta com "Sem resposta
-    do servidor: o pedido não mudou. Toque de novo." (validação da 020, A4.1). O aviso de um pedido
-    que saiu da tela depois da recusa (cancelado em outra tela) fica no topo, com o número e um "OK".
-    O próximo botão do mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o
-    mesmo padrão. No e2e, ver o cartão na coluna nova não prova que o servidor gravou: antes de sair
-    da tela, toque com `tapAndSave` (`tests/e2e/ordering-helpers.ts`), que espera a resposta da
-    Server Action (validação D1.4: o garçom carregava antes de o pedido ficar pronto no banco). Espere
-    o começo da resposta, não o fim do corpo: o Next responde depois da ação, e o corpo pode ficar
-    aberto.
+    do servidor: o pedido não mudou. Toque de novo." (validação da 020, A4.1); esse aviso sai quando
+    a tela mostra o pedido em outra versão (mudou em outra tela). O aviso de um pedido que saiu da
+    tela depois da recusa fica no topo, com o número e um "OK", e diz o que houve quando o servidor
+    conta a situação atual ("Este pedido foi cancelado em outra tela.", "… já foi entregue em outra
+    tela."; a recusa por versão velha leva `details.status`). O aviso entra na mesma transição que
+    devolve o cartão: aparece uma vez só, já no lugar certo, e o novo toque tira o aviso anterior na
+    hora. O próximo botão do mesmo pedido espera o servidor. **Limite de 15 s** (`STEP_TIMEOUT_MS`,
+    validação do PR #62): o Next manda uma Server Action por vez, e uma sem resposta segurava o
+    cartão na coluna nova, os outros toques e a atualização da tela. No limite, o cartão volta com
+    "Sem resposta do servidor. O pedido pode ter mudado: a tela vai se atualizar. Confira antes de
+    tocar de novo." (a ação pode ter chegado ao servidor) e a resposta que chegar depois é ignorada.
+    A `AutoRefresh` ouve esse pedido (`SCREEN_STALE_EVENT`) e também se destrava sozinha quando a
+    atualização passa de 15 s: confere a rede por fora da fila (`fetch` do carimbo, 5 s) e, com
+    resposta, recarrega com `router.replace` do próprio endereço, porque a navegação passa na frente
+    da ação presa e a descarta (`router.refresh()` ficaria na fila atrás dela). Sem resposta, não
+    navega (a navegação que falha vira a página de erro do navegador) e mostra "Sem conexão". Ação
+    nova que muda a tela da operação segue o mesmo padrão. No e2e, ver o cartão na coluna nova não
+    prova que o servidor gravou: antes de sair da tela, toque com `tapAndSave`
+    (`tests/e2e/ordering-helpers.ts`), que espera a resposta da Server Action (validação D1.4: o
+    garçom carregava antes de o pedido ficar pronto no banco). Espere o começo da resposta, não o fim
+    do corpo: o Next responde depois da ação, e o corpo pode ficar aberto.
 12. **Carimbo antes de buscar.** A atualização automática da equipe pergunta primeiro "mudou
     algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta, 44 bytes.
     O que cresce com o histórico (pedidos, contas, pagamentos, turnos, sangrias e reforços e os

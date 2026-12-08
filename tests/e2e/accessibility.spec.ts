@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
-import { signUp } from "./helpers";
+import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
 import {
   createTables,
   customize,
@@ -38,6 +38,71 @@ test("páginas públicas sem falhas graves de acessibilidade", async ({ page }) 
     await page.goto(path);
     expect(await seriousViolations(page), path).toEqual([]);
   }
+});
+
+test("convite, nova senha, sem acesso, página não encontrada e turno impresso sem falhas graves (validação D1.1)", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const manager = await signUp(page, `Telas Restantes ${Date.now()}`);
+
+  // Convite: a pessoa convidada abre o link do e-mail.
+  await page.goto("/equipe");
+  const invite = page.getByRole("form", { name: "Convidar pessoa" });
+  const email = uniqueEmail("bia");
+  await invite.getByLabel("E-mail").fill(email);
+  await invite.getByRole("button", { name: "Enviar convite" }).click();
+  await expect(invite.getByText("Convite enviado.")).toBeVisible();
+  const link = /https?:\/\/\S+\/convite\/\S+/.exec((await lastMailTo(email)).text)?.[0];
+  const context = await browser.newContext({ locale: "pt-BR" });
+  const bia = await context.newPage();
+  await bia.goto(new URL(link!).pathname);
+  await expect(bia.getByRole("heading", { name: /^Entrar na equipe do / })).toBeVisible();
+  expect(await seriousViolations(bia), "/convite/[token]").toEqual([]);
+  await bia.getByLabel("Seu nome").fill("Bia");
+  await bia.getByLabel("Senha").fill(PASSWORD);
+  await bia.getByRole("button", { name: "Aceitar convite" }).click();
+  await expect(bia).not.toHaveURL(/\/convite\//);
+
+  // Sem acesso: o gerente desativa a Bia, e o login dela fica sem restaurante.
+  await page.goto("/equipe");
+  const member = page.getByRole("region", { name: "Membro Bia" }).or(page.getByLabel("Membro Bia"));
+  await member.getByRole("button", { name: "Desativar" }).click();
+  await expect(member.getByText("desativado")).toBeVisible();
+  await bia.goto("/caixa");
+  await expect(bia).toHaveURL(/\/sem-acesso$/);
+  await expect(bia.getByRole("heading", { name: "Sem acesso a um restaurante" })).toBeVisible();
+  expect(await seriousViolations(bia), "/sem-acesso").toEqual([]);
+  await context.close();
+
+  // Nova senha: o link do e-mail de recuperação, aberto sem login.
+  const guest = await browser.newContext({ locale: "pt-BR" });
+  const anon = await guest.newPage();
+  await anon.goto("/recuperar-senha");
+  await anon.getByLabel("E-mail").fill(manager);
+  await anon.getByRole("button", { name: "Enviar link" }).click();
+  await expect(anon.getByText(/vai receber um link/)).toBeVisible();
+  const reset = new URL(/https?:\/\/\S+/.exec((await lastMailTo(manager)).text)![0]);
+  await anon.goto(reset.pathname + reset.search);
+  await expect(anon).toHaveURL(/\/redefinir-senha\?token=/);
+  await expect(anon.getByRole("heading", { name: "Criar nova senha" })).toBeVisible();
+  expect(await seriousViolations(anon), "/redefinir-senha").toEqual([]);
+
+  // Página não encontrada.
+  const missing = await anon.goto("/endereco-que-nao-existe");
+  expect(missing?.status()).toBe(404);
+  await expect(anon.getByRole("heading", { name: "Registro não encontrado" })).toBeVisible();
+  expect(await seriousViolations(anon), "página não encontrada").toEqual([]);
+  await guest.close();
+
+  // Turno impresso: o relatório do turno aberto, pelo botão Imprimir.
+  await openCash(page, "100,00");
+  await page.goto("/caixa/turnos");
+  await page.getByRole("table").getByRole("link").first().click();
+  await page.getByRole("link", { name: "Imprimir" }).click();
+  await expect(page).toHaveURL(/\/caixa\/turnos\/[\w-]+\/imprimir$/);
+  expect(await seriousViolations(page), "/caixa/turnos/[id]/imprimir").toEqual([]);
 });
 
 test("telas do estoque e da equipe sem falhas graves de acessibilidade", async ({ page }) => {

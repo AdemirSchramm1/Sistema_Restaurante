@@ -46,4 +46,23 @@ describe("cozinha e garçom: pedido mudado em outra tela", () => {
     withContext.mockResolvedValue(forbidden);
     expect(await markDeliveredAction(null, form())).toEqual(forbidden);
   });
+
+  it("pedido cancelado ou entregue em outra tela: o aviso diz o que houve (validação do PR #62, A4.1.3)", async () => {
+    const stale = (status: string) => ({
+      ok: false,
+      error: { code: "STALE_RECORD", message: "x", details: { status } },
+    });
+    withContext.mockResolvedValue(stale("CANCELLED"));
+    expect(await advanceOrderStatusAction(null, form())).toMatchObject({
+      error: { message: "Este pedido foi cancelado em outra tela." },
+    });
+    withContext.mockResolvedValue(stale("DELIVERED"));
+    expect(await markDeliveredAction(null, form())).toMatchObject({
+      error: { message: "Este pedido já foi entregue em outra tela." },
+    });
+    withContext.mockResolvedValue(stale("PREPARING"));
+    expect(await advanceOrderStatusAction(null, form())).toMatchObject({
+      error: { message: "Este pedido mudou em outra tela." },
+    });
+  });
 });
