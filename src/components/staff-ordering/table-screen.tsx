@@ -482,7 +482,9 @@ function Screen({
 
       {view === "dish" && open && (
         <DishOptions
-          product={open}
+          // O prato da tela atual: se a tela se atualizou com o prato aberto (preço, adicional que
+          // saiu), vale o que chegou agora (revalidação da A3.3).
+          product={byId.get(open.id) ?? open}
           staff
           onClose={() => setView("menu")}
           onAdd={(line) => {
