@@ -156,8 +156,11 @@ export async function useTableTabs(page: Page) {
 /**
  * Toca num passo da cozinha ou do garçom e espera o servidor gravar. Desde a spec 020 o cartão muda
  * de coluna no toque, antes da resposta da Server Action: ver o cartão em "Prontos" não prova que o
- * pedido ficou pronto no banco. Quem sai da tela logo depois espera a resposta inteira; senão a
- * próxima tela pode carregar antes da gravação (validação D1.4, 2026-12-07).
+ * pedido ficou pronto no banco. Quem sai da tela logo depois espera a resposta da ação; senão a
+ * próxima tela pode carregar antes da gravação (validação D1.4, 2026-12-07). Basta o começo da
+ * resposta: o Next só responde depois que a ação terminou (`handleAction` espera a ação antes de
+ * desenhar a tela). O corpo dela pode não terminar enquanto a tela segue aberta, então o teste não
+ * espera o fim do corpo.
  */
 export async function tapAndSave(page: Page, button: Locator) {
   // O botão fica desligado enquanto o passo anterior do mesmo pedido espera o servidor: só depois
@@ -165,9 +168,9 @@ export async function tapAndSave(page: Page, button: Locator) {
   await expect(button).toBeEnabled({ timeout: 10_000 });
   const saved = page.waitForResponse(
     (r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined,
+    { timeout: 10_000 },
   );
   await button.click();
   const response = await saved;
-  await response.finished();
   expect(response.ok(), "resposta da Server Action").toBe(true);
 }
