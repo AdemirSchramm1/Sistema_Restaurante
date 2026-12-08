@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import type { ActionState } from "@/actions/_session";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -18,9 +18,41 @@ type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 /** A ação não respondeu com um estado (sem internet, conexão caída, erro no servidor). */
 export const STEP_FAILED_TEXT = "Sem resposta do servidor: o pedido não mudou. Toque de novo.";
 
-type StepFailure = { number: number; message: string };
+/**
+ * Quanto o toque espera o servidor (validação do PR #62, A4.1.2). Sem limite, a ação que não recebe
+ * resposta nenhuma deixava o cartão preso na coluna nova e segurava a fila de ações do Next.
+ */
+export const STEP_TIMEOUT_MS = 15_000;
 
-export function useOptimisticSteps<T extends { id: string; number: number }>(
+/** Sem resposta no limite: a ação pode ter chegado ao servidor, então o aviso não diz que nada mudou. */
+export const STEP_TIMEOUT_TEXT =
+  "Sem resposta do servidor. O pedido pode ter mudado: a tela vai se atualizar. Confira antes de tocar de novo.";
+
+/** Pedido de atualização da tela, ouvido pela `AutoRefresh` (o toque sem resposta prendeu a fila). */
+export const SCREEN_STALE_EVENT = "ordermenu:tela-desatualizada";
+
+/**
+ * `version`: o aviso "o pedido não mudou" só vale enquanto o pedido continua nessa versão; quando a
+ * tela mostra o pedido mudado em outra tela, ele sai.
+ */
+type StepFailure = { number: number; message: string; version?: number };
+
+type Outcome = { state: ActionState } | { failed: true } | { timedOut: true };
+
+/** A resposta da ação, a falha dela (lançou ou voltou sem estado) ou o fim do limite de tempo. */
+function settle(answer: Promise<ActionState>): Promise<Outcome> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<Outcome>((r) => {
+    timer = setTimeout(() => r({ timedOut: true }), STEP_TIMEOUT_MS);
+  });
+  const outcome = answer.then(
+    (state): Outcome => (state ? { state } : { failed: true }),
+    (): Outcome => ({ failed: true }),
+  );
+  return Promise.race([outcome, timeout]).finally(() => clearTimeout(timer));
+}
+
+export function useOptimisticSteps<T extends { id: string; number: number; version: number }>(
   items: T[],
   apply: (item: T, to: string) => T | null,
 ) {
@@ -33,31 +65,50 @@ export function useOptimisticSteps<T extends { id: string; number: number }>(
         return next ? [{ ...next, stepPending: true }] : [];
       }),
   );
-  const [errors, setErrors] = useState<Record<string, StepFailure>>({});
+  const [failures, setFailures] = useState<Record<string, StepFailure>>({});
+  // Pedidos com toque esperando o servidor: o aviso da tentativa anterior some na hora (não vai junto
+  // para a outra coluna, nem para o topo quando o pedido saiu da lista).
+  const [sending, markSending] = useOptimistic<string[], string>([], (ids, id) => [...ids, id]);
 
   /**
    * Ação do `<form>`: o React roda numa transição, onde a mudança otimista vale até o fim. A ação
    * que lança (sem internet) ou volta sem estado (erro no servidor) também é recusa: o pedido volta
-   * e o aviso diz que nada mudou (validação da 020, A4.1).
+   * e o aviso diz que nada mudou (validação da 020, A4.1). Sem resposta em `STEP_TIMEOUT_MS`, o
+   * pedido volta, o aviso diz que ele pode ter mudado e a tela pede atualização; a resposta que
+   * chega depois é ignorada (validação do PR #62). O aviso entra na mesma transição, para aparecer
+   * uma vez só, já no cartão que voltou (antes ele nascia no lugar otimista e era criado de novo).
    */
-  const send = (action: Action, id: string, number: number, to: string) => async (data: FormData) => {
-    step({ id, to });
-    setErrors(({ [id]: _old, ...rest }) => rest);
-    let r: ActionState | undefined;
-    try {
-      r = await action(null, data);
-    } catch {
-      r = undefined;
-    }
-    if (!r) setErrors((e) => ({ ...e, [id]: { number, message: STEP_FAILED_TEXT } }));
-    else if (!r.ok) setErrors((e) => ({ ...e, [id]: { number, message: r.error.message } }));
-  };
+  const send =
+    (action: Action, id: string, number: number, version: number, to: string) => async (data: FormData) => {
+      step({ id, to });
+      markSending(id);
+      setFailures(({ [id]: _old, ...rest }) => rest);
+      const outcome = await settle(action(null, data));
+      let failure: StepFailure | null = null;
+      if ("timedOut" in outcome) failure = { number, message: STEP_TIMEOUT_TEXT };
+      else if ("failed" in outcome) failure = { number, message: STEP_FAILED_TEXT, version };
+      else if (outcome.state && !outcome.state.ok) failure = { number, message: outcome.state.error.message };
+      if (failure) {
+        const f = failure;
+        startTransition(() => setFailures((e) => ({ ...e, [id]: f })));
+      }
+      if ("timedOut" in outcome) window.dispatchEvent(new Event(SCREEN_STALE_EVENT));
+    };
+
+  // O aviso preso a uma versão sai quando o pedido aparece em outra versão (mudou em outra tela).
+  const current = new Map(shown.map((o) => [o.id, o]));
+  const errors: Record<string, StepFailure> = {};
+  for (const [id, f] of Object.entries(failures)) {
+    if (sending.includes(id)) continue;
+    const o = current.get(id);
+    if (!o || f.version === undefined || f.version === o.version) errors[id] = f;
+  }
 
   /** Avisos de pedidos que já não estão na tela (cancelados em outra tela): ficam fora do cartão. */
   const stray = Object.entries(errors)
-    .filter(([id]) => !shown.some((o) => o.id === id))
+    .filter(([id]) => !current.has(id))
     .map(([id, e]) => ({ id, ...e }));
-  const dismiss = (id: string) => setErrors(({ [id]: _old, ...rest }) => rest);
+  const dismiss = (id: string) => setFailures(({ [id]: _old, ...rest }) => rest);
 
   return { shown, errors, send, stray, dismiss };
 }

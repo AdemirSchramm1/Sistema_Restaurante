@@ -11,6 +11,7 @@ import {
 } from "@/application/ordering/staff-orders";
 import type { CancelReason } from "@/domain/ordering/order";
 import { withContext, type ActionState } from "./_session";
+import { staleOrderState } from "./stale-order";
 
 /** Lançar pedido pelo garçom (spec 015). */
 
@@ -47,9 +48,7 @@ export async function cancelOwnOrderAction(_prev: ActionState, form: FormData): 
     cancelOrder(serverDeps(), ctx, { ...meta(form), reason, note: typeof note === "string" ? note : null }),
   );
   revalidatePath(LAYOUT, "layout");
-  if (state && !state.ok && state.error.code === "STALE_RECORD")
-    return { ...state, error: { ...state.error, message: "Este pedido mudou em outra tela." } };
-  return state;
+  return staleOrderState(state);
 }
 
 /** Entregue a partir de Pedidos da mesa. */
@@ -57,7 +56,5 @@ export async function deliverFromTableAction(_prev: ActionState, form: FormData)
   const state = await withContext((ctx) => markDelivered(serverDeps(), ctx, meta(form)));
   revalidatePath(LAYOUT, "layout");
   revalidatePath("/pedidos/garcom");
-  if (state && !state.ok && state.error.code === "STALE_RECORD")
-    return { ...state, error: { ...state.error, message: "Este pedido mudou em outra tela." } };
-  return state;
+  return staleOrderState(state);
 }

@@ -38,6 +38,27 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
     ]);
   });
 
+  it("versão velha diz em que situação o pedido está agora, para o aviso dizer o que houve (validação do PR #62, A4.1.3)", async () => {
+    const env = testEnv();
+    const m = await newRestaurant(env);
+    const s = await orderingScenario(env, m);
+    const { orderId: cancelled } = await s.place([s.juice()]);
+    unwrap(
+      await cancelOrder(env.deps, m, { id: cancelled, reason: "CUSTOMER_GAVE_UP", note: null, version: 1 }),
+    );
+    const tapped = await advanceOrderStatus(env.deps, m, { id: cancelled, to: "PREPARING", version: 1 });
+    expect(tapped).toEqual({ ok: false, error: { code: "STALE_RECORD", details: { status: "CANCELLED" } } });
+
+    const { orderId: done } = await s.place([s.juice()]);
+    unwrap(await advanceOrderStatus(env.deps, m, { id: done, to: "PREPARING", version: 1 }));
+    unwrap(await advanceOrderStatus(env.deps, m, { id: done, to: "READY", version: 2 }));
+    unwrap(await markDelivered(env.deps, m, { id: done, version: 3 }));
+    expect(await markDelivered(env.deps, m, { id: done, version: 3 })).toEqual({
+      ok: false,
+      error: { code: "STALE_RECORD", details: { status: "DELIVERED" } },
+    });
+  });
+
   it("avança Recebido → Em preparo → Pronto → Entregue, com trava e eventos de quem fez", async () => {
     const env = testEnv();
     const m = await newRestaurant(env);

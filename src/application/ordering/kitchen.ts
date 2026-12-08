@@ -155,7 +155,8 @@ async function move(
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const current = await repos.orders.get(input.id);
     if (!current) return err("NOT_FOUND");
-    if (current.version !== input.version) return err("STALE_RECORD");
+    // A situação atual vai junto: o aviso diz se o pedido foi cancelado ou entregue (validação do PR #62).
+    if (current.version !== input.version) return err("STALE_RECORD", undefined, { status: current.status });
     const t = checkTransition(current.status, input.to);
     if (!t.ok) return t;
     const changed = await repos.orders.changeStatus(

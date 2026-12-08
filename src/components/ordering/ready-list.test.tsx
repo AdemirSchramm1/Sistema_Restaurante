@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
 import { ReadyList } from "./ready-list";
-import { STEP_FAILED_TEXT } from "./optimistic-step";
+import { SCREEN_STALE_EVENT, STEP_FAILED_TEXT, STEP_TIMEOUT_MS, STEP_TIMEOUT_TEXT } from "./optimistic-step";
 
 afterEach(cleanup);
 
@@ -203,5 +203,83 @@ describe("garçom com comanda (spec 021, FR-006)", () => {
         name: "Comanda 047 · celular",
       }),
     ).toBeTruthy();
+  });
+});
+
+/** Validação do PR #62 (A4.1.1, A4.1.2) no garçom. */
+describe("garçom: toque sem resposta e aviso de falha (validação do PR #62)", () => {
+  const ready = (id: string, number: number) => ({
+    id,
+    number,
+    tableName: "12",
+    readyAt: "2026-11-08T20:00:00.000Z",
+    version: 3,
+    lines: [{ quantity: 1, productName: "X-Burger", changes: [] }],
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("'Entregue' sem resposta no limite de tempo: o pedido volta com o aviso de que pode ter mudado e a tela pede atualização", async () => {
+    vi.useFakeTimers();
+    const stale = vi.fn();
+    window.addEventListener(SCREEN_STALE_EVENT, stale);
+    render(<ReadyList deliver={() => new Promise<ActionState>(() => {})} orders={[ready("o1", 4)]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Entregue" }));
+    });
+    expect(screen.queryByRole("article", { name: "Mesa 12, pedido 4" })).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STEP_TIMEOUT_MS);
+    });
+    const back = screen.getByRole("article", { name: "Mesa 12, pedido 4" });
+    expect(within(back).getByRole("alert").textContent).toBe(STEP_TIMEOUT_TEXT);
+    expect(stale).toHaveBeenCalledTimes(1);
+    window.removeEventListener(SCREEN_STALE_EVENT, stale);
+  });
+
+  it("a falha não pisca um aviso no topo antes de o pedido voltar (um aviso só, no cartão)", async () => {
+    const added: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes)
+          if (n instanceof Element)
+            for (const a of [n, ...n.querySelectorAll("[role=alert]")].filter((e) =>
+              e.matches("[role=alert]"),
+            ))
+              added.push(a.closest("article") ? "cartão" : "topo");
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    render(
+      <ReadyList
+        deliver={() => Promise.reject(new TypeError("Failed to fetch"))}
+        orders={[ready("o1", 4)]}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Entregue" }));
+    });
+    observer.disconnect();
+    expect(added).toEqual(["cartão"]);
+  });
+
+  it("tocar 'Entregue' de novo tira o aviso anterior na hora, sem levá-lo para o topo", async () => {
+    let calls = 0;
+    let resolve!: (s: ActionState) => void;
+    const deliver = () =>
+      ++calls === 1
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : new Promise<ActionState>((r) => (resolve = r));
+    render(<ReadyList deliver={deliver} orders={[ready("o1", 4)]} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Entregue" }));
+    });
+    expect(screen.getByRole("alert").textContent).toBe(STEP_FAILED_TEXT);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Entregue" }));
+    });
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => resolve({ ok: true, data: null, at: 1 }));
   });
 });

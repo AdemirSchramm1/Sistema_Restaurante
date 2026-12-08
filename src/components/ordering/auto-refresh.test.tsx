@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { AutoRefresh, OFFLINE_REFRESH_TEXT } from "./auto-refresh";
+import { AutoRefresh, OFFLINE_REFRESH_TEXT, REFRESH_STUCK_MS } from "./auto-refresh";
+import { SCREEN_STALE_EVENT } from "./optimistic-step";
 
 const refresh = vi.fn<() => Promise<void>>();
 vi.mock("@/actions/refresh", () => ({ refreshScreenAction: () => refresh() }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 
 let visibility: DocumentVisibilityState = "visible";
 let online = true;
@@ -31,6 +34,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   refresh.mockReset();
   refresh.mockResolvedValue(undefined);
+  replace.mockReset();
   visibility = "visible";
   online = true;
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
@@ -237,5 +241,163 @@ describe("atualização automática que pergunta antes (spec 020, US4)", () => {
     release();
     await advance(5_000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+/**
+ * Validação do PR #62 (A4.1.2): uma ação sem resposta segura a fila de ações do Next, e a
+ * atualização (que também é uma Server Action) fica atrás dela para sempre. A tela confere a rede
+ * por fora da fila e, com resposta, recarrega pela navegação, que passa na frente da ação presa.
+ * Sem resposta, não navega: a navegação que falha vira a página de erro do navegador.
+ */
+describe("tela que ficou sem resposta (validação do PR #62, A4.1.2)", () => {
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ stamp: "a" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    window.history.replaceState(null, "", "/pedidos/cozinha?x=1");
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const stale = () =>
+    act(() => {
+      window.dispatchEvent(new Event(SCREEN_STALE_EVENT));
+    });
+
+  it("o toque sem resposta pede atualização: confere a rede por fora da fila e recarrega a tela pela navegação", async () => {
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    stale();
+    await advance(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/tela/carimbo?tela=cozinha",
+      expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
+    );
+    expect(replace).toHaveBeenCalledWith("/pedidos/cozinha?x=1", { scroll: false });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a atualização presa há mais de 15 s também é destravada, e a seguinte volta a rodar", async () => {
+    expect(REFRESH_STUCK_MS).toBe(15_000);
+    refresh.mockImplementationOnce(() => new Promise<void>(() => {}));
+    render(<AutoRefresh seconds={5} />);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    await advance(REFRESH_STUCK_MS);
+    expect(replace).not.toHaveBeenCalled();
+    await advance(5_000);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/tela/carimbo",
+      expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }),
+    );
+    expect(replace).toHaveBeenCalledTimes(1);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("sem resposta na conferência, avisa sem conexão e não navega", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<AutoRefresh seconds={5} stamp="garcom" />);
+    stale();
+    await advance(0);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe(OFFLINE_REFRESH_TEXT);
+  });
+
+  it("sem rede, nem confere: avisa sem conexão", async () => {
+    render(<AutoRefresh seconds={5} stamp="cozinha" />);
+    setOnline(false);
+    stale();
+    await advance(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a conta confere pelo id dela; com a aba escondida, o pedido de atualização espera", async () => {
+    render(<AutoRefresh seconds={10} stamp="conta" stampId="0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" />);
+    setVisibility("hidden");
+    stale();
+    await advance(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+    setVisibility("visible");
+    await advance(0);
+    stale();
+    await advance(0);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/tela/carimbo?tela=conta&id=0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("dois pedidos seguidos fazem uma conferência só", async () => {
+    let release: () => void = () => {};
+    fetchMock.mockImplementation(
+      () => new Promise<Response>((r) => (release = () => r(new Response("{}", { status: 404 })))),
+    );
+    render(<AutoRefresh seconds={60} />);
+    stale();
+    stale();
+    await advance(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    release();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("saindo da tela durante a conferência, não navega nem avisa", async () => {
+    const answers: ((ok: boolean) => void)[] = [];
+    fetchMock.mockImplementation(
+      () =>
+        new Promise<Response>((resolve, reject) =>
+          answers.push((ok) => (ok ? resolve(new Response("{}")) : reject(new TypeError("Failed to fetch")))),
+        ),
+    );
+    const first = render(<AutoRefresh seconds={60} />);
+    stale();
+    await advance(0);
+    first.unmount();
+    answers[0]!(true);
+    await advance(0);
+    const second = render(<AutoRefresh seconds={60} />);
+    stale();
+    await advance(0);
+    second.unmount();
+    answers[1]!(false);
+    await advance(0);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("a atualização dada por presa que responde depois não mexe no aviso nem na vez da próxima", async () => {
+    let finish: (ok: boolean) => void = () => {};
+    refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          finish = (ok) => (ok ? resolve() : reject(new TypeError("Failed to fetch")));
+        }),
+    );
+    let finish2: (ok: boolean) => void = () => {};
+    refresh.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          finish2 = (ok) => (ok ? resolve() : reject(new TypeError("Failed to fetch")));
+        }),
+    );
+    render(<AutoRefresh seconds={5} />);
+    await advance(5_000);
+    stale();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(1);
+    finish(false);
+    await advance(0);
+    expect(screen.queryByRole("status")).toBeNull();
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    stale();
+    await advance(0);
+    expect(replace).toHaveBeenCalledTimes(2);
+    finish2(true);
+    await advance(5_000);
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
 });

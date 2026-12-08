@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from "@playwright/test";
+import { devices, expect, test, type Page, type Route } from "@playwright/test";
 import { login, seedMenu } from "../support/seed";
 
 /**
@@ -96,4 +96,75 @@ test("celular e cozinha com a internet caindo: a tela fica, avisa e volta; a res
   expect(phoneErrors).toEqual([]);
   expect(kitchenErrors).toEqual([]);
   await phoneContext.close();
+});
+
+/**
+ * Validação do PR #62 (A4.1): o toque da cozinha que falha na rede volta com aviso, e o toque que
+ * não recebe resposta nenhuma não prende o cartão nem a tela (antes: preso em "Em preparo" sem
+ * aviso, e os outros toques e a atualização esperavam atrás dele).
+ */
+test("cozinha com a internet ruim: o toque que falha avisa, o que fica sem resposta solta em 15 s e a tela volta", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const s = seedMenu("plain");
+  const phoneContext = await browser.newContext({ ...phoneDevice, locale: "pt-BR" });
+  const phone = await phoneContext.newPage();
+  await phone.goto(s.qrPath);
+  await expect(phone).toHaveURL(/\/cardapio$/);
+  await phone.getByRole("button", { name: "Pôr Água no carrinho" }).click();
+  await phone.getByTestId("cart-bar").getByRole("button").click();
+  await phone.getByRole("button", { name: "Enviar pedido" }).click();
+  await phone
+    .getByRole("dialog", { name: "Confira o pedido" })
+    .getByRole("button", { name: "Confirmar" })
+    .click();
+  await expect(phone.getByRole("status").filter({ hasText: "Pedido enviado para a cozinha" })).toBeVisible();
+  await phoneContext.close();
+
+  await page.clock.install();
+  await login(page, s.chef, s.password);
+  await page.goto("/pedidos/cozinha");
+  const errors = watchErrorPage(page);
+  const column = (name: string) => page.getByRole("region", { name });
+  const card = page.getByRole("article", { name: /Pedido 1,/ });
+  await expect(column("Recebidos").getByRole("article", { name: /Pedido 1,/ })).toBeVisible();
+
+  // Sem internet: o cartão volta e o aviso, anunciado ao leitor de tela, diz que nada mudou.
+  await page.context().setOffline(true);
+  await card.getByRole("button", { name: "Começar preparo" }).click();
+  await expect(column("Recebidos").getByRole("article").getByRole("alert")).toHaveText(
+    "Sem resposta do servidor: o pedido não mudou. Toque de novo.",
+  );
+  await page.context().setOffline(false);
+
+  // Sem resposta nenhuma: em 15 s o cartão volta, o aviso diz que o pedido pode ter mudado e a tela
+  // se atualiza (passa na frente da ação presa).
+  const held: Route[] = [];
+  await page.route("**/pedidos/cozinha", (route) => {
+    if (route.request().method() === "POST" && route.request().postData()?.includes("version"))
+      held.push(route);
+    else return route.fallback();
+  });
+  await card.getByRole("button", { name: "Começar preparo" }).click();
+  await expect(column("Em preparo").getByRole("article")).toHaveCount(1);
+  await page.clock.runFor(15_000);
+  await expect(column("Recebidos").getByRole("article").getByRole("alert")).toHaveText(
+    "Sem resposta do servidor. O pedido pode ter mudado: a tela vai se atualizar. Confira antes de tocar de novo.",
+  );
+  await expect(column("Em preparo").getByRole("article")).toHaveCount(0);
+
+  // A conexão presa cai de vez (o pedido não chegou) e a rede volta ao normal: o próximo toque vale,
+  // sem recarregar a página. (O Next anuncia a navegação num `alert` próprio, fora do cartão.)
+  for (const r of held) await r.abort("connectionreset").catch(() => {});
+  await page.unroute("**/pedidos/cozinha");
+  await card.getByRole("button", { name: "Começar preparo" }).click();
+  await expect(column("Em preparo").getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Pronto" })).toBeEnabled();
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  await page.clock.runFor(5_000);
+  await expect(column("Em preparo").getByRole("article")).toHaveCount(1);
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
