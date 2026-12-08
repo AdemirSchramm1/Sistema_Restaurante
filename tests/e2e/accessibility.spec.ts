@@ -9,6 +9,7 @@ import {
   newItem,
   openCash,
   qrPath,
+  tapAndSave,
   useTableTabs,
 } from "./ordering-helpers";
 import { login, seedMenu } from "../support/seed";
@@ -146,7 +147,7 @@ test("cardápio do celular, tela do prato, cozinha, garçom e telas de pedidos s
   await expect(page.getByRole("article", { name: "Pedido 1, Mesa 1" })).toBeVisible();
   expect(await seriousViolations(page), "/pedidos/cozinha").toEqual([]);
   await page.getByRole("button", { name: "Começar preparo" }).click();
-  await page.getByRole("button", { name: "Pronto" }).click({ timeout: 10_000 });
+  await tapAndSave(page, page.getByRole("button", { name: "Pronto" }));
   await expect(page.getByRole("region", { name: "Prontos" }).getByRole("article")).toHaveCount(1, {
     timeout: 10_000,
   });
@@ -237,10 +238,10 @@ test("caixa, conta da mesa, conta impressa, contas fechadas e cancelar depois do
   await second.getByLabel("Motivo").selectOption({ label: "Cliente desistiu" });
   await second.getByRole("button", { name: "Confirmar cancelamento" }).click();
   await expect(second).toHaveCount(0, { timeout: 10_000 });
-  await preparing
-    .getByRole("article", { name: "Pedido 1, Mesa 1" })
-    .getByRole("button", { name: "Pronto" })
-    .click();
+  await tapAndSave(
+    page,
+    preparing.getByRole("article", { name: "Pedido 1, Mesa 1" }).getByRole("button", { name: "Pronto" }),
+  );
   await expect(
     page.getByRole("region", { name: "Prontos" }).getByRole("article", { name: "Pedido 1, Mesa 1" }),
   ).toBeVisible({

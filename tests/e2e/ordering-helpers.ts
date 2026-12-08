@@ -152,3 +152,22 @@ export async function useTableTabs(page: Page) {
   await mode.getByRole("button", { name: "Sim, trocar para Conta por mesa" }).click();
   await expect(mode.getByText("Modo de agora: Conta por mesa")).toBeVisible();
 }
+
+/**
+ * Toca num passo da cozinha ou do garçom e espera o servidor gravar. Desde a spec 020 o cartão muda
+ * de coluna no toque, antes da resposta da Server Action: ver o cartão em "Prontos" não prova que o
+ * pedido ficou pronto no banco. Quem sai da tela logo depois espera a resposta inteira; senão a
+ * próxima tela pode carregar antes da gravação (validação D1.4, 2026-12-07).
+ */
+export async function tapAndSave(page: Page, button: Locator) {
+  // O botão fica desligado enquanto o passo anterior do mesmo pedido espera o servidor: só depois
+  // dele a resposta que chega é a deste toque.
+  await expect(button).toBeEnabled({ timeout: 10_000 });
+  const saved = page.waitForResponse(
+    (r) => r.request().method() === "POST" && r.request().headers()["next-action"] !== undefined,
+  );
+  await button.click();
+  const response = await saved;
+  await response.finished();
+  expect(response.ok(), "resposta da Server Action").toBe(true);
+}

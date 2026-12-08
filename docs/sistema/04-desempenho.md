@@ -79,7 +79,9 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     do servidor: o pedido não mudou. Toque de novo." (validação da 020, A4.1). O aviso de um pedido
     que saiu da tela depois da recusa (cancelado em outra tela) fica no topo, com o número e um "OK".
     O próximo botão do mesmo pedido espera o servidor. Ação nova que muda a tela da operação segue o
-    mesmo padrão.
+    mesmo padrão. No e2e, ver o cartão na coluna nova não prova que o servidor gravou: antes de sair
+    da tela, toque com `tapAndSave` (`tests/e2e/ordering-helpers.ts`), que espera a resposta da
+    Server Action (validação D1.4: o garçom carregava antes de o pedido ficar pronto no banco).
 12. **Carimbo antes de buscar.** A atualização automática da equipe pergunta primeiro "mudou
     algo?" (`GET /api/tela/carimbo?tela=…`, `screenStamp`): uma transação com uma consulta, 44 bytes.
     O que cresce com o histórico (pedidos, contas, pagamentos, turnos, sangrias e reforços e os
