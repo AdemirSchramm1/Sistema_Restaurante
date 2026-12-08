@@ -403,6 +403,31 @@ describe("mesa no Lançar pedido: caminhos de volta e recusas (spec 015)", () =>
     expect(within(cart).getByText(/bem quente/)).toBeTruthy();
   });
 
+  it("o prato aberto saiu do cardápio na atualização: a tela do prato continua, sem sumir da mão do garçom", () => {
+    const props = {
+      orders: noOrders,
+      restaurantId: "r1",
+      userId: "joao",
+      timezone: "America/Sao_Paulo",
+      serverNow: new Date().toISOString(),
+      place: vi.fn<PlaceFn>(),
+      deliver: noop,
+      cancel: noop,
+    };
+    const { rerender } = render(<TableScreen menu={menu} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ver Purê de batata" }));
+    const without: StaffMenuView = {
+      ...menu,
+      sections: [
+        { ...menu.sections[0]!, products: menu.sections[0]!.products.filter((p) => p.id !== "pure") },
+      ],
+    };
+    rerender(<TableScreen menu={without} {...props} />);
+    // O envio é que recusa o prato que saiu (com o motivo), como com o carrinho.
+    expect(screen.getByRole("region", { name: "Purê de batata" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Adicionar ao pedido" })).toBeTruthy();
+  });
+
   it("preço mudou: o carrinho atualiza e avisa", async () => {
     await sendWith(
       refused("PRICE_CHANGED", "O preço mudou.", { prices: [{ recipeId: "chope", price: "14.00" }] }),
