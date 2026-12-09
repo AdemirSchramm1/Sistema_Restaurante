@@ -24,6 +24,10 @@ describe("desconto da conta (spec 024, US2)", () => {
 
   it("R$: maior que zero, até 2 casas", () => {
     expect(code(checkDiscount({ kind: "AMOUNT", value: d("5.00") }))).toBe("OK");
+    expect(checkDiscount({ kind: "AMOUNT", value: d("5.00") })).toEqual({
+      ok: true,
+      value: { kind: "AMOUNT", value: d("5.00") },
+    });
     expect(code(checkDiscount({ kind: "AMOUNT", value: d("0") }))).toBe("INVALID_DISCOUNT");
     expect(code(checkDiscount({ kind: "AMOUNT", value: d("-1") }))).toBe("INVALID_DISCOUNT");
     expect(code(checkDiscount({ kind: "AMOUNT", value: d("1.005") }))).toBe("INVALID_DISCOUNT");
@@ -72,7 +76,7 @@ describe("desconto da conta (spec 024, US2)", () => {
     expect(code(checkDiscountFits(d("62.00"), { kind: "AMOUNT", value: d("62") }))).toBe("OK");
     const r = checkDiscountFits(d("62.00"), { kind: "AMOUNT", value: d("62.01") });
     expect(code(r)).toBe("DISCOUNT_ABOVE_BASE");
-    if (!r.ok) expect(r.error.details).toEqual({ base: "62.00" });
+    if (!r.ok) expect(r.error).toMatchObject({ field: "value", details: { base: "62.00" } });
     expect(code(checkDiscountFits(d("62.00"), { kind: "PERCENT", value: d("100") }))).toBe("OK");
   });
 });
@@ -106,6 +110,7 @@ describe("limite do caixa (spec 024, US3)", () => {
     expect(code(checkDiscountLimit(d("100.01")))).toBe("INVALID_LIMIT");
     expect(code(checkDiscountLimit(d("-1")))).toBe("INVALID_LIMIT");
     expect(code(checkDiscountLimit(d("1.234")))).toBe("INVALID_LIMIT");
+    expect(checkDiscountLimit(d("-1"))).toMatchObject({ ok: false, error: { field: "limit" } });
   });
 
   const limit = (courtesy: string, discount: string, l = "10") =>
