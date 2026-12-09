@@ -86,13 +86,16 @@
 | Forma de pagamento | – | `PaymentMethod`: `CASH`, `PIX`, `DEBIT_CARD`, `CREDIT_CARD`, `OTHER` | Dinheiro, Pix, cartão de débito, cartão de crédito, outro |
 | Troco | – | `change` | Só em dinheiro: recebido − valor |
 | Taxa de serviço | – | `serviceCharge` (valor), `serviceRate` (porcentagem) | Padrão 10%; tirar da conta = `serviceWaived` |
+| Cortesia | – | `courtesy` (`tab_courtesies`) | Item de graça numa linha do pedido, com quantidade e motivo; tirar = `removed_at`. Spec 024 |
+| Desconto da conta | – | `discount` (`TabDiscount`: `AMOUNT`, `PERCENT`) | Em R$ ou %, sobre o subtotal menos as cortesias, antes da taxa. Spec 024 |
+| Desconto máximo do caixa | – | `cashierDiscountLimit` | Cortesias + desconto ÷ subtotal que o caixa pode dar (padrão 10%); o gerente não tem limite (`tab.discount_any`) |
 | Falta pagar | – | `remaining` | Total − pago |
 | Dividir por pessoas | – | `splitEvenly` | Centavos que sobram vão para a 1ª parte |
 | Fechar conta / liberar a mesa | – | `closeTab` | Encerra os acessos ao cardápio da mesa (`end_reason = TAB_CLOSED`) |
 | Saída por venda | – | `MovementType.SALE_RECIPE` | Lançada ao começar o preparo (`recordOrderSale`); pode deixar saldo negativo |
 | Pedido cancelado (motivo) | – | `ORDER_CANCELLED` (`LOSS` e `REVERSAL`) | Só o sistema usa, ao cancelar depois do preparo (`reverseOrderSale`) |
 | Os ingredientes já foram usados? | – | `ingredientsUsed` | Pergunta do cancelamento depois do preparo (`leftTheShelf`) |
-| Histórico da conta | – | `tab_event` (`TabEventKind`) | Só inserção: abriu, pagamento, taxa, fechou, reabriu |
+| Histórico da conta | – | `tab_event` (`TabEventKind`) | Só inserção: abriu, pagamento, taxa, cortesia, desconto, fechou, reabriu |
 | Tirar pagamento | – | `removePayment` (`tab_payment_removal`) | O pagamento fica, riscado |
 | Tirar a taxa da conta | – | `setServiceWaived` | Pôr de volta = `waived: false` |
 | Pago a mais | – | `remaining < 0` | Só se um pedido é cancelado depois de pago; a conta não fecha |

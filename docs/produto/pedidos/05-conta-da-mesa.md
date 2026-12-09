@@ -37,18 +37,20 @@ Tocando na mesa:
 
 | Parte | O que mostra |
 |---|---|
-| Pedidos | Cada pedido com as linhas, "+ 2 Fatia de queijo", "**SEM** cebola", preço e a situação. Pedido cancelado aparece riscado com o motivo e não entra no total |
-| Total da conta | Subtotal, "Serviço 10%", Total, Pago e Falta |
+| Pedidos | Cada pedido com as linhas, "+ 2 Fatia de queijo", "**SEM** cebola", preço e a situação. Pedido cancelado aparece riscado com o motivo e não entra no total. A linha com cortesia diz "Cortesia · 1 de 2 · −R$ 28,00 · motivo" |
+| Total da conta | Subtotal, "Cortesias" e "Desconto" (se houver), "Serviço 10%", Total, Pago e Falta |
+| Desconto | Dar, trocar e tirar o desconto da conta (gerente e caixa) |
 | Receber | Lançar pagamento e "Dividir a conta" |
 | Pagamentos | Os lançados, inclusive os tirados (riscados, com quem tirou e quando) |
-| Histórico da conta | Abriu, pagamento lançado e tirado, taxa tirada e posta de volta, fechou, reabriu. Quem abriu é a pessoa da equipe, o "Tablet da mesa" ou o "Cliente pelo QR code" |
+| Histórico da conta | Abriu, pagamento lançado e tirado, taxa tirada e posta de volta, cortesia dada e tirada, desconto dado e tirado, fechou, reabriu. Quem abriu é a pessoa da equipe, o "Tablet da mesa" ou o "Cliente pelo QR code" |
 
 Contas, com o exemplo da spec (2 × X-Burger com + 2 Fatia de queijo, sem cebola):
 
 ```text
 subtotal = soma dos pedidos não cancelados      R$ 68,00
-serviço  = subtotal × 10%, em centavos          R$  6,80   (meio centavo arredonda para cima)
-total    = subtotal + serviço                   R$ 74,80
+base     = subtotal − cortesias                 (sem cortesia, igual ao subtotal)
+serviço  = (base − desconto) × 10%, em centavos R$  6,80   (meio centavo arredonda para cima)
+total    = base − desconto + serviço            R$ 74,80
 pago     = soma dos pagamentos não tirados
 falta    = total − pago
 ```
@@ -65,6 +67,36 @@ Pedido ainda não entregue (Recebido, Em preparo, Pronto) entra no total, mas se
   desfaz.
 - Se já foi pago mais do que a conta sem a taxa, o sistema não deixa tirar: "Já foram pagos R$ 74,80
   e, sem a taxa, a conta fica em R$ 68,00. Tire um pagamento antes de tirar a taxa."
+
+## Desconto e cortesia (spec 024)
+
+Desconto e cortesia baixam o que o cliente paga **sem virar pagamento**: o relatório do caixa mostra
+só o dinheiro que entrou, e o que saiu de graça aparece separado. Antes da spec 024 o único jeito
+era lançar um pagamento "Outro", que fazia o caixa mostrar dinheiro que não entrou.
+
+- **Cortesia** (um item de graça): botão **Cortesia** em cada linha de pedido não cancelado. Pede a
+  quantidade (de 1 até a da linha; linha de 1 unidade não pergunta) e o motivo (1 a 140 letras).
+  Vale o preço da linha (com os adicionais) × a quantidade. Uma cortesia por linha; **Tirar
+  cortesia** pede confirmação. Pedido ainda na cozinha pode ter cortesia; pedido cancelado não (e
+  a cortesia de um pedido cancelado depois deixa de contar).
+- **Desconto** (na conta toda): **Dar desconto** em **R$** ou em **%**, com motivo. A tela mostra o
+  "Novo total" antes de confirmar. Um desconto por conta: **Trocar desconto** substitui, **Tirar
+  desconto** pede confirmação. O desconto em % é sobre o subtotal menos as cortesias, em centavos
+  (meio centavo para cima); em R$ não passa desse valor.
+- **A taxa de serviço vem depois**: é calculada sobre o que o cliente paga dos pedidos (base −
+  desconto), não sobre o que foi dado de graça.
+- **Limite do caixa**: o caixa dá desconto e cortesia até o **Desconto máximo do caixa** do
+  restaurante (padrão 10%), somando cortesias e desconto sobre o subtotal. Passou: "O caixa pode dar
+  até 10% desta conta (R$ 6,80). Chame o gerente." Com 0%, o caixa não dá nenhum. O **gerente** não
+  tem limite e muda o limite na tela Caixa ("Desconto máximo do caixa", de 0% a 100%).
+- O garçom não dá desconto nem cortesia.
+- Se já foi pago mais do que a conta ficaria, o sistema não deixa: "Já foram pagos R$ 60,00 e a
+  conta ficaria em R$ 55,00. Tire um pagamento antes."
+- Conta fechada não aceita desconto nem cortesia; reaberta, aceita de novo. Desconto de 100% com
+  tudo em cortesia dá total R$ 0,00 e a conta fecha sem pagamento.
+- Duas telas mexendo na mesma conta: a segunda recebe "A conta mudou. Confira de novo."
+- Estoque, cozinha e o relatório **Vendas** por produto não mudam: a cortesia saiu da cozinha e
+  baixou o estoque como qualquer pedido.
 
 ## Pagamento
 
@@ -119,7 +151,8 @@ Casos especiais:
 
 "Imprimir conta" abre uma folha simples, que cabe na impressora térmica de 80 mm ou numa folha A4,
 com o nome do restaurante, a mesa, a data e a hora, as linhas dos pedidos não cancelados, subtotal,
-serviço, total (e pago e falta, se já houve pagamento) e **"Não é documento fiscal"**.
+cortesias e desconto (se houver; a cortesia também sai na linha do item), serviço, total (e pago e
+falta, se já houve pagamento) e **"Não é documento fiscal"**.
 
 ## Contas fechadas
 
@@ -128,10 +161,11 @@ Menu **Contas** (ou "Contas fechadas" no Caixa). Gerente e caixa.
 - Período de até 31 dias (padrão hoje) e mesa. O dia da conta é o dia do restaurante em que ela
   fechou.
 - Lista com o dia, a mesa, a hora em que abriu e fechou, quem fechou, a taxa e o total; a mais
-  recente primeiro. Abrir uma conta mostra os pedidos, os pagamentos (inclusive os tirados) e o
+  recente primeiro. Se alguma conta do período tem cortesia ou desconto, a lista ganha as colunas
+  "Cortesias" e "Desconto". Abrir uma conta mostra os pedidos, os pagamentos (inclusive os tirados) e o
   histórico.
-- **Resumo do período**: quanto entrou por forma de pagamento (sem os pagamentos tirados), o total de
-  taxa de serviço e o total das contas.
+- **Resumo do período**: quanto entrou por forma de pagamento (sem os pagamentos tirados),
+  "Cortesias" e "Descontos" (se houver), o total de taxa de serviço e o total das contas.
 - No modo Comanda, ou com conta de comanda no período (spec 021), a lista mostra a comanda ("Comanda
   045") e filtra também pelo número da comanda.
 
@@ -141,8 +175,8 @@ Só o **gerente**, na conta fechada, com motivo (1 a 140 letras). Serve para cor
 lançado errado.
 
 - A conta volta para o Caixa com os pagamentos que tinha e sai das contas fechadas.
-- O histórico guarda o motivo, quem reabriu e os valores de antes (subtotal, taxa, total, quem
-  fechou e quando).
+- O histórico guarda o motivo, quem reabriu e os valores de antes (subtotal, cortesias e desconto
+  se havia, taxa, total, quem fechou e quando). Cortesias e desconto continuam na conta reaberta.
 - Se a mesa já abriu outra conta, a reabertura é recusada: "A mesa já tem outra conta aberta.
   Feche-a antes." Na conta de uma comanda que já abriu outra: "A comanda já tem outra conta aberta.
   Feche-a antes."
@@ -153,14 +187,16 @@ lançado errado.
 |---|---|
 | Ver o Caixa e a conta aberta; imprimir a conta aberta | Gerente, caixa, garçom |
 | Lançar e tirar pagamento; tirar e pôr a taxa da conta; fechar conta | Gerente, caixa |
+| Dar e tirar cortesia; dar, trocar e tirar desconto | Gerente; caixa até o limite |
 | Contas fechadas (a lista, cada conta fechada e o resumo por forma de pagamento) | Gerente, caixa |
 | Reabrir conta | Gerente |
-| Taxa de serviço do restaurante | Gerente |
+| Taxa de serviço do restaurante; desconto máximo do caixa | Gerente |
 
 O papel **Caixa** entra direto no Caixa. O garçom vê o Caixa para levar o total à mesa (ou chega
 pela **Ver conta** da mesa, com **Voltar à Mesa 12**), mas não recebe nem abre conta fechada. Detalhes e nomes das permissões em
 [09-controles-e-permissoes](../estoque/09-controles-e-permissoes.md#conta-da-mesa-feature-011).
-Toda escrita (pagamento, pagamento tirado, taxa, fechamento, reabertura) vai para a trilha de
+Toda escrita (pagamento, pagamento tirado, taxa, cortesia, desconto, limite do caixa, fechamento,
+reabertura) vai para a trilha de
 auditoria com quem e quando.
 
 ## Ligação com o estoque
@@ -171,7 +207,7 @@ O estoque baixa sozinho quando a cozinha toca **Começar preparo**, não no fech
 
 ## Fora desta versão
 
-Desconto e cortesia, couvert, dividir por itens, transferir pedido entre mesas e juntar mesas,
+Couvert, dividir por itens, transferir pedido entre mesas e juntar mesas,
 pagamento pelo celular do cliente, maquininha e Pix automático, nota fiscal, pedido lançado pela
 equipe e delivery. Abrir e fechar o caixa (troco, sangria, reforço, contagem) é o
 [capítulo 7](07-caixa-do-dia.md): desde a spec 014, lançar e tirar pagamento exigem o caixa aberto.

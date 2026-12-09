@@ -440,6 +440,9 @@ export async function listTableOrders(
       payments,
       serviceRate: tab.serviceRate,
       serviceWaived: tab.serviceWaived,
+      // Cortesias e desconto da conta (spec 024): o garçom leva o total certo.
+      courtesy: tab.courtesy,
+      discount: tab.discount,
     });
     return ok({
       ...view,

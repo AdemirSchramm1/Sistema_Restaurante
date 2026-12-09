@@ -119,6 +119,8 @@ describe("o que a tela do caixa recebe: dinheiro em texto com 2 casas e datas em
     received: d("77"),
     removedFromOtherSessions: [{ method: "PIX", amount: d("30") }],
     serviceCharge: d("10.7"),
+    discount: d("0"),
+    courtesy: d("0"),
     entries: [entry],
     counts: [{ id: "c1", counted: d("125"), denominations: null, sessionVersion: 3, at, byName: "Ana" }],
     steps: [{ key: "EXPECTED", sign: "=", amount: d("127") }],
@@ -161,6 +163,13 @@ describe("o que a tela do caixa recebe: dinheiro em texto com 2 casas e datas em
       takenToSafe: "25.00",
       closeNote: "Troco errado",
     });
+  });
+
+  it("descontos e cortesias do turno aparecem só quando houve (spec 024, US4-2)", () => {
+    const view = sessionReportView({ ...report, discount: d("8"), courtesy: d("0") });
+    expect([view.discount, view.courtesy]).toEqual(["8.00", undefined]);
+    const both = sessionReportView({ ...report, discount: d("0"), courtesy: d("9") });
+    expect([both.discount, both.courtesy]).toEqual([undefined, "9.00"]);
   });
 
   it("relatório do turno aberto sem o esperado: os campos continuam vazios", () => {

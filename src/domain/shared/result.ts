@@ -142,7 +142,15 @@ export type ErrorCode =
   // O celular pela comanda (spec 021, US6): o cliente está com o cartão na mão.
   | "CARD_QR_INVALID"
   | "CARD_QR_INACTIVE"
-  | "CARD_QR_EXPIRED";
+  | "CARD_QR_EXPIRED"
+  | "INVALID_DISCOUNT"
+  | "DISCOUNT_ABOVE_BASE"
+  | "DISCOUNT_LIMIT"
+  | "INVALID_LIMIT"
+  | "NO_DISCOUNT"
+  | "COURTESY_EXISTS"
+  | "ORDER_CANCELLED"
+  | "PAID_ABOVE_TOTAL";
 
 export type DomainError = {
   code: ErrorCode;

@@ -326,6 +326,40 @@ describe("celular pela comanda (spec 021, US6): o cliente está com o cartão na
       "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
     );
   });
+
+  it("desconto e cortesia (spec 024)", () => {
+    expect(messageFor({ code: "INVALID_DISCOUNT", field: "value" })).toBe(
+      "Digite um desconto maior que zero, com até 2 casas. Em %, até 100.",
+    );
+    expect(messageFor({ code: "DISCOUNT_ABOVE_BASE", details: { base: "62.00" } })).toBe(
+      "O desconto passa do valor da conta (R$ 62,00).",
+    );
+    expect(messageFor({ code: "DISCOUNT_ABOVE_BASE" })).toBe("O desconto passa do valor da conta.");
+    expect(messageFor({ code: "DISCOUNT_LIMIT", details: { limit: "10", max: "6.80" } })).toBe(
+      "O caixa pode dar até 10% desta conta (R$ 6,80). Chame o gerente.",
+    );
+    expect(messageFor({ code: "DISCOUNT_LIMIT", details: { limit: "12.5", max: "8.50" } })).toBe(
+      "O caixa pode dar até 12,5% desta conta (R$ 8,50). Chame o gerente.",
+    );
+    expect(messageFor({ code: "DISCOUNT_LIMIT", details: { limit: "0", max: "0.00" } })).toBe(
+      "O caixa não pode dar desconto nem cortesia. Chame o gerente.",
+    );
+    expect(messageFor({ code: "DISCOUNT_LIMIT" })).toBe("Passou do limite do caixa. Chame o gerente.");
+    expect(messageFor({ code: "INVALID_LIMIT", field: "limit" })).toBe(
+      "Digite um limite de 0 a 100%, com até 2 casas.",
+    );
+    expect(messageFor({ code: "NO_DISCOUNT" })).toBe("Esta conta não tem desconto.");
+    expect(messageFor({ code: "COURTESY_EXISTS" })).toBe(
+      "Este item já tem cortesia. Tire a cortesia para dar de novo.",
+    );
+    expect(messageFor({ code: "ORDER_CANCELLED" })).toBe("Este pedido foi cancelado.");
+    expect(messageFor({ code: "PAID_ABOVE_TOTAL", details: { paid: "60.00", total: "55.00" } })).toBe(
+      "Já foram pagos R$ 60,00 e a conta ficaria em R$ 55,00. Tire um pagamento antes.",
+    );
+    expect(messageFor({ code: "PAID_ABOVE_TOTAL" })).toBe(
+      "Já foi pago mais do que a conta ficaria. Tire um pagamento antes.",
+    );
+  });
 });
 
 describe("mensagens do login e dos limites de tentativas (spec 023, FR-002)", () => {

@@ -166,7 +166,14 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1796791744570,
+      "when": 1796792934573,
+      "tag": "0023_discounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796856893746,
       "tag": "0024_email_confirmation",
       "breakpoints": true
     }

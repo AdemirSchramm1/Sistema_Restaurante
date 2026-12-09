@@ -209,3 +209,20 @@ describe("relatório do turno (spec 014, US5)", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 });
+
+describe("descontos e cortesias no relatório do turno (spec 024, US4-2)", () => {
+  it("linhas de desconto e cortesia junto da taxa, só quando houve", () => {
+    render(<SessionReport report={{ ...closed, discount: "8.00", courtesy: "9.00" }} />);
+    const table = screen.getByRole("table", { name: "Recebido por forma de pagamento" });
+    expect(
+      within(table).getByRole("row", { name: /Descontos das contas fechadas no turno/ }).textContent,
+    ).toContain("R$ 8,00");
+    expect(
+      within(table).getByRole("row", { name: /Cortesias das contas fechadas no turno/ }).textContent,
+    ).toContain("R$ 9,00");
+    cleanup();
+    render(<SessionReport report={closed} />);
+    expect(screen.queryByText(/Descontos das contas/)).toBeNull();
+    expect(screen.queryByText(/Cortesias das contas/)).toBeNull();
+  });
+});

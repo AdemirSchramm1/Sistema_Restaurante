@@ -30,6 +30,7 @@ const TABLES = [
   "cash_entries",
   "cash_counts",
   "cash_sessions",
+  "tab_courtesies",
   "tab_events",
   "tab_payment_removals",
   "tab_payments",
