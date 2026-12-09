@@ -36,6 +36,7 @@ import { menuBoardRepository } from "./db/repositories/menu-repository";
 import { publicOrderingLookups } from "./db/public-ordering";
 import { createAuth, type Auth } from "./auth/auth";
 import { betterAuthService } from "./auth/auth-service";
+import { pgAttemptLimiter } from "./rate-limit/pg-attempt-limiter";
 import { cryptoTokens } from "./tokens";
 import { emailSendLog } from "./db/repositories/email-send-log";
 import { deliverEmailConfirmation } from "@/application/access/email-confirmation";
@@ -126,11 +127,14 @@ export type DepsConfig = {
   appUrl: string;
   authSecret: string;
   authPlugins?: BetterAuthPlugin[];
+  /** Tarefas depois da resposta (spec 023): `after()` do Next no servidor. */
+  authBackground?: (task: Promise<unknown>) => void;
   photos: Deps["photos"];
 };
 
 export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
   const clock = cfg.clock ?? systemClock;
+  const attempts = pgAttemptLimiter(cfg.db, clock);
   const emailSends = emailSendLog(cfg.db, clock, uuidIds);
   const betterAuth = createAuth({
     db: cfg.db,
@@ -138,6 +142,8 @@ export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
     baseURL: cfg.appUrl,
     secret: cfg.authSecret,
     plugins: cfg.authPlugins,
+    attempts,
+    background: cfg.authBackground,
     sendEmailConfirmation: async (m) => {
       await deliverEmailConfirmation({ emailSends, mailer: cfg.mailer }, m);
     },
@@ -153,6 +159,7 @@ export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
     qr: { svg: qrSvg },
     photos: cfg.photos,
     global: globalLookups(cfg.db),
+    attempts,
     betterAuth,
     async tenant(restaurantId, fn) {
       try {

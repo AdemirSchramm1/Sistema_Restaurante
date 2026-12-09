@@ -8,8 +8,15 @@ export const PASSWORD = "senha-forte-123";
 export const uniqueEmail = (who: string) =>
   `${who}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@teste.com.br`;
 
-/** Preenche e envia o cadastro do restaurante; fica em "Confira seu e-mail" (spec 025). */
+/** IP de um "cliente" novo (spec 023: o cadastro aceita 5 por IP por hora). */
+export const uniqueIp = () =>
+  `10.${Math.floor(Math.random() * 254) + 1}.${Math.floor(Math.random() * 254) + 1}.${Math.floor(Math.random() * 254) + 1}`;
+
+/**
+ * Preenche e envia o cadastro do restaurante, de um IP novo; fica em "Confira seu e-mail" (spec 025).
+ */
 export async function submitSignUp(page: Page, email: string, restaurantName = "Restaurante E2E") {
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": uniqueIp() });
   await page.goto("/criar-conta");
   await page.getByLabel("Nome do restaurante").fill(restaurantName);
   await page.getByLabel("Seu nome").fill("Gerente E2E");

@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
-import { APIError } from "better-auth/api";
 import type { AuthService } from "@/application/ports";
 import { err, ok } from "@/domain/shared/result";
 import type { Db } from "../db/db";
 import { users } from "../db/schema";
 import type { Auth } from "./auth";
+import { authErrorCode } from "./auth-errors";
 
 export function betterAuthService(auth: Auth, db: Db): AuthService {
   return {
@@ -17,8 +17,8 @@ export function betterAuthService(auth: Auth, db: Db): AuthService {
         if (!row) return err("EMAIL_IN_USE", "email");
         return ok({ userId: r.user.id });
       } catch (e) {
-        if (e instanceof APIError) {
-          const code = (e.body as { code?: string } | undefined)?.code ?? "";
+        const code = authErrorCode(e);
+        if (code !== null) {
           if (code.includes("PASSWORD")) return err("WEAK_PASSWORD", "password");
         }
         throw e;

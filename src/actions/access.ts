@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { serverDeps } from "@/infra/server";
 import { inviteMember } from "@/application/access/invite-member";
 import { acceptInvitation } from "@/application/access/accept-invitation";
+import { guardByIp } from "@/application/access/attempt-guard";
+import { authErrorCode } from "@/infra/auth/auth-errors";
 import { revokeInvitation } from "@/application/access/revoke-invitation";
 import { setMemberActive, setMemberRoles } from "@/application/access/members";
 import { requestOrigin, toState, withContext, type ActionState } from "./_session";
@@ -48,15 +50,21 @@ export async function setMemberActiveAction(_p: ActionState, f: FormData): Promi
 export async function acceptInvitationAction(_p: ActionState, f: FormData): Promise<ActionState> {
   const deps = serverDeps();
   const password = str(f, "password");
-  const r = await acceptInvitation(
-    deps,
-    { token: str(f, "token"), name: str(f, "name"), password },
-    await requestOrigin(),
+  const origin = await requestOrigin();
+  // No máximo 20 tentativas por IP em 10 minutos (spec 023, US3).
+  const r = await guardByIp(deps, "invitationAcceptByIp", origin.ip ?? null, () =>
+    acceptInvitation(deps, { token: str(f, "token"), name: str(f, "name"), password }, origin),
   );
   if (!r.ok) return toState(r);
-  await deps.betterAuth.api.signInEmail({
-    body: { email: str(f, "email"), password },
-    headers: await headers(),
-  });
+  try {
+    await deps.betterAuth.api.signInEmail({
+      body: { email: str(f, "email"), password },
+      headers: await headers(),
+    });
+  } catch (e) {
+    // Conta criada; se o e-mail do formulário não bate, a pessoa entra pela tela de login.
+    if (authErrorCode(e) === null) throw e;
+    redirect("/entrar");
+  }
   redirect("/");
 }

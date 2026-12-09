@@ -57,6 +57,7 @@
 | Papel | – | `Role`: `MANAGER`, `CHEF`, `STOCKKEEPER`, `BUYER`, `ADMINISTRATIVE`, `WAITER`, `CASHIER` | Gerente, chef, estoquista, comprador, administrativo, garçom (`WAITER` entra na 009), caixa (`CASHIER` entra na 011) |
 | Vínculo do usuário com o restaurante | – | `membership` | |
 | Convite | – | `invitation` | |
+| Limite de tentativas | – | `attemptLimit`, `rate_limits` | Spec 023: contagem por e-mail ou IP numa janela fixa |
 | Confirmação do e-mail | – | `emailVerified` (`users.email_verified`), `sendEmailConfirmation` | Spec 025: o dono confirma pelo link; o convite aceito já confirma |
 | E-mails de confirmação enviados | – | `email_sends` (`kind` `CONFIRMATION`), `EmailSendLog` | Só inserção; limite de 5 por endereço em 30 dias |
 | Classe de armazenamento do grupo | – | `StorageClass`: `FOOD`, `CHEMICAL`, `OTHER_NON_FOOD` | Informativa desde a 002 |

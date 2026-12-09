@@ -159,7 +159,14 @@
     {
       "idx": 22,
       "version": "7",
-      "when": 1796776198161,
+      "when": 1796775842436,
+      "tag": "0022_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796791744570,
       "tag": "0024_email_confirmation",
       "breakpoints": true
     }

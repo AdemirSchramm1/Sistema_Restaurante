@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tabelas do Better Auth (ADR 0003). Sem restaurant_id: o vínculo fica em `memberships`.
 
@@ -85,3 +85,15 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
 }));
+
+// Contagem de tentativas das telas públicas e da rota /api/auth (spec 023). Global, sem RLS, como
+// as tabelas do Better Auth: a chave já diz o limite e o sujeito (e-mail ou IP).
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull(),
+    count: integer("count").notNull(),
+  },
+  (t) => [index("rate_limits_window_started_at").on(t.windowStartedAt)],
+);

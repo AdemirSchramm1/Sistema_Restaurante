@@ -120,6 +120,30 @@ specs/
   sessão ou caso de uso sem `authorize`. Tela pública nova ou ajudante novo entram na lista do
   teste, com o motivo.
 
+## Limites de tentativas (spec 023)
+
+- As telas públicas (entrar, esqueci a senha, redefinir senha, criar conta, aceitar convite) chamam
+  o Better Auth por `auth.api.*`, que **não** passa pelo limitador dele (só o `auth.handler` da rota
+  `/api/auth/*` passa). Por isso o freio dessas telas fica em
+  `src/application/access/attempt-guard.ts` (`guardSignIn`, `guardPasswordResetRequest`,
+  `guardByIp`), com as regras em `src/domain/access/attempt-limits.ts`. Tela pública nova chama um
+  guarda; `authorization-guard.test.ts` confere.
+- A contagem fica na tabela `rate_limits` (`src/infra/rate-limit/pg-attempt-limiter.ts`): janela
+  fixa, um `INSERT … ON CONFLICT DO UPDATE` atômico, hora do `Clock`. Vale entre instâncias da
+  Vercel e não zera em instância nova. Linhas com janela de mais de 1 dia saem sozinhas.
+- O login conta **antes** de testar a senha e devolve a vez quando a senha está certa: rajada
+  paralela não passa do limite, e a equipe inteira pode entrar pelo mesmo Wi-Fi.
+- A rota `/api/auth/*` usa o mesmo limitador (`rateLimit.customStorage`, chave `auth:IP|/trecho`).
+  Os POST que o app só usa pelas telas estão fechados (`DISABLED_AUTH_PATHS` em `auth.ts`).
+- IP: primeiro valor do `X-Forwarded-For`. Na Vercel quem grava é a Vercel; sem proxy na frente
+  (desenvolvimento, testes ponta a ponta), o cliente escolhe. Os testes ponta a ponta usam um IP por
+  processo e um por cadastro (`playwright.config.ts`, `signUp` em `tests/e2e/helpers.ts`).
+- Erro do Better Auth se reconhece por `authErrorCode` (`isAPIError`, pelo nome), nunca por
+  `instanceof APIError`: a rota e as ações podem carregar cópias diferentes do módulo no build do
+  Next, e o `instanceof` falhava (senha errada virava erro 500).
+- O e-mail de redefinição sai depois da resposta (`after()` do Next em `src/infra/server.ts`), para o
+  tempo não revelar se o e-mail tem conta. Redefinir a senha encerra todas as sessões da pessoa.
+
 ## Decisões em aberto
 
 | Decisão | Opções | Quando |

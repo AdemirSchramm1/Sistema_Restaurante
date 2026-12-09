@@ -67,6 +67,7 @@ const TABLES = [
   "sessions",
   "accounts",
   "verifications",
+  "rate_limits",
   "users",
 ];
 
@@ -116,6 +117,8 @@ export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): P
     { channel: "test" },
   );
   if (!r.ok) throw new Error(`signUp falhou: ${JSON.stringify(r.error)}`);
+  // Atalho de teste: o restaurante já está em uso, o dono confirmou o e-mail pelo link (spec 025).
+  await env.deps.auth.markEmailVerified(r.value.userId);
   await ownerTestDb().execute(
     sql`update restaurants set tab_mode = 'TABLE' where id = ${r.value.restaurantId}`,
   );

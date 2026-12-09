@@ -1,6 +1,7 @@
 import { cardLabel } from "@/domain/ordering/tab-card";
 import { d, formatBrl } from "@/domain/shared/decimal";
 import type { DomainError, ErrorCode } from "@/domain/shared/result";
+import { waitMinutes } from "@/domain/access/attempt-limits";
 
 /** Texto em pt-BR de cada código de erro (contracts/use-cases.md). */
 export const ERROR_MESSAGES: Record<ErrorCode, string> = {
@@ -16,6 +17,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVITATION_PENDING: "Já existe um convite pendente para este e-mail.",
   EMAIL_BELONGS_TO_OTHER_RESTAURANT: "Este e-mail já pertence a outro restaurante.",
   INVITATION_INVALID: "Convite inválido ou revogado.",
+  INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
+  TOO_MANY_ATTEMPTS: "Muitas tentativas. Espere alguns minutos e tente de novo.",
   INVITATION_EXPIRED: "Este convite expirou. Peça um novo ao gerente.",
   EMAIL_NOT_VERIFIED:
     "Confirme seu e-mail antes de entrar. Enviamos um novo link para a sua caixa de entrada.",
@@ -179,6 +182,11 @@ const money = (v: unknown) => formatBrl(d(String(v)));
 export function messageFor(error: DomainError): string {
   const base = ERROR_MESSAGES[error.code] ?? "Algo deu errado.";
   const details = error.details;
+  // Limites de tentativas (spec 023, FR-002): quanto falta, em minutos.
+  if (error.code === "TOO_MANY_ATTEMPTS" && typeof details?.retryAfterSeconds === "number") {
+    const n = waitMinutes(details.retryAfterSeconds);
+    return `Muitas tentativas. Tente de novo em ${n} ${n === 1 ? "minuto" : "minutos"}.`;
+  }
   // Garçom (spec 015): a mesa vem no detalhe; a observação da cozinha tem o seu texto.
   if (error.code === "STAFF_TABLE_INACTIVE" && details?.tableName)
     return `A Mesa ${String(details.tableName)} foi inativada. Fale com o gerente.`;

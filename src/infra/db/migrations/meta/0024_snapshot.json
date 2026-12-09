@@ -1,6 +1,6 @@
 {
-  "id": "c7236de3-1668-48f9-a326-093d6e0c7bee",
-  "prevId": "cbba9de0-c900-43cf-9a8f-1789c9c23b19",
+  "id": "b26efd0f-9033-47d8-8f3e-cf9ace866ede",
+  "prevId": "ac7c4d90-8659-4175-93b7-d2d22fefd36b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -159,6 +159,53 @@
             },
             {
               "expression": "sent_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rate_limits": {
+      "name": "rate_limits",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "window_started_at": {
+          "name": "window_started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rate_limits_window_started_at": {
+          "name": "rate_limits_window_started_at",
+          "columns": [
+            {
+              "expression": "window_started_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
