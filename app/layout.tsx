@@ -9,9 +9,13 @@ import "./globals.css";
  * Google no navegador e sem a página pular quando a fonte chega.
  */
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
+/*
+ * Sem lista de pesos: a Space Grotesk é um arquivo variável e vira uma só face com a faixa 300–700.
+ * Uma face por peso (500, 600, 700) apontando para o mesmo arquivo fazia o Chromium às vezes desenhar
+ * o título 600 com outro peso, e a imagem de referência falhava (docs/sistema/03-padroes-do-front.md).
+ */
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   display: "swap",
   variable: "--font-space-grotesk",
 });
