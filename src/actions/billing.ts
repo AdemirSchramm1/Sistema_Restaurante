@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { serverDeps } from "@/infra/server";
 import { closeTab, openCardTab, reopenTab, setServiceWaived } from "@/application/billing/tabs";
 import { addPayment, removePayment } from "@/application/billing/payments";
-import { setServiceChargeRate } from "@/application/billing/settings";
+import { setCashierDiscountLimit, setServiceChargeRate } from "@/application/billing/settings";
+import { giveCourtesy, removeCourtesy, removeDiscount, setDiscount } from "@/application/billing/discounts";
+import { isDiscountKind } from "@/domain/billing/discount";
 import type { RequestContext } from "@/application/context";
 import { isPaymentMethod } from "@/domain/billing/payment";
 import { parseBrDecimal, type Decimal } from "@/domain/shared/decimal";
@@ -124,4 +126,61 @@ export async function reopenTabAction(_prev: ActionState, form: FormData): Promi
       version: int(form, "version"),
     }),
   );
+}
+
+/** Cortesia de uma linha da conta (spec 024). A linha é a posição dela no pedido. */
+export async function giveCourtesyAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const tabId = text(form, "tabId");
+  return run(tabId, (ctx) =>
+    giveCourtesy(serverDeps(), ctx, {
+      tabId,
+      orderId: text(form, "orderId"),
+      line: int(form, "line"),
+      quantity: int(form, "quantity"),
+      reason: String(form.get("reason") ?? ""),
+      version: int(form, "version"),
+    }),
+  );
+}
+
+export async function removeCourtesyAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const tabId = text(form, "tabId");
+  return run(tabId, (ctx) =>
+    removeCourtesy(serverDeps(), ctx, {
+      tabId,
+      courtesyId: text(form, "courtesyId"),
+      version: int(form, "version"),
+    }),
+  );
+}
+
+/** Desconto da conta em R$ ("5,00") ou em % ("10"). */
+export async function setDiscountAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const tabId = text(form, "tabId");
+  const kind = text(form, "kind");
+  if (!isDiscountKind(kind)) return toState(err("VALIDATION", "kind"));
+  const value = parseBrDecimal(text(form, "value").replace(/^R\$\s*/, "").replace("%", "").trim());
+  if (!value.ok) return toState(err("INVALID_DISCOUNT", "value"));
+  return run(tabId, (ctx) =>
+    setDiscount(serverDeps(), ctx, {
+      tabId,
+      kind,
+      value: value.value,
+      reason: String(form.get("reason") ?? ""),
+      version: int(form, "version"),
+    }),
+  );
+}
+
+export async function removeDiscountAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const tabId = text(form, "tabId");
+  return run(tabId, (ctx) => removeDiscount(serverDeps(), ctx, { tabId, version: int(form, "version") }));
+}
+
+/** Limite do caixa para desconto e cortesia, em % da conta (spec 024). */
+export async function setCashierDiscountLimitAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const limit = parseBrDecimal(text(form, "limit").replace("%", "").trim());
+  if (!limit.ok) return toState(err("INVALID_LIMIT", "limit"));
+  const version = int(form, "version");
+  return run(null, (ctx) => setCashierDiscountLimit(serverDeps(), ctx, { limit: limit.value, version }));
 }

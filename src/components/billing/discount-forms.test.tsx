@@ -218,3 +218,21 @@ describe("limite do caixa (spec 024, US3)", () => {
     expect(s.calls).toEqual([{ version: "3", limit: "12,5" }]);
   });
 });
+
+describe("formulário fecha quando a conta muda (spec 024)", () => {
+  it("cortesia e desconto: aberto na versão 4, fechado na 5", async () => {
+    const line = { tabId: "t12", orderId: "o1", line: 0, productName: "Suco", lineQuantity: 1 };
+    const { rerender } = render(<CourtesyControl {...line} version={4} give={spy().action} />);
+    await click("Cortesia: Suco");
+    expect(screen.getByLabelText("Motivo da cortesia")).toBeTruthy();
+    rerender(<CourtesyControl {...line} version={5} give={spy().action} />);
+    expect(screen.queryByLabelText("Motivo da cortesia")).toBeNull();
+    cleanup();
+    const tab = { id: "t12", subtotal: "77.00", paid: "0.00", serviceRate: null, serviceWaived: false };
+    const panel = render(<DiscountPanel tab={{ ...tab, version: 4 }} set={spy().action} remove={spy().action} />);
+    await click("Dar desconto");
+    expect(screen.getByLabelText("Motivo do desconto")).toBeTruthy();
+    panel.rerender(<DiscountPanel tab={{ ...tab, version: 5 }} set={spy().action} remove={spy().action} />);
+    expect(screen.queryByLabelText("Motivo do desconto")).toBeNull();
+  });
+});

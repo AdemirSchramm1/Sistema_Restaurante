@@ -58,7 +58,10 @@ export function CourtesyControl({
   give?: Action;
   remove?: Action;
 }) {
-  const [open, setOpen] = useState(false);
+  // Aberto só na versão em que abriu: deu certo, a conta muda de versão e o formulário fecha.
+  const [openVersion, setOpenVersion] = useState<number | null>(null);
+  const open = openVersion === version;
+  const setOpen = (o: boolean) => setOpenVersion(o ? version : null);
   const confirm = useConfirm(version);
   const hidden = { tabId, version };
 
@@ -245,7 +248,9 @@ function DiscountForm({
 
 /** Desconto da conta (spec 024, US2): dar, trocar e tirar, com motivo e prévia do total. */
 export function DiscountPanel({ tab, set, remove }: { tab: DiscountTab; set: Action; remove: Action }) {
-  const [open, setOpen] = useState(false);
+  const [openVersion, setOpenVersion] = useState<number | null>(null);
+  const open = openVersion === tab.version;
+  const setOpen = (o: boolean) => setOpenVersion(o ? tab.version : null);
   const confirm = useConfirm(tab.version);
   const rule = tab.discountRule;
   if (open) return <DiscountForm tab={tab} set={set} onBack={() => setOpen(false)} />;
