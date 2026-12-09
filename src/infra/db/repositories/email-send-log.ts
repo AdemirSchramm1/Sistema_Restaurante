@@ -32,7 +32,8 @@ export function emailSendLog(db: Db, clock: Clock, ids: IdGenerator): EmailSendL
       const r = await db.execute<{ n: number }>(sql`
         select count(*)::int as n from email_sends
         where email = ${normalize(raw)} and kind = 'CONFIRMATION' and sent_at > ${since}`);
-      return r.rows[0]?.n ?? 0;
+      // `count(*)` sempre devolve uma linha.
+      return (r.rows[0] as { n: number }).n;
     },
   };
 }

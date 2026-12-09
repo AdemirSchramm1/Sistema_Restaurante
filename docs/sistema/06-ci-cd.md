@@ -25,8 +25,8 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
 
 - Todos os jobs rodam **em paralelo**: `estatico` (formato, lint, tipos), `unidade`, `mutacao`
   (2 partes: `estoque` com `src/domain/inventory` e `suppliers`, `resto` com o resto do domínio;
-  pasta nova cai no `resto` sozinha), `integracao` (10 partes: os portões de cobertura `cardapio`,
-  `caixa-e-equipe`, `conta`, `estoque`, `pedido`, `auditoria` e `comandas`, cada um com os testes do
+  pasta nova cai no `resto` sozinha), `integracao` (11 partes: os portões de cobertura `cardapio`,
+  `caixa-e-equipe`, `conta`, `estoque`, `pedido`, `auditoria`, `comandas` e `acesso`, cada um com os testes do
   seu escopo,
   e `todos-1` a `todos-3`, que rodam todos os testes de integração com `--shard 1/3` a `3/3`), `e2e` e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
   cardápio escuro, `operacoes` com as telas da comanda e `resto`).
@@ -41,6 +41,9 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   filtrando os testes do seu escopo (o portão falha se faltar algum arquivo que cobre o código dele);
   nunca crie job em série (`needs` entre jobs de teste). Quem garante que todo teste de integração
   roda são as partes `todos-N`, não os portões.
+- Todo arquivo de `src/application` e de `src/infra/db/repositories` tem de casar com o `include` de
+  algum portão (`src/application/coverage-gates.test.ts`, no job `unidade`). Caso de uso ou
+  repositório novo fora das pastas já cobertas entra num portão existente ou ganha um novo.
 - **Filtro de caminho:** PR só de documentação (`*.md`, `docs/`, `specs/`, `.specify/`) roda só o
   `estatico`, em cerca de 1 minuto.
 - **Commit novo cancela a rodada anterior** do mesmo PR (`concurrency`).
@@ -56,7 +59,7 @@ Rode localmente o que o PR mexeu, do mais rápido para o mais lento:
 1. `pnpm format:check && pnpm lint && pnpm typecheck`
 2. `pnpm test` (unidade) e os testes de integração dos arquivos mexidos
 3. o portão de cobertura da área (`test:menu`, `test:cash`, `test:staff`, `test:billing`,
-   `test:stock`, `test:orders`, `test:audit`, `test:comandas`) e `test:mutation` se o domínio mudou
+   `test:stock`, `test:orders`, `test:audit`, `test:comandas`, `test:access`) e `test:mutation` se o domínio mudou
 4. `pnpm test:e2e --trace off` se mudou fluxo de tela
 5. `pnpm build && pnpm test:screens` se mudou visual; imagens de referência só na imagem oficial
    do Playwright (`05-testes-de-tela.md`)

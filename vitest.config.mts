@@ -112,7 +112,7 @@ const auditCoverage = gate("audit", [
   "src/domain/audit/**/*.ts",
   "src/application/audit/**/*.ts",
   "src/components/audit/**/*.{ts,tsx}",
-  "src/infra/db/repositories/audit-repository.ts",
+  "src/infra/db/repositories/{audit,exception-review}-repository.ts",
   "src/actions/_audit-csv.ts",
 ]);
 
@@ -128,7 +128,32 @@ const comandasCoverage = gate("comandas", [
   "src/infra/db/repositories/tab-card-repository.ts",
 ]);
 
-const focused = {
+/**
+ * Régua da spec 026, usada por `pnpm test:access` (`--mode access`): acesso (convites, membros,
+ * permissões, cadastro, limites de tentativa) e a base comum dos casos de uso e do SQL com 100% de
+ * linhas, desvios e funções, somando unidade e integração. Todo arquivo de `src/application` e de
+ * `src/infra/db/repositories` entra em algum portão (`src/application/coverage-gates.test.ts`).
+ */
+const accessCoverage = gate("access", [
+  "src/application/access/**/*.ts",
+  "src/application/{shared,shell,screen-stamp}.ts",
+  "src/infra/db/repositories/{access-repositories,email-send-log,shell-repository,screen-stamp-repository,util}.ts",
+]);
+
+// Régua por pasta (spec 012, FR-012), usada por `pnpm test:unit`: o domínio, os componentes de tela
+// e os leitores de formulário. Os casos de uso e o SQL ficam nos portões acima, com a integração.
+export const unitCoverage = {
+  provider: "v8" as const,
+  include: ["src/domain/**/*.ts", "src/components/**/*.{ts,tsx}", "src/application/**/*-input.ts"],
+  exclude: ["**/*.test.{ts,tsx}"],
+  thresholds: {
+    "src/domain/**": { lines: 95, branches: 90, functions: 95 },
+    "src/components/**": { lines: 90, branches: 80 },
+    "src/application/**": { lines: 90, branches: 80 },
+  },
+};
+
+export const focused = {
   menu: menuCoverage,
   cash: cashCoverage,
   staff: staffCoverage,
@@ -137,6 +162,7 @@ const focused = {
   orders: ordersCoverage,
   audit: auditCoverage,
   comandas: comandasCoverage,
+  access: accessCoverage,
 } as const;
 
 export default defineConfig(({ mode }) => ({
@@ -166,20 +192,7 @@ export default defineConfig(({ mode }) => ({
         },
       },
     ],
-    // Régua por pasta (spec 012, FR-012). Os casos de uso são cobertos pelos testes de integração;
-    // aqui entram o domínio, os componentes de tela e os leitores de formulário.
-    coverage:
-      mode in focused
-        ? focused[mode as keyof typeof focused]
-        : {
-            provider: "v8" as const,
-            include: ["src/domain/**/*.ts", "src/components/**/*.{ts,tsx}", "src/application/**/*-input.ts"],
-            exclude: ["**/*.test.{ts,tsx}"],
-            thresholds: {
-              "src/domain/**": { lines: 95, branches: 90, functions: 95 },
-              "src/components/**": { lines: 90, branches: 80 },
-              "src/application/**": { lines: 90, branches: 80 },
-            },
-          },
+    // `--mode <portão>` escolhe um dos portões de 100%; sem modo, vale a régua da unidade.
+    coverage: mode in focused ? focused[mode as keyof typeof focused] : unitCoverage,
   },
 }));

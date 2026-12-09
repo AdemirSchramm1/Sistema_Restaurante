@@ -47,7 +47,7 @@ export function restaurantRepository(tx: Tx, restaurantId: string): RestaurantRe
 }
 
 export function memberRepository(tx: Tx, restaurantId: string, ids: () => string): MemberRepo {
-  async function load(where?: ReturnType<typeof eq>): Promise<MemberRecord[]> {
+  async function load(): Promise<MemberRecord[]> {
     const rows = await tx
       .select({
         membershipId: memberships.id,
@@ -59,7 +59,6 @@ export function memberRepository(tx: Tx, restaurantId: string, ids: () => string
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
-      .where(where)
       .orderBy(asc(users.name));
     if (rows.length === 0) return [];
     const roleRows = await tx
@@ -107,9 +106,6 @@ export function memberRepository(tx: Tx, restaurantId: string, ids: () => string
       await writeRoles(m.id, m.roles, audit.at, audit.by);
     },
     list: () => load(),
-    async get(membershipId) {
-      return (await load(eq(memberships.id, membershipId)))[0] ?? null;
-    },
     async setRoles(membershipId, roles, version, audit) {
       const r = await tx
         .update(memberships)
@@ -126,13 +122,6 @@ export function memberRepository(tx: Tx, restaurantId: string, ids: () => string
         .set({ active, version: version + 1, updatedAt: audit.at, updatedBy: audit.by })
         .where(and(eq(memberships.id, membershipId), eq(memberships.version, version)))
         .returning({ id: memberships.id });
-      return r.length > 0;
-    },
-    async isActiveMember(userId) {
-      const r = await tx
-        .select({ id: memberships.id })
-        .from(memberships)
-        .where(and(eq(memberships.userId, userId), eq(memberships.active, true)));
       return r.length > 0;
     },
   };

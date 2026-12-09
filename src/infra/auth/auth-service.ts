@@ -7,10 +7,13 @@ import type { Auth } from "./auth";
 import { authErrorCode } from "./auth-errors";
 
 export function betterAuthService(auth: Auth, db: Db): AuthService {
+  const emailTaken = async (email: string) =>
+    (await db.select({ id: users.id }).from(users).where(eq(users.email, email))).length > 0;
   return {
     async createUser({ email, password, name }) {
+      const normalized = email.trim().toLowerCase();
       try {
-        const r = await auth.api.signUpEmail({ body: { email: email.trim().toLowerCase(), password, name } });
+        const r = await auth.api.signUpEmail({ body: { email: normalized, password, name } });
         // Com a confirmação de e-mail ligada (spec 025, R3), e-mail repetido volta como "sucesso" com
         // um usuário inventado, que não existe no banco.
         const [row] = await db.select({ id: users.id }).from(users).where(eq(users.id, r.user.id));
@@ -20,6 +23,10 @@ export function betterAuthService(auth: Auth, db: Db): AuthService {
         const code = authErrorCode(e);
         if (code !== null) {
           if (code.includes("PASSWORD")) return err("WEAK_PASSWORD", "password");
+          // Dois cadastros do mesmo e-mail ao mesmo tempo: os dois passam da checagem do Better Auth e
+          // o índice único de `users` barra o segundo, que chega como erro genérico (spec 026).
+          if (code === "FAILED_TO_CREATE_USER" && (await emailTaken(normalized)))
+            return err("EMAIL_IN_USE", "email");
         }
         throw e;
       }

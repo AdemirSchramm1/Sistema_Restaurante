@@ -24,6 +24,7 @@
     "test:orders": "vitest run --mode orders --coverage ordering suppliers shared layout billing/cancel-stock billing/sale.test billing/tab-open menu/order menu/board audit/tablet-audit billing/close comandas",
     "test:audit": "vitest run --mode audit --coverage audit",
     "test:comandas": "vitest run --mode comandas --coverage comandas tab-card tab-mode order-origin qr-reader",
+    "test:access": "vitest run --mode access --coverage access shell screen-stamp sign-up small-operation exception-review tab-mode savepoint repositories/util",
     "test:mutation": "stryker run",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",
