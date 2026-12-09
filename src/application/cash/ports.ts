@@ -148,6 +148,8 @@ export interface CashSessionRepo {
   payments(sessionIds: string[]): Promise<SessionPayments[]>;
   /** Taxa de serviço das contas fechadas no turno (as que estão fechadas agora). */
   serviceCharge(sessionId: string): Promise<Decimal>;
+  /** Descontos e cortesias das contas fechadas no turno, como estão agora (spec 024). */
+  closedTabReductions(sessionId: string): Promise<{ discount: Decimal; courtesy: Decimal }>;
 }
 
 /** Vendas de um período, pelo dia do pedido (spec 014, US6). Pedido cancelado não conta. */

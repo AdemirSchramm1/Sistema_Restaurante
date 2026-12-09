@@ -337,6 +337,14 @@ export function cashSessionRepository(tx: Tx, restaurantId: string): CashSession
       return [...sums.values()];
     },
 
+    async closedTabReductions(sessionId) {
+      const r = await tx.execute(sql`
+        select coalesce(sum(discount), 0) as discount, coalesce(sum(courtesy), 0) as courtesy
+          from table_tabs where cash_session_id = ${sessionId} and status = 'CLOSED'`);
+      const row = r.rows[0] as { discount: string; courtesy: string };
+      return { discount: d(row.discount), courtesy: d(row.courtesy) };
+    },
+
     async serviceCharge(sessionId) {
       const r = await tx.execute(sql`
         select coalesce(sum(service_charge), 0) as amount

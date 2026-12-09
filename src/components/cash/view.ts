@@ -108,6 +108,9 @@ export type SessionReportView = {
   received: string;
   removedFromOtherSessions: MethodAmountView[];
   serviceCharge: string;
+  /** Descontos e cortesias das contas fechadas no turno, só quando houve (spec 024). */
+  discount?: string;
+  courtesy?: string;
   entries: EntryView[];
   /** Contagens em ordem. */
   counts: string[];
@@ -138,6 +141,8 @@ export const sessionReportView = (r: CashSessionReport): SessionReportView => ({
   received: money(r.received),
   removedFromOtherSessions: methods(r.removedFromOtherSessions),
   serviceCharge: money(r.serviceCharge),
+  ...(r.discount.isZero() ? {} : { discount: money(r.discount) }),
+  ...(r.courtesy.isZero() ? {} : { courtesy: money(r.courtesy) }),
   entries: r.entries.map(entryView),
   counts: r.counts.map((c) => money(c.counted)),
   steps: r.steps && r.steps.map((s) => ({ ...s, amount: money(s.amount) })),

@@ -31,6 +31,9 @@ export type CashSessionReport = {
   removedFromOtherSessions: MethodAmount[];
   /** Taxa das contas fechadas no turno: congelada no fechamento; no turno aberto, a de agora. */
   serviceCharge: Decimal;
+  /** Descontos e cortesias das contas fechadas no turno (spec 024): não mudam o dinheiro esperado. */
+  discount: Decimal;
+  courtesy: Decimal;
   entries: CashEntryRecord[];
   counts: CashCountRecord[];
   /** Passo a passo e esperado: nulos para quem não pode ver o esperado do turno aberto. */
@@ -83,6 +86,7 @@ export async function getCashSessionReport(
       received: summary.received,
       removedFromOtherSessions: summary.removedFromOtherSessions,
       serviceCharge: c?.serviceCharge ?? (await repos.cashSessions.serviceCharge(id)),
+      ...(await repos.cashSessions.closedTabReductions(id)),
       entries: summary.entries,
       counts,
       steps: seesExpected ? steps(summary.figures) : null,
