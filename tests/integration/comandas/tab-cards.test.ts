@@ -28,7 +28,7 @@ const auditOf = async (restaurantId: string) =>
 describe("cadastro das comandas (spec 021, US2)", () => {
   it("cria uma faixa, diz quais já existiam e grava uma linha de auditoria por lote", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     expect(unwrap(await createCards(env.deps, m, { from: 1, to: 50 }))).toEqual({
       created: range(1, 50),
       existing: [],
@@ -121,7 +121,7 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
   it("trocar o QR code: o código antigo para na hora e os acessos abertos pelo cartão antigo acabam", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     unwrap(await createCards(env.deps, m, { from: 45, to: 46 }));
     const before = unwrap(await cardQrCodes(env.deps, m, {}));
     expect(before.restaurantName).toBe("Cantina da Nona");
@@ -223,7 +223,7 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
   it("a folha: sem faixa, todas as ativas; com faixa, as ativas dela; até 500 cartões de uma vez", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     unwrap(await createCards(env.deps, m, { from: 1, to: 500 }));
     unwrap(await createCards(env.deps, m, { from: 1000, to: 1000 }));
     const one = await db().query("select id from tab_cards where restaurant_id = $1 and number = 2", [
@@ -246,7 +246,7 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
   it("só o gerente cuida das comandas; as tentativas negadas vão para a auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const waiter = await addMember(env, m, ["WAITER"]);
     const cashier = await addMember(env, m, ["CASHIER"]);
     const chef = await addMember(env, m, ["CHEF"]);
@@ -270,8 +270,8 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
   it("a comanda de outro restaurante não aparece, não troca e não inativa", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env);
-    const b = await newRestaurant(env);
+    const a = await newRestaurant(env, "TABLE");
+    const b = await newRestaurant(env, "TABLE");
     unwrap(await createCards(env.deps, a, { from: 45, to: 45 }));
     unwrap(await createCards(env.deps, b, { from: 45, to: 46 }));
     const [theirs] = unwrap(await listCards(env.deps, b, {})).cards;
@@ -286,7 +286,7 @@ describe("cadastro das comandas (spec 021, US2)", () => {
 
   it("nenhum código de QR code vai para a auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     unwrap(await createCards(env.deps, m, { from: 1, to: 20 }));
     const [first] = unwrap(await listCards(env.deps, m, {})).cards;
     const old = await db().query<{ qr_token: string }>(

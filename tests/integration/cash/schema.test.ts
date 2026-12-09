@@ -88,8 +88,8 @@ async function scenario(c: PoolClient, restaurantId: string, userId: string) {
 describe("banco do caixa do dia (spec 014, data-model.md)", () => {
   it("turno: um aberto por restaurante; outro restaurante abre o seu", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await inTx(async (c) => {
       await scenario(c, a.restaurantId, a.userId);
       expect(await fails(c, openSession, [ID(20), a.restaurantId, NOW, a.userId, 0, null, null])).toBe(
@@ -101,7 +101,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("abertura: troco ≥ 0; observação de 1 a 140, obrigatória se o troco é outro que o que ficou na gaveta", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       const args = (id: number, float: number, kept: number | null, note: string | null) => [
         ID(id),
@@ -137,7 +137,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("fechamento: tudo preenchido só em fechado; diferença = contado − esperado; 0 ≤ fica ≤ contado; observação se há diferença", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const p = [r.userId];
@@ -161,7 +161,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("turno fechado não muda; turno não some e a abertura não muda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "delete from cash_sessions")).toMatch(/APPEND_ONLY/);
@@ -178,7 +178,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("sangria e reforço: valor > 0; motivo só na sangria; observação até 140 e obrigatória em Outro; toque duplo não duplica", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const args = (id: number, kind: string, amount: number, reason: string | null, note: string | null) => [
@@ -213,7 +213,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("lançamento, lançamento tirado e contagem são só inserção; um lançamento é tirado uma vez; contado ≥ 0", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const removal = `insert into cash_entry_removals (id, restaurant_id, created_at, created_by, entry_id) values ($1, $2, $3, $4, $5)`;
@@ -234,7 +234,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("pagamento e pagamento tirado novos exigem o turno; os de antes da 014 continuam válidos", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, payment, [ID(40), r.restaurantId, NOW, r.userId, TAB, null])).toBe(
@@ -270,7 +270,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("nada entra em turno fechado: pagamento, pagamento tirado, sangria, reforço e contagem", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, closing(), [r.userId])).toBe("OK");
@@ -293,7 +293,7 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("a conta guarda o turno em que fechou", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "update table_tabs set cash_session_id = $1", [SESSION])).toBe("OK");
@@ -305,8 +305,8 @@ describe("banco do caixa do dia (spec 014, data-model.md)", () => {
 
   it("RLS: um restaurante não lê nem grava turno, lançamento, lançamento tirado ou contagem de outro", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const c = await ownerTestDb().$client.connect();
     try {
       await scenario(c, b.restaurantId, b.userId);

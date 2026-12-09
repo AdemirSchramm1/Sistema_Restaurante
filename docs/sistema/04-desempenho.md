@@ -304,6 +304,13 @@ node scripts/perf/statements.mjs /tmp/comandas/comanda.cookie /caixa /pedidos/la
 node scripts/perf/card-read.mjs http://localhost:3001 /tmp/comandas/comanda.cookie 45 <código da 045> 4
 ```
 
+- **Modo Comanda sem comandas** (validação B1.6, 2026-12-09): o motivo vai para garçom, caixa,
+  tablet e celular sem consulta a mais. O "sem nenhuma comanda" é uma coluna da consulta que já lê o
+  restaurante (`orderingSettings.get`, `tabletCheck` e o casco). `statements.mjs` antes (main 41f7946)
+  e depois, iguais nos três restaurantes (mesa, comanda e comanda sem comandas): Caixa 18/18/17,
+  Lançar pedido 12/12/11, mesa 27/26/24, Cozinha 13/13/12, Garçom 9/9/8, tablet 20/18/18 e
+  checagem do tablet 4/4/4.
+
 ## Tablet da mesa (016)
 
 60 tablets checam o restaurante a cada 10 s (60 s nas boas-vindas). A checagem lê o cookie e faz

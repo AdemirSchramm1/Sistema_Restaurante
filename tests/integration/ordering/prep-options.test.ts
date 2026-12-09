@@ -20,7 +20,7 @@ import { ok } from "../../../src/domain/shared/result";
  */
 async function setup() {
   const env = testEnv();
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const s = await orderingScenario(env, m);
   const lanche = unwrap(
     await createRecipe(env.deps, m, {
@@ -86,7 +86,7 @@ describe("preparo como adicional e como retirada (spec 010)", () => {
 describe("repositórios do pedido: erro do banco que não é repetição sobe como erro", () => {
   it("mesa e adicional com dado que o banco recusa", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const inRepos = (fn: (repos: Repos) => Promise<unknown>) =>
       env.deps.tenant(m.restaurantId, async (repos) => ok(await fn(repos)));
     const at = { at: env.clock.now(), by: m.userId };

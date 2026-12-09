@@ -9,7 +9,7 @@ import { listItems } from "../../../src/application/inventory/list-items";
 describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
   it("gera 01.02.0001 e 01.02.0002 no subgrupo Hortifrúti > Legumes (cenário 1.1)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
 
     const a = await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
@@ -31,7 +31,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("10 cadastros simultâneos no mesmo subgrupo geram 10 códigos distintos e em sequência", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "03");
     const results = await Promise.all(
       Array.from({ length: 10 }, (_, i) =>
@@ -44,7 +44,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("recusa descrição normalizada repetida no mesmo subgrupo e mostra o código existente (cenário 1.4)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     const dup = await createItem(
@@ -61,7 +61,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("aceita a mesma descrição em outro subgrupo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     await createItem(env.deps, ctx, itemData({ subgroupId: await subgroupId(env, ctx, "01", "02") }));
     const other = await createItem(
       env.deps,
@@ -73,7 +73,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("não consome número do subgrupo quando o cadastro é recusado", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
@@ -87,7 +87,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("recusa subgrupo inexistente", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,
@@ -99,7 +99,7 @@ describe("cadastrar item (spec 001 US1, simplificado na 002)", () => {
 
   it("grava a auditoria de criação com usuário e campos", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,

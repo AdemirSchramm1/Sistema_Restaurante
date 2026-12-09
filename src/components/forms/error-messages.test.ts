@@ -316,6 +316,17 @@ describe("comanda individual (spec 021, contracts/use-cases.md)", () => {
   });
 });
 
+describe("modo Comanda sem nenhuma comanda (validação B1.6): diz o motivo e manda chamar o gerente", () => {
+  it("a equipe (garçom) e o cliente (tablet e celular) ouvem o mesmo motivo, cada um com o seu pedido", () => {
+    expect(messageFor({ code: "NO_CARDS" })).toBe(
+      "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.",
+    );
+    expect(messageFor({ code: "NO_CARDS_CUSTOMER" })).toBe(
+      "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente.",
+    );
+  });
+});
+
 describe("celular pela comanda (spec 021, US6): o cliente está com o cartão na mão", () => {
   it("comanda trocada ou desconhecida, inativa e tempo do acesso", () => {
     expect(messageFor({ code: "CARD_QR_INVALID" })).toBe("Comanda inválida. Chame um garçom.");

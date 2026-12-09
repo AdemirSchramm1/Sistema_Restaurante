@@ -3,7 +3,7 @@
  * ponta a ponta e de tela precisam (logins, mesa, ids). Roda pelo `seedMenu` de
  * `tests/support/seed.ts`:
  *
- *   tsx tests/support/seed-menu.mts <cenário>
+ *   tsx tests/support/seed-menu.mts <cenário> <TABLE|CARD> [comandas]
  *
  * Cenários (specs/013-editar-cardapio/contracts/screens.md, "Dados fixos"):
  *   plain      produtos sem seção, sem foto (ponto de partida dos testes de ponta a ponta)
@@ -12,9 +12,9 @@
  *   sections8  8 seções, para a barra de seções que rola
  *   weight40   40 produtos com foto, para o teste de peso
  *
- * Com `comandas` depois do cenário, cria as Comandas 045 a 048 (spec 021) e imprime os códigos dos
- * cartões: a câmera falsa do e2e lê o QR code de cada uma. O modo continua "Conta por mesa". Com
- * `modo-comanda`, as mesmas comandas e o restaurante já no modo Comanda (testes de tela).
+ * O modo de conta vem sempre declarado (`TABLE` = "Conta por mesa", `CARD` = Comanda, spec 021): o
+ * restaurante nunca fica no padrão do cadastro sem que o teste peça. Com `comandas` no fim, cria as
+ * Comandas 045 a 048 e imprime os códigos dos cartões: a câmera falsa do e2e lê o QR code de cada uma.
  */
 import "../../scripts/load-env";
 import { readFile } from "node:fs/promises";
@@ -43,8 +43,10 @@ import { ok, type Result } from "../../src/domain/shared/result";
 import { LONG_DESCRIPTION, LONG_NAME, RESTAURANT_NAME } from "../builders/menu-data";
 
 const scenario = process.argv[2] ?? "plain";
-const withCards = process.argv[3] === "comandas" || process.argv[3] === "modo-comanda";
-const cardMode = process.argv[3] === "modo-comanda";
+const tabMode = process.argv[3];
+if (tabMode !== "TABLE" && tabMode !== "CARD")
+  throw new Error(`modo de conta não declarado (TABLE ou CARD): ${tabMode}`);
+const withCards = process.argv[4] === "comandas";
 const PASSWORD = "senha-forte-123";
 const env = (name: string) => {
   const v = process.env[name];
@@ -89,8 +91,8 @@ await deps.auth.markEmailVerified(signed.userId);
 const m: RequestContext = { ...signed, roles: ["MANAGER"], origin: { channel: "test" } };
 const audit = () => ({ at: deps.clock.now(), by: m.userId });
 
-// O cadastro nasce em Comanda (spec 021, revisão de 2026-12-04). Este restaurante começa em "Conta
-// por mesa", o modo das telas de 009 a 020; quem pede comandas troca no fim, pelo caso de uso.
+// Os dados (mesas, tablet, pedidos) são montados na "Conta por mesa", gravada aqui sem depender do
+// padrão do cadastro; o modo declarado entra no fim, pelo caso de uso.
 unwrap(
   await deps.tenant(m.restaurantId, async (repos) => {
     const { version } = await repos.orderingSettings.lockTabMode();
@@ -318,7 +320,7 @@ if (withCards) {
   );
   for (const c of printed) cards[String(c.number)] = c.qrToken;
 }
-if (cardMode) {
+if (tabMode === "CARD") {
   const { version } = unwrap(await getTabMode(deps, m));
   unwrap(await setTabMode(deps, m, { mode: "CARD", version }));
 }

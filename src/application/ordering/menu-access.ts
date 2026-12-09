@@ -37,8 +37,9 @@ export async function openMenuAccess(
   if (!table.active) return err("TABLE_INACTIVE");
   const paused = await deps.tenant(table.restaurantId, async (repos) => {
     const settings = await repos.orderingSettings.get();
-    // No modo Comanda o cliente pede pelo QR code da comanda, nunca pelo da mesa (spec 021).
-    if (settings.tabMode === "CARD") return err("CARD_MODE");
+    // No modo Comanda o cliente pede pelo QR code da comanda, nunca pelo da mesa (spec 021). Sem
+    // nenhuma comanda, não há o que usar: diz o motivo (validação B1.6).
+    if (settings.tabMode === "CARD") return err(cardModeError(settings));
     return settings.acceptingQrOrders ? ok(undefined) : err("ORDERING_PAUSED");
   });
   if (!paused.ok) return paused;
@@ -147,6 +148,13 @@ export const modeChangedError = (access: { cardId?: string | null }) =>
   access.cardId ? ("CARD_MODE_OFF" as const) : ("CARD_MODE" as const);
 
 /**
+ * O celular pelo QR code da mesa no modo Comanda: "use a sua comanda" ou, sem nenhuma comanda no
+ * restaurante, que ainda não há comandas (validação B1.6).
+ */
+export const cardModeError = (settings: { noCards?: true }) =>
+  settings.noCards ? ("NO_CARDS_CUSTOMER" as const) : ("CARD_MODE" as const);
+
+/**
  * Dentro da transação do restaurante: acesso, dono e chave, na ordem das conferências. O dono é a
  * mesa (QR code da mesa e tablet) ou a comanda (QR code da comanda, spec 021); o banco garante um
  * dos dois (`menu_accesses_owner`).
@@ -219,7 +227,8 @@ export async function bindTablet(
 }
 
 /** O que o tablet sabe pelo sinal (spec 016, R5). */
-export type TabletState = "OK" | "TABLE_INACTIVE" | "ORDERING_PAUSED" | "RELEASED" | "LINK_ROTATED";
+export type TabletState =
+  "OK" | "TABLE_INACTIVE" | "ORDERING_PAUSED" | "NO_CARDS" | "RELEASED" | "LINK_ROTATED";
 export type TabletStatusView = { state: TabletState; tableName: string; tabId: string | null; stamp: string };
 
 /**
@@ -249,6 +258,8 @@ export async function tabletStatus(deps: Deps, cookie: string | null): Promise<T
           ? "TABLE_INACTIVE"
           : !c.acceptingQrOrders
             ? "ORDERING_PAUSED"
-            : "OK";
+            : c.noCards
+              ? "NO_CARDS"
+              : "OK";
   return { state, tableName: c.tableName, tabId: c.tabId, stamp: c.stamp };
 }

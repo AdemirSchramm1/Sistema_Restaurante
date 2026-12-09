@@ -18,7 +18,7 @@ const tokenFrom = (text: string) => {
 describe("convites (US5, FR-002)", () => {
   it("grava só o hash do token e manda o link por e-mail", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env, "Cantina da Ana");
+    const manager = await newRestaurant(env, "TABLE", "Cantina da Ana");
     const r = await inviteMember(env.deps, manager, { email: " Chef@Exemplo.com ", roles: ["CHEF"] });
     expect(r.ok).toBe(true);
     const mail = env.mailer.last("chef@exemplo.com");
@@ -37,7 +37,7 @@ describe("convites (US5, FR-002)", () => {
 
   it("convite pendente repetido → INVITATION_PENDING", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     await inviteMember(env.deps, manager, { email: "chef@exemplo.com", roles: ["CHEF"] });
     const again = await inviteMember(env.deps, manager, { email: "chef@exemplo.com", roles: ["BUYER"] });
     expect(again).toMatchObject({ ok: false, error: { code: "INVITATION_PENDING" } });
@@ -45,8 +45,8 @@ describe("convites (US5, FR-002)", () => {
 
   it("e-mail de membro de outro restaurante → EMAIL_BELONGS_TO_OTHER_RESTAURANT; do mesmo → ALREADY_MEMBER", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const emailA = (await ownerTestDb().execute(sql`select email from users where id = ${a.userId}`)).rows[0]!
       .email as string;
     expect(await inviteMember(env.deps, b, { email: emailA, roles: ["CHEF"] })).toMatchObject({
@@ -61,7 +61,7 @@ describe("convites (US5, FR-002)", () => {
 
   it("só quem tem user.invite convida", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     expect(await inviteMember(env.deps, chef, { email: "x@exemplo.com", roles: ["CHEF"] })).toMatchObject({
       ok: false,
@@ -71,7 +71,7 @@ describe("convites (US5, FR-002)", () => {
 
   it("aceitar cria o usuário e o vínculo com os papéis do convite", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     await inviteMember(env.deps, manager, { email: "chef@exemplo.com", roles: ["CHEF", "BUYER"] });
     const token = tokenFrom(env.mailer.last("chef@exemplo.com")!.text);
     const r = await acceptInvitation(
@@ -100,7 +100,7 @@ describe("convites (US5, FR-002)", () => {
 
   it("token revogado → INVITATION_INVALID; token desconhecido também", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const inv = await inviteMember(env.deps, manager, { email: "chef@exemplo.com", roles: ["CHEF"] });
     if (!inv.ok) throw new Error("convite");
     const token = tokenFrom(env.mailer.last()!.text);
@@ -120,7 +120,7 @@ describe("convites (US5, FR-002)", () => {
 
   it("depois de 7 dias → INVITATION_EXPIRED, e o e-mail pode ser convidado de novo", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     await inviteMember(env.deps, manager, { email: "chef@exemplo.com", roles: ["CHEF"] });
     const token = tokenFrom(env.mailer.last()!.text);
     env.clock.advance(7 * 24 * 3600 * 1000 + 1000);
@@ -146,7 +146,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
   const password = "senha-forte-123";
 
   async function invited(env: ReturnType<typeof testEnv>, email = "chef@exemplo.com") {
-    const manager = await newRestaurant(env, "Cantina da Ana");
+    const manager = await newRestaurant(env, "TABLE", "Cantina da Ana");
     const inv = await inviteMember(env.deps, manager, { email, roles: ["CHEF"] });
     if (!inv.ok) throw new Error("convite");
     return { manager, invitationId: inv.value.invitationId, token: tokenFrom(env.mailer.last(email)!.text) };
@@ -285,7 +285,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
 
   it("convidar recusa e-mail inválido, papéis inválidos e e-mail de login sem restaurante", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     expect(await inviteMember(env.deps, manager, { email: "sem-arroba", roles: ["CHEF"] })).toMatchObject({
       ok: false,
       error: { code: "VALIDATION", field: "email" },
@@ -308,7 +308,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
 
   it('sem a linha do restaurante, o e-mail do convite diz só "restaurante"', async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const noName = withRepos(env.deps, (r) => ({
       ...r,
       restaurants: { ...r.restaurants, get: async () => null },

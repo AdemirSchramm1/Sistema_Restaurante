@@ -17,7 +17,7 @@ const cookieValue = (res: Response) => /^menu_tablet=([^;]+);/.exec(res.headers.
 
 async function linked(name = "12") {
   const env = testEnv();
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const t = await tableWithQr(env, m, name);
   unwrap(await createTabletLink(env.deps, m, { tableId: t.tableId, version: 1 }));
   return { env, m, t, token: await tokenOf(t.tableId) };

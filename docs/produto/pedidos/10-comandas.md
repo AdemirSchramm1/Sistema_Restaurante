@@ -27,12 +27,19 @@ Na tela **Comandas** (só o gerente, `tab.mode`), quadro **Modo de conta**:
 
 - O restaurante novo já começa no modo Comanda (desde 2026-12-04): antes do primeiro cliente, crie e
   imprima as comandas nesta tela. O restaurante que já existia continua no modo em que estava.
-- No modo Comanda sem nenhuma comanda, nenhum pedido entra. Enquanto for assim, o gerente vê no topo
-  de todas as telas: "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum
-  pedido entra. Crie as comandas ou troque para Conta por mesa." com o link **Ir para Comandas**. O
-  aviso some quando a primeira comanda é criada ou quando o modo volta para Conta por mesa. Na
-  própria tela Comandas ele não aparece: ela já mostra "Nenhuma comanda ainda." e o formulário. Os
-  outros papéis não veem o aviso: só o gerente cria comandas e troca o modo.
+- No modo Comanda sem nenhuma comanda, nenhum pedido entra, e cada um vê o motivo (validação B1.6,
+  2026-12-09). Tudo some quando a primeira comanda é criada ou quando o modo volta para Conta por
+  mesa, sem ninguém atualizar a tela à mão no tablet (a checagem de 10 s tira o aviso).
+
+| Quem | Onde | O que vê |
+|---|---|---|
+| Gerente | Topo de todas as telas, menos a tela Comandas (que já mostra "Nenhuma comanda ainda." e o formulário) | "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. Crie as comandas ou troque para Conta por mesa." e o link **Ir para Comandas** |
+| Caixa e garçom | Topo de todas as telas, sem link (só o gerente cria comandas e troca o modo) | "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. Chame o gerente para criar as comandas." |
+| Garçom (e quem lança pedido) | **Enviar pedido** no Lançar pedido: não abre a leitura da comanda e o carrinho fica | "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas." |
+| Cliente no tablet | Por cima do cardápio, desde que a página abre, como a mesa inativa | "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente." |
+| Cliente no celular | QR code da mesa, ou o cardápio que já estava aberto quando o modo virou Comanda | A mesma do tablet, no lugar de "Use o QR code da sua comanda para pedir." |
+
+- Cozinha, estoque e administrativo não veem o aviso: não lançam pedido.
 - **Trocar para Comanda** (ou **Trocar para Conta por mesa**) pede confirmação e diz o que muda.
 - A troca é recusada enquanto houver qualquer conta aberta, de mesa ou de comanda: "Feche todas as
   contas antes de trocar o modo."
@@ -137,6 +144,7 @@ os pedidos feitos neste celular.
 | Restaurante no modo Conta por mesa | "O restaurante não usa comandas agora. Chame um garçom." |
 | 20 minutos acabaram | "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar." |
 | QR code da **mesa** no modo Comanda | "Use o QR code da sua comanda para pedir." |
+| QR code da **mesa** no modo Comanda sem nenhuma comanda | "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente." |
 
 Quem não tem o código certo recebe sempre a mesma resposta, "Comanda inválida. Chame um garçom.":
 código desconhecido, trocado, de outro restaurante ou o número da comanda no lugar do código. A

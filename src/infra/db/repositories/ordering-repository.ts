@@ -264,6 +264,7 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
           name: string;
           active: boolean;
           accepting: boolean;
+          no_cards: boolean;
         }
       >(
         sql`with seen as (
@@ -273,7 +274,10 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
                   or last_seen_at <= ${now}::timestamptz - make_interval(secs => ${HEARTBEAT_SECONDS}))
               returning id
             )
-            select a.end_reason, t.name, t.active, r.accepting_qr_orders as accepting, ${tabletStampCols}
+            select a.end_reason, t.name, t.active, r.accepting_qr_orders as accepting,
+                   (r.tab_mode = 'CARD' and not exists (
+                     select 1 from tab_cards c where c.restaurant_id = r.id)) as no_cards,
+                   ${tabletStampCols}
             from menu_accesses a
             join dining_tables t on t.id = a.table_id
             join restaurants r on r.id = t.restaurant_id
@@ -287,12 +291,21 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
             tableName: row.name,
             tableActive: row.active,
             acceptingQrOrders: row.accepting,
+            noCards: row.no_cards,
             ...tabletStampOf(row),
           }
         : null;
     },
   };
 }
+
+/**
+ * Modo Comanda sem nenhuma comanda (validação B1.6), como coluna da linha do restaurante: entra na
+ * consulta que já existe, sem ida a mais ao banco. Nomes por extenso: no `select` de uma tabela só o
+ * Drizzle escreve a coluna sem a tabela, e `"id"` dentro da subconsulta seria o da comanda.
+ */
+const noCardsSql = sql<boolean>`("restaurants"."tab_mode" = 'CARD' and not exists (
+  select 1 from tab_cards c where c.restaurant_id = "restaurants"."id"))`;
 
 export function orderingSettingsRepository(tx: Tx, restaurantId: string): OrderingSettingsRepo {
   async function optimistic(set: Partial<typeof restaurants.$inferInsert>, version: number, audit: Audit) {
@@ -316,16 +329,18 @@ export function orderingSettingsRepository(tx: Tx, restaurantId: string): Orderi
           logoWidths: restaurants.logoWidths,
           coverBase: restaurants.coverBase,
           coverWidths: restaurants.coverWidths,
+          noCards: noCardsSql,
         })
         .from(restaurants)
         .where(eq(restaurants.id, restaurantId));
       // Dentro da transação do restaurante, ele existe.
-      const { logoBase, logoWidths, coverBase, coverWidths, ...settings } = r!;
+      const { logoBase, logoWidths, coverBase, coverWidths, noCards, ...settings } = r!;
       const photo = (base: string | null, widths: number[] | null) =>
         base && widths ? { base, widths } : null;
       return {
         ...settings,
         appearance: { logo: photo(logoBase, logoWidths), cover: photo(coverBase, coverWidths) },
+        ...(noCards && { noCards: true as const }),
       };
     },
     setAcceptingQrOrders: (accepting, version, audit) =>

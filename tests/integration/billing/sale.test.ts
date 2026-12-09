@@ -39,7 +39,7 @@ async function balance(itemId: string) {
 
 /** Mesa 12 com 1 kg de queijo comprado a R$ 50,00 e o pedido 2 × X-Burger + 2 Fatia de queijo sem cebola. */
 async function setup(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const s = await orderingScenario(env, m);
   unwrap(
     await registerPurchase(env.deps, m, {

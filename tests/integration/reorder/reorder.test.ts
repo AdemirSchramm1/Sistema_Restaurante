@@ -90,7 +90,7 @@ const version = async (env: TestEnv, ctx: RequestContext, id: string) =>
 describe("aviso do item (spec 006, US1)", () => {
   it("salva o ponto e o comprar até, mostra no item e registra na auditoria", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await item(env, ctx, "Tomate italiano");
     unwrap(await setReorderLevels(env.deps, ctx, id, 1, levels("20", "50")));
 
@@ -105,7 +105,7 @@ describe("aviso do item (spec 006, US1)", () => {
 
   it("deixar o ponto em branco desliga o aviso", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await item(env, ctx, "Tomate italiano");
     unwrap(await setReorderLevels(env.deps, ctx, id, 1, levels("20", null)));
     unwrap(await setReorderLevels(env.deps, ctx, id, 2, levels(null, null)));
@@ -114,7 +114,7 @@ describe("aviso do item (spec 006, US1)", () => {
 
   it("recusa comprar até menor que o ponto, versão velha e quem não pode", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await item(env, ctx, "Tomate italiano");
     expect(code(await setReorderLevels(env.deps, ctx, id, 1, levels("20", "10")))).toBe(
       "INVALID_REORDER_LEVELS",
@@ -130,7 +130,7 @@ describe("aviso do item (spec 006, US1)", () => {
 
   it("o banco também recusa comprar até sem ponto ou menor que ele", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await item(env, ctx, "Tomate italiano");
     const db = ownerTestDb().$client;
     await expect(db.query("update items set par_level = 10 where id = $1", [id])).rejects.toThrow();
@@ -160,7 +160,7 @@ async function scenario(env: TestEnv, ctx: RequestContext) {
 describe("lista Repor (spec 006, US2)", () => {
   it("item que chegou no ponto aparece com quanto comprar na caixa do fornecedor preferido", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { tomato } = await scenario(env, ctx);
     expect(unwrap(await listReorderAlerts(env.deps, ctx))).toEqual([]);
     expect(unwrap(await getShellInfo(env.deps, ctx)).reorderCount).toBe(0);
@@ -182,7 +182,7 @@ describe("lista Repor (spec 006, US2)", () => {
 
   it("sem fornecedor usa a embalagem do item; sem comprar até não calcula; acabou vem primeiro", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const onion = await item(env, ctx, "Cebola");
     unwrap(await buy(env, ctx, onion, "10", "50"));
     unwrap(await setReorderLevels(env.deps, ctx, onion, await version(env, ctx, onion), levels("12", "30")));
@@ -200,7 +200,7 @@ describe("lista Repor (spec 006, US2)", () => {
 
   it("item inativo não avisa e a lista de itens marca quem está no ponto", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const onion = await item(env, ctx, "Cebola");
     unwrap(await setReorderLevels(env.deps, ctx, onion, 1, levels("5", null)));
     const list = unwrap(await listItems(env.deps, ctx, { page: 1 }));
@@ -213,10 +213,10 @@ describe("lista Repor (spec 006, US2)", () => {
 
   it("outro restaurante não vê o aviso", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const onion = await item(env, ctx, "Cebola");
     unwrap(await setReorderLevels(env.deps, ctx, onion, 1, levels("5", null)));
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     expect(unwrap(await listReorderAlerts(env.deps, other))).toEqual([]);
     expect(unwrap(await getShellInfo(env.deps, other)).reorderCount).toBe(0);
   });
@@ -225,7 +225,7 @@ describe("lista Repor (spec 006, US2)", () => {
 describe("sugestão no item (spec 006, FR-005)", () => {
   it("45 kg em 30 dias, entrega em 1 dia, seg e qui: PP 2,55 e comprar até 6,3", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { tomato } = await scenario(env, ctx);
     expect(unwrap(await getReorderView(env.deps, ctx, tomato)).suggestion).toBeNull();
 
@@ -242,7 +242,7 @@ describe("sugestão no item (spec 006, FR-005)", () => {
 
   it("saída de mais de 30 dias atrás não entra no consumo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { tomato } = await scenario(env, ctx);
     unwrap(await lose(env, ctx, tomato, "10", BURNT, 31));
     expect(unwrap(await getReorderView(env.deps, ctx, tomato)).suggestion).toBeNull();
@@ -252,7 +252,7 @@ describe("sugestão no item (spec 006, FR-005)", () => {
 describe("gráficos do estoque (spec 006, US3)", () => {
   it("mais saíram, menos saíram (com parado), motivos, resumo e semanas", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tomato = await item(env, ctx, "Tomate italiano");
     const onion = await item(env, ctx, "Cebola");
     const rice = await item(env, ctx, "Arroz");
@@ -290,7 +290,7 @@ describe("gráficos do estoque (spec 006, US3)", () => {
 
   it("estorno e lançamento estornado não contam; acerto para menos conta como saída", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const other = await addMember(env, ctx, ["MANAGER"], "Outro gerente");
     const tomato = await item(env, ctx, "Tomate italiano");
     unwrap(await buy(env, ctx, tomato, "20", "80"));
@@ -327,7 +327,7 @@ describe("gráficos do estoque (spec 006, US3)", () => {
 
   it("o período escolhido limita as contas pela data do fato", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tomato = await item(env, ctx, "Tomate italiano");
     unwrap(await buy(env, ctx, tomato, "20", "80", 60));
     unwrap(await lose(env, ctx, tomato, "10", BURNT, 40));
@@ -344,11 +344,11 @@ describe("gráficos do estoque (spec 006, US3)", () => {
 
   it("outro restaurante não vê nada", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tomato = await item(env, ctx, "Tomate italiano");
     unwrap(await buy(env, ctx, tomato, "20", "80"));
     unwrap(await lose(env, ctx, tomato, "10"));
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     const r = unwrap(await stockReport(env.deps, other, "30"));
     expect(r.most).toEqual([]);
     expect(r.least).toEqual([]);

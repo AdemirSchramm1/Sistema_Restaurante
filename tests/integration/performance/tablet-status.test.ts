@@ -16,7 +16,7 @@ describe("checagem de 60 tablets (spec 016)", () => {
     const env = testEnv();
     const counting = countingEnv(env);
     try {
-      const m = await newRestaurant(env);
+      const m = await newRestaurant(env, "TABLE");
       const t = await tableWithQr(env, m, "12");
       const cookie = await tablet(env, m, t.tableId);
       counting.take();
@@ -32,7 +32,7 @@ describe("checagem de 60 tablets (spec 016)", () => {
 
   it("60 checagens em paralelo, menos de 200 ms cada, e no máximo uma gravação por tablet por minuto", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const cookies: string[] = [];
     for (let i = 1; i <= 60; i++) {
       const t = await tableWithQr(env, m, String(i));

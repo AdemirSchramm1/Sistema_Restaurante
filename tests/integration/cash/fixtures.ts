@@ -24,7 +24,7 @@ export const money = (v: { toFixed(n: number): string } | null | undefined) => v
  * serviço, para os números redondos.
  */
 export async function cashScenario(env: TestEnv, name = "Restaurante Sabor") {
-  const m = await newRestaurant(env, name);
+  const m = await newRestaurant(env, "TABLE", name);
   await db().query("update restaurants set service_charge_rate = null where id = $1", [m.restaurantId]);
   const k = await orderingKitchen(env, m);
   const version = async () =>

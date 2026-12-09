@@ -25,9 +25,9 @@ async function fill(restaurantId: string, users: string[], n: number, until: Dat
 describe("relatório de auditoria com 100 mil registros (spec 019, SC-004)", () => {
   it("hoje, 31 dias, por pessoa, por tipo e só negadas: cada um em menos de 1 s", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, m, ["CHEF"], "Chef Bia");
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     // 100 mil em ~70 dias aqui, e outros 100 mil no outro restaurante.
     await fill(m.restaurantId, [m.userId, chef.userId], 100_000, env.clock.now());
     await fill(other.restaurantId, [other.userId], 100_000, env.clock.now());

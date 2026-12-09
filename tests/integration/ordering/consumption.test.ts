@@ -8,7 +8,7 @@ import { itemLine } from "../../builders/recipe-data";
 describe("consumo do pedido para a baixa (spec 010, US5)", () => {
   it("2 × X-Burger + 2 Fatia de queijo, sem cebola: pão 2, carne 0,3 kg, queijo 0,14 kg, nada de cebola", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const { orderId } = await s.place([s.burger(2)]);
 
@@ -35,8 +35,8 @@ describe("consumo do pedido para a baixa (spec 010, US5)", () => {
 
   it("pedido de outro restaurante não existe aqui", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro");
+    const m = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     const s = await orderingScenario(env, m);
     const { orderId } = await s.place([s.juice()]);
     expect(code(await orderConsumption(env.deps, other.restaurantId, orderId))).toBe("NOT_FOUND");

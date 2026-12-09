@@ -22,7 +22,7 @@ const names = (menu: MenuView) => menu.sections.flatMap((s) => s.products.map((p
 describe("cardápio do celular (spec 009 US2 + spec 010 US3)", () => {
   it("mostra só produtos vendidos, ativos, com preço e não esgotados hoje, com os botões da 010", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     const k = await orderingKitchen(env, m);
     const cheese = unwrap(
       await createAddon(env.deps, m, {
@@ -89,7 +89,7 @@ describe("cardápio do celular (spec 009 US2 + spec 010 US3)", () => {
 
   it("'Meus pedidos' mostra só os pedidos deste celular, mais novo primeiro", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const { token } = await tableWithQr(env, m, "5");
     const mine = await scan(env, token);
@@ -208,7 +208,7 @@ describe("topo do cardápio com a cara do restaurante (spec 016, US1)", () => {
   it("getMenu devolve o modo do acesso e o logo e a capa", async () => {
     const { setAppearanceImage } = await import("../../../src/application/menu/appearance");
     const env = testEnv();
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     await orderingKitchen(env, m);
     const table = await tableWithQr(env, m, "12");
     const cookie = await scan(env, table.token);

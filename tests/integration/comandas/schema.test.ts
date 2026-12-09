@@ -63,8 +63,8 @@ const order = `insert into orders (id, restaurant_id, created_at, table_id, card
 describe("banco da comanda individual (spec 021, data-model.md)", () => {
   it("comanda: número de 1 a 9999, único no restaurante e não entre restaurantes; código único", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro Restaurante");
+    const r = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro Restaurante");
     await inTx(async (c) => {
       const add = (id: number, restaurantId: string, number: number, code = `code-${id}`) =>
         fails(c, card, [ID(id), restaurantId, NOW, number, code]);
@@ -82,8 +82,8 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("comanda não é apagada e não troca de número nem de restaurante; código e situação mudam", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro Restaurante");
+    const r = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro Restaurante");
     await inTx(async (c) => {
       await addCard(c, ID(1), r.restaurantId, 45);
       for (const set of [
@@ -106,7 +106,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("modo de conta do restaurante: Comanda por padrão (revisão de 2026-12-04)", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       expect(
         (
@@ -126,7 +126,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("conta da mesa ou da comanda, nunca dos dois; uma aberta por mesa e uma por comanda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await addCard(c, ID(2), r.restaurantId, 45);
@@ -157,7 +157,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("pedido: na mesa, ou só na comanda quando vem do celular; a comanda nunca muda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await addCard(c, ID(2), r.restaurantId, 45);
@@ -204,7 +204,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("acesso pelo QR code: da mesa ou da comanda; o tablet só da mesa; a comanda nunca muda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await addCard(c, ID(2), r.restaurantId, 45);
@@ -250,8 +250,8 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
   it("comanda de outro restaurante: conta, acesso e pedido recusados (validação da 021, achado 4)", async () => {
     // A chave estrangeira não passa pelo RLS: só com o restaurante nela o banco recusa a comanda alheia.
     const env = testEnv();
-    const r = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro Restaurante");
+    const r = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro Restaurante");
     await inTx(async (c) => {
       await addCard(c, ID(1), other.restaurantId, 45);
       await addCard(c, ID(2), r.restaurantId, 46);
@@ -271,7 +271,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("as linhas do jeito de antes da 021 continuam valendo: mesa sem comanda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await c.query(
@@ -305,7 +305,7 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("rota pública: a comanda pelo código do QR code, só restaurante, comanda e situação", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await ownerTestDb().$client.query(card, [ID(1), r.restaurantId, NOW, 45, "codigo-da-045"]);
     const lookup = (token: string) =>
       testDb()
@@ -319,8 +319,8 @@ describe("banco da comanda individual (spec 021, data-model.md)", () => {
 
   it("a aplicação lê, cria e muda a comanda do próprio restaurante, mas não apaga", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await ownerTestDb().$client.query(card, [ID(1), b.restaurantId, NOW, 45, "codigo-b"]);
     const inA = <T>(fn: Parameters<typeof withTenantTx<T>>[2]) => withTenantTx(testDb(), a.restaurantId, fn);
     expect(

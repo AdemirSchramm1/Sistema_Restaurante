@@ -37,7 +37,7 @@ const auditOf = async (id: string) =>
   ).rows;
 
 async function setup(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const chef = await addMember(env, m, ["CHEF"]);
   const waiter = await addMember(env, m, ["WAITER"]);
   const sub = await subgroupId(env, m, "01", "02");

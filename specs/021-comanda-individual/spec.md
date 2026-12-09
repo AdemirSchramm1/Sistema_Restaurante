@@ -254,8 +254,10 @@ pedido e fecha no caixa. O cartão do pedido (cozinha, garçom, consulta, conta)
 - **FR-002** No modo "Conta por mesa", nenhum comportamento muda: nenhuma asserção dos testes das
   specs 009 a 020 muda por causa da comanda, e nenhum teste é pulado, afrouxado ou apagado. Desde a
   revisão de 2026-12-04, a mudança da comanda neles é só de preparo: o restaurante de teste vai para
-  "Conta por mesa" logo depois do cadastro (`tests/integration/harness.ts`, `useTableTabs` nos e2e e
-  `tests/support/seed-menu.mts`). Os testes novos da comanda entram nos arquivos antigos só como
+  "Conta por mesa" logo depois do cadastro. Desde a validação B1.6 (2026-12-09) o modo é declarado
+  em cada teste, sem herdar o padrão do cadastro: `newRestaurant(env, "TABLE")` em
+  `tests/integration/harness.ts`, `seedMenu(cenário, { tabMode })` em `tests/support/seed.ts` e
+  `useTabMode(page, "TABLE")` nos e2e. Os testes novos da comanda entram nos arquivos antigos só como
   testes a mais. Asserções antigas que mudaram por outro motivo, levantadas na validação D1.2 de
   2026-12-07: as cores das etapas da cozinha, a marca e a cor do link de texto (identidade OrderMenu,
   spec 022, PR #47), o cadastro que nasce em Comanda (revisão de 2026-12-04, PR #49) e o sinal de vida

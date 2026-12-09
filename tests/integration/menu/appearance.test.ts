@@ -34,7 +34,7 @@ const audit = async (restaurantId: string) =>
 describe("aparência do cardápio (spec 016, US1)", () => {
   it("o gerente põe logo e capa: variantes, versão + 1 e auditoria com as bases", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const before = await row(m.restaurantId);
     const logo = unwrap(
       await setAppearanceImage(env.deps, m, { kind: "LOGO", bytes: await file("logo.png") }),
@@ -68,7 +68,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("trocar apaga os arquivos antigos só depois de gravar", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const first = unwrap(
       await setAppearanceImage(env.deps, m, { kind: "LOGO", bytes: await file("logo.png") }),
     );
@@ -82,7 +82,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("se o banco falha, apaga os arquivos novos e fica como estava", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const broken = {
       ...env.deps,
       tenant: (() => Promise.reject(new Error("banco caiu"))) as typeof env.deps.tenant,
@@ -96,7 +96,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("imagem pequena: PHOTO_TOO_SMALL com o formato, nada gravado", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const r = await setAppearanceImage(env.deps, m, {
       kind: "COVER",
       bytes: await file("capa-estreita.jpg"),
@@ -107,7 +107,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("tirar: apaga a imagem e os arquivos; sem imagem, NO_CHANGE", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     expect(code(await removeAppearanceImage(env.deps, m, { kind: "LOGO" }))).toBe("NO_CHANGE");
     const logo = unwrap(
       await setAppearanceImage(env.deps, m, { kind: "LOGO", bytes: await file("logo.png") }),
@@ -129,7 +129,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("chef vê a aparência mas não troca (FORBIDDEN com DENIED); caixa nem vê", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, m, ["CHEF"], "Chef");
     const cashier = await addMember(env, m, ["CASHIER"], "Caixa");
     expect(unwrap(await getAppearance(env.deps, chef))).toEqual({ logo: null, cover: null });
@@ -147,7 +147,7 @@ describe("aparência do cardápio (spec 016, US1)", () => {
 
   it("loja de fotos fora do ar: PHOTO_STORAGE_FAILED e nada muda; falha ao apagar o antigo não atrapalha", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const storage = env.deps.photos.storage;
     const down = {
       ...env.deps,

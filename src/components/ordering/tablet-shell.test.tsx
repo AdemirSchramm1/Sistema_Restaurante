@@ -492,4 +492,17 @@ describe("tablet no modo Comanda (spec 021, US5)", () => {
     expect(within(section).getByRole("button", { name: "Ver os pedidos da minha comanda" })).toBeTruthy();
     expect(screen.queryByText("Pedido nº 3")).toBeNull();
   });
+
+  // Validação B1.6: no modo Comanda sem comandas o tablet não tem o que ler; diz o motivo na hora.
+  it("sem nenhuma comanda: o motivo cobre o cardápio desde o começo e sai quando a checagem diz OK", async () => {
+    const NO_CARDS = "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente.";
+    last = { state: "NO_CARDS", tableName: "12", tabId: null, stamp: "a" };
+    render(<TabletShell menu={{ ...cardMenu, noCards: true }} orders={[]} submit={submit} cards={cards()} />);
+    expect(screen.getByRole("alert").textContent).toBe(NO_CARDS);
+    await advance(0);
+    expect(screen.getByRole("alert").textContent).toBe(NO_CARDS);
+    replies = [{ state: "OK", tableName: "12", tabId: null, stamp: "a" }];
+    await advance(60_000);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

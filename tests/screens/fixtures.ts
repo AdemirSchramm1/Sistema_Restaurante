@@ -26,7 +26,7 @@ export const test = base.extend<{ asStaff: Page; asCustomer: Page; asTablet: Pag
   comandas: [false, { scope: "worker", option: true }],
   seeded: [
     async ({ scenario, comandas }, provide) => {
-      await provide(seedMenu(scenario, comandas ? "modo-comanda" : undefined));
+      await provide(seedMenu(scenario, comandas ? { tabMode: "CARD", cards: true } : { tabMode: "TABLE" }));
     },
     { scope: "worker" },
   ],

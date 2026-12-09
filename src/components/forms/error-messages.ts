@@ -153,6 +153,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CARD_QR_INVALID: "Comanda inválida. Chame um garçom.",
   CARD_QR_INACTIVE: "Esta comanda não está recebendo pedidos. Chame um garçom.",
   CARD_QR_EXPIRED: "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
+  NO_CARDS:
+    "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.",
+  NO_CARDS_CUSTOMER: "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente.",
   INVALID_DISCOUNT: "Digite um desconto maior que zero, com até 2 casas. Em %, até 100.",
   DISCOUNT_ABOVE_BASE: "O desconto passa do valor da conta.",
   DISCOUNT_LIMIT: "Passou do limite do caixa. Chame o gerente.",

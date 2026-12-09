@@ -96,7 +96,7 @@ describe("tela Cardápio (spec 013, US2)", () => {
 
   it("restaurante sem produto vendido e sem seção não tem nem Outros", async () => {
     const k = await menuKitchen(env);
-    const empty = await import("../harness").then((h) => h.newRestaurant(env, "Restaurante vazio"));
+    const empty = await import("../harness").then((h) => h.newRestaurant(env, "TABLE", "Restaurante vazio"));
     expect(unwrap(await getMenuBoard(env.deps, empty))).toEqual({ sections: [] });
     expect(unwrap(await getMenuBoard(env.deps, k.m)).sections).toHaveLength(1);
   });

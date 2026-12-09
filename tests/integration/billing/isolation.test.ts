@@ -49,8 +49,8 @@ const TABLES = ["table_tabs", "tab_payments", "tab_payment_removals", "tab_event
 describe("isolamento das contas entre restaurantes (spec 011, FR-012)", () => {
   it("A não lê nem muda contas, pagamentos e histórico de B, com ou sem filtro da aplicação", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const seeded = await seedTab(b.restaurantId, b.userId, `tab-${b.restaurantId}`);
 
     for (const t of TABLES) {
@@ -87,7 +87,7 @@ describe("isolamento das contas entre restaurantes (spec 011, FR-012)", () => {
 
   it("a aplicação não apaga nem edita pagamento e histórico; conta não some", async () => {
     const env = testEnv();
-    const b = await newRestaurant(env, "Restaurante B");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await seedTab(b.restaurantId, b.userId, `ro-${b.restaurantId}`);
     for (const stmt of [
       "update tab_payments set amount = 1",

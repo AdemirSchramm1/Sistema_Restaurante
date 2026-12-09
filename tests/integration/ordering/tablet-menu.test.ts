@@ -16,7 +16,7 @@ const version = async (tableId: string) =>
 describe("cardápio do tablet (spec 016, US4)", () => {
   it("modo TABLET: sem prazo e sem limite de pedidos, e 400 dias depois ainda abre", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const cookie = await tablet(env, m, s.table.tableId);
     const menu = unwrap(await getMenu(env.deps, { qr: null, tablet: cookie }));
@@ -28,7 +28,7 @@ describe("cardápio do tablet (spec 016, US4)", () => {
 
   it("com os dois cookies vale o do tablet; ler um QR code no tablet não encerra o tablet", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const tab = await tablet(env, m, s.table.tableId);
     const qr = await scan(env, s.table.token, s.cookie);
@@ -41,7 +41,7 @@ describe("cardápio do tablet (spec 016, US4)", () => {
 
   it("liberado: TABLET_RELEASED; link trocado: TABLET_LINK_INVALID", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "3");
     const first = await tablet(env, m, t.tableId);
     unwrap(await releaseTablet(env.deps, m, { tableId: t.tableId }));
@@ -53,7 +53,7 @@ describe("cardápio do tablet (spec 016, US4)", () => {
 
   it("mesa inativa: TABLE_INACTIVE; chave desligada: ORDERING_PAUSED", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "3");
     const cookie = await tablet(env, m, t.tableId);
     await ownerTestDb().execute(
@@ -66,8 +66,8 @@ describe("cardápio do tablet (spec 016, US4)", () => {
 
   it("nenhum dado de outra mesa ou de outro restaurante", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro");
+    const m = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     const t = await tableWithQr(env, m, "3");
     await tableWithQr(env, m, "4");
     const o = await tableWithQr(env, other, "9");

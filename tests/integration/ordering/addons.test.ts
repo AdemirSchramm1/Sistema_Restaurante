@@ -23,7 +23,7 @@ const cheese = (queijo: string) => ({
 describe("adicionais (spec 010, US1)", () => {
   it("cadastra 'Fatia de queijo' e mostra custo, % do preço e faixa", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const { id } = unwrap(await createAddon(env.deps, m, cheese(k.queijo)));
     unwrap(
@@ -57,7 +57,7 @@ describe("adicionais (spec 010, US1)", () => {
 
   it("adicional de preparo usa o custo do preparo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const { id } = unwrap(
       await createAddon(env.deps, m, {
@@ -74,7 +74,7 @@ describe("adicionais (spec 010, US1)", () => {
 
   it("recusa nome repetido sem diferenciar acentos, preço inválido e medida de outra família", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     unwrap(await createAddon(env.deps, m, cheese(k.queijo)));
     expect(code(await createAddon(env.deps, m, { ...cheese(k.queijo), name: "fatia de quéijo" }))).toBe(
@@ -106,7 +106,7 @@ describe("adicionais (spec 010, US1)", () => {
 
   it("componente inativo: não deixa criar e avisa nos que já usam", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const { id } = unwrap(await createAddon(env.deps, m, cheese(k.queijo)));
     unwrap(await setItemActive(env.deps, m, k.queijo, 1, false));
@@ -129,7 +129,7 @@ describe("adicionais (spec 010, US1)", () => {
 
   it("edita com trava otimista, inativa e reativa; o preço vai para a auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const { id } = unwrap(await createAddon(env.deps, m, cheese(k.queijo)));
     unwrap(await updateAddon(env.deps, m, { id, version: 1, ...cheese(k.queijo), price: d("3.50") }));
@@ -158,7 +158,7 @@ describe("adicionais (spec 010, US1)", () => {
 
   it("chef lê; só o gerente escreve, e a tentativa negada fica registrada", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const chef = await addMember(env, m, ["CHEF"]);
     const stock = await addMember(env, m, ["STOCKKEEPER"]);

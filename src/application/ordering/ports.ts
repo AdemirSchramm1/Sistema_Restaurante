@@ -138,6 +138,8 @@ export type TabletCheckRow = {
   tableName: string;
   tableActive: boolean;
   acceptingQrOrders: boolean;
+  /** Modo Comanda sem nenhuma comanda (validação B1.6): o tablet não tem o que ler. */
+  noCards: boolean;
   tabId: string | null;
   stamp: string;
 };
@@ -151,6 +153,11 @@ export type OrderingSettings = {
   version: number;
   /** Logo e capa (spec 016), lidos junto para o cardápio não ir ao banco de novo. */
   appearance: Appearance;
+  /**
+   * Modo Comanda sem nenhuma comanda criada (validação B1.6): nenhum pedido entra, e cada canal diz o
+   * motivo. Na mesma consulta; só aparece quando é verdade.
+   */
+  noCards?: true;
 };
 
 export interface OrderingSettingsRepo {

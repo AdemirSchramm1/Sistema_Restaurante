@@ -9,8 +9,8 @@ import { updateItem } from "../../../src/application/inventory/update-item";
 describe("isolamento de itens entre restaurantes (SC-003)", () => {
   it("usuário de B não vê, não lista e não altera item de A", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const subA = await subgroupId(env, a, "01", "02");
     const item = await createItem(env.deps, a, itemData({ subgroupId: subA }));
     if (!item.ok) throw new Error();

@@ -10,7 +10,7 @@ import { UNIT_IDS } from "../../../src/infra/db/repositories/util";
 describe("unidade de estoque bloqueada após a 1ª movimentação (FR-023, research R8)", () => {
   it("recusa trocar a unidade pelo caso de uso e pelo SQL direto", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     const created = await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     if (!created.ok) throw new Error();
@@ -37,7 +37,7 @@ describe("unidade de estoque bloqueada após a 1ª movimentação (FR-023, resea
 
   it("permite trocar a unidade antes de qualquer movimentação", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     const created = await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     if (!created.ok) throw new Error();

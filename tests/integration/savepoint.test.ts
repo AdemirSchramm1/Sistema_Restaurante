@@ -8,7 +8,7 @@ import { isUniqueViolation, withSavepoint } from "../../src/infra/db/repositorie
 describe("withSavepoint", () => {
   it("erro dentro do savepoint sobe, é desfeito sozinho e a transação continua gravando", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env, "Antes");
+    const m = await newRestaurant(env, "TABLE", "Antes");
     const caught = await withTenantTx(testDb(), m.restaurantId, async (tx) => {
       const e = await withSavepoint(tx, async () => {
         await tx.execute(sql`update restaurants set name = 'No savepoint' where id = ${m.restaurantId}`);
@@ -26,7 +26,7 @@ describe("withSavepoint", () => {
 
   it("sem erro, devolve o resultado e mantém o que gravou", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env, "Antes");
+    const m = await newRestaurant(env, "TABLE", "Antes");
     const v = await withTenantTx(testDb(), m.restaurantId, (tx) =>
       withSavepoint(tx, async () => {
         await tx.execute(sql`update restaurants set name = 'Dentro' where id = ${m.restaurantId}`);

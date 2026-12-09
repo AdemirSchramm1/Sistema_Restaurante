@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import pg from "pg";
+import type { TabMode } from "../../src/domain/ordering/tab-mode";
 
 /** Passos de cadastro usados pelos testes de pedidos (specs 009 e 010). */
 
@@ -140,17 +141,23 @@ export async function openCash(page: Page, float = "0,00") {
   await expect(bar.getByText(/^Caixa aberto desde \d{2}:\d{2}/)).toBeVisible();
 }
 
+const MODE_LABEL: Record<TabMode, string> = { TABLE: "Conta por mesa", CARD: "Comanda" };
+
 /**
- * O cadastro nasce no modo Comanda (spec 021, revisão de 2026-12-04). Os cenários das specs 009 a 020
- * são do modo "Conta por mesa": o gerente troca pela tela, como faria o restaurante que quer a mesa.
+ * Deixa o restaurante no modo de conta que o teste declara (spec 021), pela tela Comandas, como o
+ * gerente faria. Não depende do padrão do cadastro: lê o modo de agora e só troca se for outro.
  */
-export async function useTableTabs(page: Page) {
+export async function useTabMode(page: Page, tabMode: TabMode) {
   await page.goto("/pedidos/comandas");
   const mode = page.getByRole("region", { name: "Modo de conta" });
-  await expect(mode.getByText("Modo de agora: Comanda")).toBeVisible();
-  await mode.getByRole("button", { name: "Trocar para Conta por mesa" }).click();
-  await mode.getByRole("button", { name: "Sim, trocar para Conta por mesa" }).click();
-  await expect(mode.getByText("Modo de agora: Conta por mesa")).toBeVisible();
+  const now = mode.getByText(/^Modo de agora: /);
+  await expect(now).toBeVisible();
+  const want = `Modo de agora: ${MODE_LABEL[tabMode]}`;
+  if ((await now.textContent())?.trim() !== want) {
+    await mode.getByRole("button", { name: `Trocar para ${MODE_LABEL[tabMode]}` }).click();
+    await mode.getByRole("button", { name: `Sim, trocar para ${MODE_LABEL[tabMode]}` }).click();
+  }
+  await expect(mode.getByText(want)).toBeVisible();
 }
 
 /**

@@ -57,7 +57,7 @@ async function loose(env: TestEnv, m: RequestContext, description: string, units
 describe("aviso de reposição: recusas e casos (spec 006)", () => {
   it("garçom não vê os avisos nem o quadro do item; item que não existe é NOT_FOUND", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const waiter = await addMember(env, m, ["WAITER"]);
     const egg = await loose(env, m, "Ovo", "1");
     expect(code(await listReorderAlerts(env.deps, waiter))).toBe("FORBIDDEN");
@@ -68,7 +68,7 @@ describe("aviso de reposição: recusas e casos (spec 006)", () => {
 
   it("salvar os mesmos níveis de novo não escreve no histórico", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const egg = await loose(env, m, "Ovo", "1");
     value(await setReorderLevels(env.deps, m, egg, 1, levels("2", "6")));
     value(await setReorderLevels(env.deps, m, egg, 2, levels("2", "6")));
@@ -81,7 +81,7 @@ describe("aviso de reposição: recusas e casos (spec 006)", () => {
 
   it("empate na distância do ponto vai pelo nome; sem embalagem e sem fornecedor compra solto", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const egg = await loose(env, m, "Ovo", "1");
     const lemon = await loose(env, m, "Limão", "1");
     value(await setReorderLevels(env.deps, m, egg, 1, levels("2", "4")));
@@ -96,7 +96,7 @@ describe("aviso de reposição: recusas e casos (spec 006)", () => {
 
   it("quadro do item sem fornecedor e sem consumo: não há sugestão", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const egg = await loose(env, m, "Ovo", "1");
     expect(value(await getReorderView(env.deps, m, egg))).toMatchObject({
       suggestion: null,
@@ -106,7 +106,7 @@ describe("aviso de reposição: recusas e casos (spec 006)", () => {
 
   it("item sem saldo e sem consumo: vem antes de todos e o quadro não sugere nada", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const egg = await loose(env, m, "Ovo", "1");
     const lemon = await loose(env, m, "Limão", "3");
     const sub = await subgroupId(env, m, "01", "02");

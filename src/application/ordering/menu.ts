@@ -1,6 +1,7 @@
 import type { Deps, Repos } from "../ports";
 import {
   accessFromCookie,
+  cardModeError,
   closedAccessError,
   inactiveOwnerError,
   loadAccess,
@@ -53,6 +54,8 @@ export type MenuView = {
   tabMode?: TabMode;
   /** Só no celular pela comanda (spec 021, US6): "Comanda 045" no topo, no lugar da mesa. */
   cardLabel?: string;
+  /** Modo Comanda sem nenhuma comanda (validação B1.6): o tablet já abre com o motivo. */
+  noCards?: true;
 } & CustomerMenu<MenuProduct>;
 
 export type AccessOrderView = {
@@ -111,7 +114,7 @@ export async function getMenu(deps: Deps, cookie: MenuCookies): Promise<Result<M
     const { access, table, card, settings } = loaded.value;
     const now = deps.clock.now();
     const closed = closedAccessError(access, now, isAccessOpen);
-    if (closed) return err(closed);
+    if (closed) return err(closed === "CARD_MODE" ? cardModeError(settings) : closed);
     const inactive = inactiveOwnerError(loaded.value);
     if (inactive) return err(inactive);
     if (!settings.acceptingQrOrders) return err("ORDERING_PAUSED");
@@ -129,6 +132,7 @@ export async function getMenu(deps: Deps, cookie: MenuCookies): Promise<Result<M
       ...menu,
       ordersLeft: limit === null ? null : Math.max(0, limit - sent),
       ...(settings.tabMode === "CARD" && { tabMode: settings.tabMode }),
+      ...(settings.noCards && { noCards: settings.noCards }),
       ...(card && { cardLabel: cardLabel(card.number) }),
     });
   });

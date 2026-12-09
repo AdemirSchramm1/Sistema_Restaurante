@@ -11,7 +11,7 @@ const productNames = (menu: { sections: { products: { name: string }[] }[] }) =>
 describe("esgotado hoje (spec 009, US5)", () => {
   it("tira do cardápio hoje e volta sozinho amanhã; o produto continua ativo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"]);
     unwrap(await setProductSoldOut(env.deps, chef, { recipeId: s.suco, soldOut: true }));
@@ -38,7 +38,7 @@ describe("esgotado hoje (spec 009, US5)", () => {
 
   it("preparo não esgota; garçom não marca; vai para a auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const waiter = await addMember(env, m, ["WAITER"]);
     expect(code(await setProductSoldOut(env.deps, m, { recipeId: s.molho, soldOut: true }))).toBe(

@@ -47,7 +47,7 @@ const access = `insert into menu_accesses (id, restaurant_id, created_at, table_
 describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", () => {
   it("logo e capa: base e larguras juntas, com pelo menos uma largura", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       const set = (cols: string, values: unknown[]) =>
         fails(c, `update restaurants set ${cols} where id = $1`, [r.restaurantId, ...values]);
@@ -64,7 +64,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("link do tablet: nulo até criar, único e com a data junto", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await table(c, ID(2), r.restaurantId, "4");
@@ -88,7 +88,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("acesso do tablet: sem prazo, um por mesa enquanto aberto, sinal de vida só no tablet", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await table(c, ID(2), r.restaurantId, "4");
@@ -129,7 +129,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("os acessos que já existiam viram QR code", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await c.query(
@@ -145,7 +145,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("depois de ligar, tipo, mesa, cookie e abertura do acesso não mudam e nada é apagado", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await table(c, ID(2), r.restaurantId, "4");
@@ -165,7 +165,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("pedido do tablet: com o acesso e sem quem lançou; a origem nunca muda", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await c.query(access, [ID(10), r.restaurantId, NOW, ID(1), "h10", null, "TABLET"]);
@@ -184,7 +184,7 @@ describe("banco do tablet da mesa e da aparência (spec 016, data-model.md)", ()
 
   it("funções da rota pública: mesa pelo link do tablet e o tipo do acesso pelo cookie", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await table(c, ID(1), r.restaurantId, "12");
       await c.query(

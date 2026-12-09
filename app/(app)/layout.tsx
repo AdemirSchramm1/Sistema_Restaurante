@@ -5,6 +5,7 @@ import { getShellInfo } from "@/application/shell";
 import { AppShell } from "@/components/layout/app-shell";
 import { ReviewBanner } from "@/components/audit/review-banner";
 import { NoCardsBanner } from "@/components/tab-cards/no-cards-banner";
+import { can } from "@/domain/access/permissions";
 
 /**
  * Casco das telas da equipe. Sessão e contexto saem do cache da requisição (spec 012, US4); nome do
@@ -24,7 +25,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       cardMode={shell.ok && shell.value.tabMode === "CARD"}
       signOut={signOutAction}
     >
-      {shell.ok && shell.value.noCards && <NoCardsBanner />}
+      {shell.ok && shell.value.noCards && <NoCardsBanner canManage={can(ctx.roles, "card.manage")} />}
       {shell.ok && Boolean(shell.value.pendingReviewWeeks?.length) && (
         <div className="mb-4">
           <ReviewBanner weeks={shell.value.pendingReviewWeeks!} />

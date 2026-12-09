@@ -22,7 +22,7 @@ describe("acesso ao cardápio: bordas", () => {
 
   it("sem IP e sem navegador abre do mesmo jeito; ler o QR code no tablet não encerra o tablet", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "3");
     const tab = await tablet(env, m, t.tableId);
     // O cookie anterior é o do tablet (ou um desconhecido): nada é encerrado.
@@ -33,7 +33,7 @@ describe("acesso ao cardápio: bordas", () => {
 
   it("ligar sem IP; cookie do celular ou de tablet liberado não reaproveita: liga um acesso novo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "3");
     const phone = await scan(env, t.token);
     const first = await tablet(env, m, t.tableId);
@@ -53,7 +53,7 @@ describe("acesso ao cardápio: bordas", () => {
 
   it("acesso que a busca acha mas o restaurante não tem: ACCESS_EXPIRED e sinal desconhecido", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const deps = {
       ...env.deps,
       global: {

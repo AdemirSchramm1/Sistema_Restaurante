@@ -14,7 +14,7 @@ const MIN = 60_000;
 describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
   it("cozinha vê os pedidos abertos, mais antigo primeiro, com as mudanças e o atraso", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const first = await s.place([s.burger(2)]);
     env.clock.advance(5 * MIN);
@@ -40,7 +40,7 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
 
   it("versão velha diz em que situação o pedido está agora, para o aviso dizer o que houve (validação do PR #62, A4.1.3)", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const { orderId: cancelled } = await s.place([s.juice()]);
     unwrap(
@@ -61,7 +61,7 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
 
   it("avança Recebido → Em preparo → Pronto → Entregue, com trava e eventos de quem fez", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
     const waiter = await addMember(env, m, ["WAITER"], "Garçom Beto");
@@ -122,7 +122,7 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
 
   it("cancela com motivo; 'Outro' pede o texto; pedido final não muda", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"]);
     const { orderId: id } = await s.place([s.juice()]);
@@ -186,7 +186,7 @@ describe("cozinha e garçom (spec 009 US4 + spec 010 US4)", () => {
 
   it("estoquista não vê nada; garçom não vê a cozinha nem cancela", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const stock = await addMember(env, m, ["STOCKKEEPER"]);
     const waiter = await addMember(env, m, ["WAITER"]);

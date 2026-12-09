@@ -55,7 +55,7 @@ describe("revisão semanal das exceções (spec 019, US3)", () => {
   beforeEach(async () => {
     env = testEnv();
     env.clock.current = new Date("2026-10-01T12:00:00Z");
-    m = await newRestaurant(env);
+    m = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, m, "01", "02");
     tomato = value(await createItem(env.deps, m, itemData({ subgroupId: sub, description: "Tomate" }))).id;
     value(

@@ -10,7 +10,7 @@ import { openCash } from "../cash/fixtures";
  * dia já está aberto (spec 014: todo pagamento entra num turno), com troco de R$ 0,00.
  */
 export async function billingScenario(env: TestEnv) {
-  const m = await newRestaurant(env, "Restaurante Sabor");
+  const m = await newRestaurant(env, "TABLE", "Restaurante Sabor");
   const s = await orderingScenario(env, m);
   const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
   const waiter = await addMember(env, m, ["WAITER"], "Garçom Beto");

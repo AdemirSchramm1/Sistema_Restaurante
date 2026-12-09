@@ -32,7 +32,7 @@ async function body(res: Response) {
 describe("GET /equipe/auditoria/planilha", () => {
   it("CSV com o filtro aplicado, todas as páginas, hora no fuso do restaurante e o que mudou", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, m, ["CHEF"], "Chef Bia");
     // 31/10 12:00 UTC = 09:00 em São Paulo.
     await record(env, chef, { entity: "item", action: "UPDATE", changes: { reorderPoint: ["2", "2.5"] } });
@@ -64,7 +64,7 @@ describe("GET /equipe/auditoria/planilha", () => {
 
   it("só o gerente: 403; período inválido: 400; sem sessão: 401", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, m, ["CHEF"], "Chef Bia");
     expect((await auditCsvResponse(env.deps, chef, url(""))).status).toBe(403);
     expect((await auditCsvResponse(env.deps, m, url("de=2026-10-01&ate=2026-11-01"))).status).toBe(400);

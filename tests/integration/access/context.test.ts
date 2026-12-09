@@ -10,7 +10,7 @@ import { resolveContext } from "../../../src/application/access/resolve-context"
 describe("contexto do login numa consulta (spec 012, FR-007)", () => {
   it("monta restaurante, membro e papéis sem abrir transação do restaurante", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const cook = await addMember(env, m, ["WAITER", "CHEF"], "Cozinheiro");
     const tenant = vi.spyOn(env.deps, "tenant");
 
@@ -28,7 +28,7 @@ describe("contexto do login numa consulta (spec 012, FR-007)", () => {
 
   it("membro desativado ou sem restaurante não tem contexto", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const other = await addMember(env, m, ["WAITER"]);
     await ownerTestDb().$client.query("update memberships set active = false where id = $1", [
       other.membershipId,
@@ -46,7 +46,7 @@ describe("contexto do login numa consulta (spec 012, FR-007)", () => {
 
   it("membro sem papel tem contexto com a lista de papéis vazia", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const other = await addMember(env, m, ["WAITER"]);
     await ownerTestDb().$client.query("delete from membership_roles where membership_id = $1", [
       other.membershipId,

@@ -11,7 +11,7 @@ import { ok } from "../../../src/domain/shared/result";
 describe("auditoria da baixa do pedido em lote (spec 020)", () => {
   it("uma linha por lançamento, com o cozinheiro, o instante do toque e o item", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
     const order = await s.place([s.burger()]);
@@ -42,7 +42,7 @@ describe("auditoria da baixa do pedido em lote (spec 020)", () => {
 
   it("nada a auditar não grava linha nenhuma", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const count = async () =>
       (
         await ownerTestDb().$client.query(

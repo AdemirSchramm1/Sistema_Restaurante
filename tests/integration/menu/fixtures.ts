@@ -23,7 +23,7 @@ export const inTenant = async <T>(env: TestEnv, ctx: RequestContext, fn: (repos:
  * da casa. Sem seções: tudo em "Outros".
  */
 export async function menuKitchen(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const chef = await addMember(env, m, ["CHEF"], "Chef");
   const stockkeeper = await addMember(env, m, ["STOCKKEEPER"], "Estoquista");
   const k = await orderingKitchen(env, m);
