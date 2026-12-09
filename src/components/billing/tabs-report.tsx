@@ -26,9 +26,23 @@ export type ClosedTabView = {
   closedAt: string;
   closedByName: string | null;
   subtotal: string;
+  /** Cortesias e desconto (spec 024): só quando a conta tem. */
+  courtesy?: string;
+  discount?: string;
   serviceCharge: string;
   total: string;
 };
+
+type Summary = {
+  byMethod: { method: PaymentMethod; amount: string }[];
+  courtesy?: string;
+  discount?: string;
+  serviceCharge: string;
+  total: string;
+};
+
+/** "−R$ 9,00"; sem valor, vazio. */
+const minus = (v?: string) => (v && !d(v).isZero() ? `−${brl(d(v))}` : "");
 
 const money = (v: string) => brl(d(v));
 
@@ -46,9 +60,16 @@ export function TabsReport({
   timezone,
 }: {
   tabs: ClosedTabView[];
-  summary: { byMethod: { method: PaymentMethod; amount: string }[]; serviceCharge: string; total: string };
+  summary: Summary;
   timezone: string;
 }) {
+  const reductions = tabs.some((t) => minus(t.courtesy) || minus(t.discount));
+  const summaryReductions = (
+    [
+      ["Cortesias", minus(summary.courtesy)],
+      ["Descontos", minus(summary.discount)],
+    ] as const
+  ).filter(([, v]) => v);
   if (!tabs.length) return <p className="text-sm text-muted-foreground">Nenhuma conta fechada no período.</p>;
   const day = (at: string) => new Date(at).toLocaleDateString("pt-BR", { timeZone: timezone });
   return (
@@ -69,7 +90,15 @@ export function TabsReport({
                   <td className="py-1 text-right tabular-nums">{money(m.amount)}</td>
                 </tr>
               ))}
-              <tr className="border-t border-border">
+              {summaryReductions.map(([label, value], i) => (
+                <tr key={label} className={i === 0 ? "border-t border-border" : ""}>
+                  <th scope="row" className="py-1 text-left font-normal">
+                    {label}
+                  </th>
+                  <td className="py-1 text-right tabular-nums">{value}</td>
+                </tr>
+              ))}
+              <tr className={summaryReductions.length ? "" : "border-t border-border"}>
                 <th scope="row" className="py-1 text-left font-normal">
                   Taxa de serviço
                 </th>
@@ -93,6 +122,12 @@ export function TabsReport({
             <Th>Abriu</Th>
             <Th>Fechou</Th>
             <Th>Quem fechou</Th>
+            {reductions && (
+              <>
+                <Th className="text-right">Cortesias</Th>
+                <Th className="text-right">Desconto</Th>
+              </>
+            )}
             <Th className="text-right">Taxa</Th>
             <Th className="text-right">Total</Th>
           </tr>
@@ -109,6 +144,12 @@ export function TabsReport({
               <Td>{timeIn(t.openedAt, timezone)}</Td>
               <Td>{timeIn(t.closedAt, timezone)}</Td>
               <Td>{t.closedByName ?? ""}</Td>
+              {reductions && (
+                <>
+                  <Td className="text-right tabular-nums">{minus(t.courtesy)}</Td>
+                  <Td className="text-right tabular-nums">{minus(t.discount)}</Td>
+                </>
+              )}
               <Td className="text-right tabular-nums">{money(t.serviceCharge)}</Td>
               <Td className="text-right tabular-nums">{money(t.total)}</Td>
             </tr>

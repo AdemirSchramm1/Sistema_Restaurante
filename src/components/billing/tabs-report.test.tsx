@@ -157,3 +157,46 @@ describe("contas fechadas: o que faltava provar (spec 018, US1)", () => {
     expect(sent).toBe(0);
   });
 });
+
+describe("contas fechadas com cortesia e desconto (spec 024, US4-1)", () => {
+  const withReductions = {
+    tabs: [
+      { ...report.tabs[1]!, courtesy: "9.00", discount: "6.80", serviceCharge: "6.12", total: "67.32" },
+      report.tabs[0]!,
+    ],
+    summary: { ...report.summary, courtesy: "9.00", discount: "6.80" },
+  };
+
+  it("colunas Cortesias e Desconto só quando alguma conta do período tem", () => {
+    render(<TabsReport {...withReductions} timezone="America/Sao_Paulo" />);
+    const table = screen.getByRole("table", { name: "Contas fechadas" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Dia", "Mesa", "Abriu", "Fechou", "Quem fechou", "Cortesias", "Desconto", "Taxa", "Total"]);
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((r) => [...r.querySelectorAll("td")].slice(5).map((c) => c.textContent))).toEqual([
+      ["−R$ 9,00", "−R$ 6,80", "R$ 6,12", "R$ 67,32"],
+      ["", "", "R$ 0,90", "R$ 9,90"],
+    ]);
+  });
+
+  it("o resumo soma Cortesias e Descontos antes da taxa", () => {
+    render(<TabsReport {...withReductions} timezone="America/Sao_Paulo" />);
+    const summary = screen.getByRole("region", { name: "Resumo do período" });
+    expect(
+      within(summary)
+        .getAllByRole("row")
+        .map((r) => r.textContent),
+    ).toEqual([
+      "DinheiroR$ 34,70",
+      "PixR$ 50,00",
+      "Cartão de créditoR$ 9,90",
+      "Cortesias−R$ 9,00",
+      "Descontos−R$ 6,80",
+      "Taxa de serviçoR$ 8,60",
+      "Total das contasR$ 94,60",
+    ]);
+  });
+});

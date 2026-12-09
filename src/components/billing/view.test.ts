@@ -42,6 +42,10 @@ const tab: TabView = {
     },
   ],
   subtotal: d("56"),
+  courtesy: d("0"),
+  discount: d("0"),
+  courtesies: [],
+  discountRule: null,
   serviceRate: d("0.1"),
   serviceWaived: false,
   serviceCharge: d("5.6"),
@@ -147,5 +151,42 @@ describe("conta da comanda para a tela (spec 021, FR-006)", () => {
       "Comanda 045 · celular",
     ]);
     expect(tabDetailView(tab).orders[0]).not.toHaveProperty("place");
+  });
+});
+
+describe("cortesia e desconto para a tela (spec 024)", () => {
+  it("sem cortesia nem desconto, os campos não vêm", () => {
+    const v = tabDetailView(tab);
+    expect(v).not.toHaveProperty("courtesy");
+    expect(v).not.toHaveProperty("discount");
+    expect(v).not.toHaveProperty("courtesies");
+    expect(v).not.toHaveProperty("discountRule");
+  });
+
+  it("com cortesia e desconto: valores em texto, cortesias sem quem deu", () => {
+    const v = tabDetailView({
+      ...tab,
+      courtesy: d("28"),
+      discount: d("2.8"),
+      courtesies: [
+        {
+          id: "c1",
+          orderId: "o1",
+          line: 0,
+          quantity: 1,
+          amount: d("28"),
+          reason: "Demora",
+          byName: "Ana",
+          at: at("2026-11-11T23:00:00Z"),
+        },
+      ],
+      discountRule: { kind: "PERCENT", value: d("10"), reason: "Casa" },
+    });
+    expect(v.courtesy).toBe("28.00");
+    expect(v.discount).toBe("2.80");
+    expect(v.courtesies).toEqual([
+      { id: "c1", orderId: "o1", line: 0, quantity: 1, amount: "28.00", reason: "Demora" },
+    ]);
+    expect(v.discountRule).toEqual({ kind: "PERCENT", value: "10", reason: "Casa" });
   });
 });

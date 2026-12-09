@@ -94,7 +94,9 @@ direto no Caixa. Ver
 | Lançar e tirar pagamento; tirar e pôr a taxa da conta; fechar conta | `tab.pay` | Gerente, caixa |
 | Contas fechadas: a lista, cada conta fechada e o resumo por forma de pagamento | `tab.history` | Gerente, caixa |
 | Reabrir conta (com motivo) | `tab.reopen` | Gerente |
-| Configurar a taxa de serviço do restaurante | `tab.settings` | Gerente |
+| Configurar a taxa de serviço do restaurante; desconto máximo do caixa (spec 024) | `tab.settings` | Gerente |
+| Dar e tirar cortesia; dar, trocar e tirar desconto (spec 024) | `tab.discount` | Gerente, caixa (até o desconto máximo do caixa) |
+| Desconto e cortesia sem limite (spec 024) | `tab.discount_any` | Gerente |
 | Consultar pedidos | `order.read` | Gerente, chef, garçom, caixa |
 
 A baixa do estoque pelo pedido não tem permissão própria: acontece quando quem pode mudar a

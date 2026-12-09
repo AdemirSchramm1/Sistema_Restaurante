@@ -10,9 +10,14 @@ import {
   closeTabAction,
   openCardTabAction,
   removePaymentAction,
+  giveCourtesyAction,
+  removeCourtesyAction,
+  removeDiscountAction,
   reopenTabAction,
+  setDiscountAction,
   setServiceWaivedAction,
 } from "@/actions/billing";
+import { DiscountPanel } from "@/components/billing/discount-forms";
 import { CardScanListener } from "@/components/billing/card-scanner";
 import { CloseTabForm, PaymentList } from "@/components/billing/payment-form";
 import { PaymentPanel } from "@/components/billing/payment-panel";
@@ -48,6 +53,8 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
   const t = r.value;
   const view = tabDetailView(t);
   const canPay = t.status === "OPEN" && can(ctx.roles, "tab.pay");
+  // Desconto e cortesia (spec 024): gerente e caixa, só na conta aberta.
+  const canDiscount = t.status === "OPEN" && can(ctx.roles, "tab.discount");
   const canReopen = t.status === "CLOSED" && can(ctx.roles, "tab.reopen");
   const owing = t.remaining.gt(0);
   const owner = tabOwnerLabel({ tableName: t.tableName, cardNumber: t.cardNumber ?? null });
@@ -82,7 +89,15 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
         }
       />
       {t.cardNumber != null && <CardScanListener open={openCardTabAction} />}
-      <TabDetail tab={view} timezone={t.timezone}>
+      <TabDetail
+        tab={view}
+        timezone={t.timezone}
+        courtesyActions={
+          canDiscount
+            ? { give: giveCourtesyAction, remove: removeCourtesyAction, version: t.version }
+            : undefined
+        }
+      >
         {canPay && owing && (
           <Card className="grid gap-3">
             <CardTitle>Receber</CardTitle>
@@ -107,6 +122,16 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
         {canReopen && (
           <Card className="grid gap-3">
             <ReopenTabForm tab={{ id: t.id, version: t.version }} action={reopenTabAction} />
+          </Card>
+        )}
+        {canDiscount && (
+          <Card className="grid gap-3">
+            <CardTitle>Desconto</CardTitle>
+            <DiscountPanel
+              tab={{ ...view, version: t.version, discountRule: view.discountRule ?? undefined }}
+              set={setDiscountAction}
+              remove={removeDiscountAction}
+            />
           </Card>
         )}
         {canPay && (

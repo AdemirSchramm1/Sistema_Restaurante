@@ -9,7 +9,12 @@ import { SessionBar } from "@/components/cash/session-bar";
 import { cashBarView, entryView } from "@/components/cash/view";
 import { Card, CardTitle } from "@/components/ui/card";
 import { getServiceChargeSettings } from "@/application/billing/settings";
-import { openCardTabAction, setServiceChargeRateAction } from "@/actions/billing";
+import {
+  openCardTabAction,
+  setCashierDiscountLimitAction,
+  setServiceChargeRateAction,
+} from "@/actions/billing";
+import { CashierLimitForm } from "@/components/billing/discount-forms";
 import { can } from "@/domain/access/permissions";
 import { OpenTabs, type OpenTabCard } from "@/components/billing/open-tabs";
 import { CardDesk } from "@/components/billing/card-desk";
@@ -112,6 +117,18 @@ export default async function Page({ searchParams }: PageProps<"/caixa">) {
               rate={settings.value.rate?.toString() ?? null}
               version={settings.value.version}
               action={setServiceChargeRateAction}
+            />
+          </div>
+        </details>
+      )}
+      {settings?.ok && (
+        <details className="rounded-lg border border-border p-4">
+          <summary className="cursor-pointer py-2.5 font-medium">Desconto máximo do caixa</summary>
+          <div className="mt-3">
+            <CashierLimitForm
+              limit={settings.value.cashierDiscountLimit.toFixed(2)}
+              version={settings.value.version}
+              action={setCashierDiscountLimitAction}
             />
           </div>
         </details>

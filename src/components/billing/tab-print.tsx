@@ -2,7 +2,7 @@ import { d } from "@/domain/shared/decimal";
 import { tabOwnerLabel } from "@/domain/ordering/order-origin";
 import { brl } from "@/components/ordering/format";
 import { LineChanges } from "@/components/ordering/line-changes";
-import type { TabDetailView } from "./tab-detail";
+import { reductionRows, type TabDetailView } from "./tab-detail";
 import { percent, timeIn } from "./format";
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
@@ -31,7 +31,14 @@ export function TabPrint({
   timezone: string;
   printedAt: string;
 }) {
-  const lines = tab.orders.filter((o) => o.status !== "CANCELLED").flatMap((o) => o.lines);
+  const lines = tab.orders
+    .filter((o) => o.status !== "CANCELLED")
+    .flatMap((o) =>
+      o.lines.map((l, i) => ({
+        ...l,
+        courtesy: tab.courtesies?.find((c) => c.orderId === o.id && c.line === i),
+      })),
+    );
   const paid = d(tab.paid);
   const remaining = d(tab.remaining);
   const date = new Date(printedAt).toLocaleDateString("pt-BR", { timeZone: timezone });
@@ -54,12 +61,16 @@ export function TabPrint({
               <span className="tabular-nums">{brl(d(l.unitPrice).times(l.quantity))}</span>
             </div>
             <LineChanges changes={l.changes} />
+            {l.courtesy && <p>{`Cortesia: ${l.courtesy.quantity} × −${brl(d(l.courtesy.amount))}`}</p>}
           </li>
         ))}
       </ul>
       <table className="w-full">
         <tbody>
           <Row label="Subtotal" value={brl(d(tab.subtotal))} />
+          {reductionRows(tab).map((r) => (
+            <Row key={r.label} {...r} />
+          ))}
           {tab.serviceRate !== null && (
             <Row
               label={`Serviço ${percent(tab.serviceRate)}${tab.serviceWaived ? " (tirado)" : ""}`}

@@ -2,7 +2,15 @@ import type { Deps, Repos } from "../ports";
 import type { RequestContext } from "../context";
 import { authorize, auditStamp } from "../shared";
 import { isId } from "../form-input";
-import type { ClosedTabRow, TabEventRecord, TabPaymentRecord, TabRecord, TabStatus } from "./ports";
+import type {
+  ClosedTabRow,
+  CourtesyRecord,
+  TabDiscountRule,
+  TabEventRecord,
+  TabPaymentRecord,
+  TabRecord,
+  TabStatus,
+} from "./ports";
 import type { OrderLineView } from "../ordering/ports";
 import type { CancelReason, OrderSource, OrderStatus } from "@/domain/ordering/order";
 import {
@@ -19,7 +27,7 @@ import { checkPeriod } from "../ordering/orders";
 import { parseCardInput } from "../ordering/staff-order-input";
 import { checkCardFilter, findCard } from "../ordering/tab-cards";
 import { businessDay } from "@/domain/ordering/business-day";
-import type { Decimal } from "@/domain/shared/decimal";
+import { d, type Decimal } from "@/domain/shared/decimal";
 import { err, ok, type Result } from "@/domain/shared/result";
 
 /** Caixa: contas da mesa (spec 011, US1, US2 e US6; contracts/use-cases.md). */
@@ -74,6 +82,12 @@ export type TabView = {
   version: number;
   orders: TabOrderView[];
   subtotal: Decimal;
+  /** Cortesias e desconto em reais (spec 024). */
+  courtesy: Decimal;
+  discount: Decimal;
+  /** Cortesias ativas, por linha, e o desconto como foi dado (spec 024). */
+  courtesies: CourtesyRecord[];
+  discountRule: TabDiscountRule | null;
   serviceRate: Decimal | null;
   serviceWaived: boolean;
   serviceCharge: Decimal;
@@ -122,17 +136,29 @@ export async function listOpenTabs(
   });
 }
 
+/** Soma das cortesias ativas de pedidos não cancelados (spec 024, US1-5). */
+export function courtesyTotal(
+  courtesies: readonly { orderId: string; amount: Decimal }[],
+  orders: readonly { id: string; status: string }[],
+): Decimal {
+  const cancelled = new Set(orders.filter((o) => o.status === "CANCELLED").map((o) => o.id));
+  return courtesies.filter((c) => !cancelled.has(c.orderId)).reduce((a, c) => a.plus(c.amount), d(0));
+}
+
 /** Conta com tudo o que a tela mostra, aberta ou fechada. Roda na transação de quem chama. */
 export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Result<TabView>> {
   const tab = await repos.tabs.get(id);
   if (!tab) return err("NOT_FOUND");
   const orders = await repos.orders.listForTab(id);
   const payments = await repos.tabs.payments(id);
+  const courtesies = await repos.tabs.courtesies(id);
   const totals = tabTotals({
     orders,
     payments: activePayments(payments),
     serviceRate: tab.serviceRate,
     serviceWaived: tab.serviceWaived,
+    courtesy: courtesyTotal(courtesies, orders),
+    discount: tab.discount,
   });
   const blockers = tab.status === "OPEN" ? closeBlockers(totals, orders) : [];
   const settings = await repos.orderingSettings.get();
@@ -163,6 +189,8 @@ export async function loadTab(deps: Deps, repos: Repos, id: string): Promise<Res
       lines: o.lines,
     })),
     ...totals,
+    courtesies: courtesies.filter((c) => orders.some((o) => o.id === c.orderId && o.status !== "CANCELLED")),
+    discountRule: tab.discount,
     serviceRate: tab.serviceRate,
     serviceWaived: tab.serviceWaived,
     pendingOrders: orders.filter((o) => isPendingOrder(o.status)).length,
@@ -213,16 +241,23 @@ export const activePayments = (payments: { amount: Decimal; removedAt: Date | nu
   payments.map((p) => ({ amount: p.amount, removed: p.removedAt !== null }));
 
 /** Pedidos, pagamentos e totais de agora da conta (já travada por quem chama). */
-export async function currentTotals(repos: Repos, tab: TabRecord, serviceWaived = tab.serviceWaived) {
+export async function currentTotals(
+  repos: Repos,
+  tab: TabRecord,
+  change: { serviceWaived?: boolean; discount?: TabDiscountRule | null; extraCourtesy?: Decimal } = {},
+) {
   const orders = await repos.orders.listForTab(tab.id);
   const payments = await repos.tabs.payments(tab.id);
+  const courtesies = await repos.tabs.courtesies(tab.id);
   const totals = tabTotals({
     orders,
     payments: activePayments(payments),
     serviceRate: tab.serviceRate,
-    serviceWaived,
+    serviceWaived: change.serviceWaived ?? tab.serviceWaived,
+    courtesy: courtesyTotal(courtesies, orders).plus(change.extraCourtesy ?? d(0)),
+    discount: change.discount === undefined ? tab.discount : change.discount,
   });
-  return { orders, payments, totals };
+  return { orders, payments, courtesies, totals };
 }
 
 /**
@@ -245,7 +280,7 @@ export async function setServiceWaived(
     if (tab.serviceRate === null) return err("NO_SERVICE_CHARGE");
     if (tab.serviceWaived === input.waived) return ok(undefined);
     if (input.waived) {
-      const { totals } = await currentTotals(repos, tab, true);
+      const { totals } = await currentTotals(repos, tab, { serviceWaived: true });
       if (totals.remaining.isNegative())
         return err("PAYMENT_EXCEEDS_REMAINING", undefined, {
           total: totals.total.toFixed(2),
@@ -303,6 +338,8 @@ export async function closeTab(
       tab.id,
       {
         subtotal: totals.subtotal,
+        courtesy: totals.courtesy,
+        discount: totals.discount,
         serviceCharge: totals.serviceCharge,
         total: totals.total,
         closedDay: businessDay(audit.at, timezone),
@@ -319,6 +356,7 @@ export async function closeTab(
       kind: "CLOSED",
       details: {
         subtotal: totals.subtotal.toFixed(2),
+        ...reductions(totals),
         serviceCharge: totals.serviceCharge.toFixed(2),
         total: totals.total.toFixed(2),
         paid: totals.paid.toFixed(2),
@@ -338,9 +376,21 @@ export async function closeTab(
   });
 }
 
+/** Cortesias e desconto no histórico, só quando houve (spec 024): o histórico antigo fica igual. */
+const reductions = (t: { courtesy: Decimal; discount: Decimal }) => ({
+  ...(t.courtesy.isZero() ? {} : { courtesy: t.courtesy.toFixed(2) }),
+  ...(t.discount.isZero() ? {} : { discount: t.discount.toFixed(2) }),
+});
+
 export type ClosedTabsReport = {
   tabs: ClosedTabRow[];
-  summary: { byMethod: { method: PaymentMethod; amount: Decimal }[]; serviceCharge: Decimal; total: Decimal };
+  summary: {
+    byMethod: { method: PaymentMethod; amount: Decimal }[];
+    serviceCharge: Decimal;
+    discount: Decimal;
+    courtesy: Decimal;
+    total: Decimal;
+  };
 };
 
 /**
@@ -405,6 +455,7 @@ export async function reopenTab(
       details: {
         previous: {
           subtotal: before.subtotal.toFixed(2),
+          ...reductions(before),
           serviceCharge: before.serviceCharge.toFixed(2),
           total: before.total.toFixed(2),
           closedAt: tab.closedAt!.toISOString(),

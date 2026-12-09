@@ -113,7 +113,9 @@ describe("Server Actions conferem a sessão no servidor", () => {
 });
 
 describe("casos de uso com usuário logado conferem a permissão", () => {
-  const CHECKS = ["authorize", "withMenuAccess", "move"];
+  // `withOpenTab` (spec 024, `billing/discounts.ts`) chama `authorize` com `tab.discount` antes de
+  // travar a conta, como `withMenuAccess` faz com o acesso do cardápio.
+  const CHECKS = ["authorize", "withMenuAccess", "move", "withOpenTab"];
   /**
    * Ajudantes que não são entrada: rodam dentro de um caso de uso que já conferiu a permissão (por
    * isso recebem `repos`, a transação aberta), ou só montam dados a partir do contexto.

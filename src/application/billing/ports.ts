@@ -2,6 +2,7 @@ import type { Result } from "@/domain/shared/result";
 import type { Decimal } from "@/domain/shared/decimal";
 import type { PaymentMethod } from "@/domain/billing/payment";
 import type { TabOrder, TabPayment } from "@/domain/billing/tab";
+import type { TabDiscount } from "@/domain/billing/discount";
 import type { TabMode } from "@/domain/ordering/tab-mode";
 import type { Audit } from "../access/ports";
 
@@ -15,10 +16,45 @@ export type TabEventKind =
   | "SERVICE_WAIVED"
   | "SERVICE_RESTORED"
   | "CLOSED"
-  | "REOPENED";
+  | "REOPENED"
+  | "COURTESY_GIVEN"
+  | "COURTESY_REMOVED"
+  | "DISCOUNT_SET"
+  | "DISCOUNT_REMOVED";
 
-/** Valores gravados no fechamento (retrato para a consulta). */
-export type ClosedTotals = { subtotal: Decimal; serviceCharge: Decimal; total: Decimal };
+/** Valores gravados no fechamento (retrato para a consulta); desconto e cortesias desde a spec 024. */
+export type ClosedTotals = {
+  subtotal: Decimal;
+  courtesy: Decimal;
+  discount: Decimal;
+  serviceCharge: Decimal;
+  total: Decimal;
+};
+
+/** Desconto ativo da conta, com o motivo (spec 024). */
+export type TabDiscountRule = TabDiscount & { reason: string };
+
+/** Cortesia ativa de uma linha (spec 024): a linha é o pedido e a posição dela no pedido. */
+export type CourtesyRecord = {
+  id: string;
+  orderId: string;
+  line: number;
+  quantity: number;
+  /** Preço unitário da linha × quantidade. */
+  amount: Decimal;
+  reason: string;
+  byName: string | null;
+  at: Date;
+};
+
+/** A linha do pedido na conta, para dar cortesia: id, quantidade, preço, produto e situação do pedido. */
+export type CourtesyLine = {
+  id: string;
+  quantity: number;
+  unitPrice: Decimal;
+  productName: string;
+  orderStatus: TabOrder["status"];
+};
 
 /** Dono da conta (spec 021): a mesa ("Conta por mesa") ou a comanda ("Comanda"), nunca os dois. */
 export type TabOwner = {
@@ -34,6 +70,7 @@ export type TabRecord = TabOwner & {
   openedAt: Date;
   serviceRate: Decimal | null;
   serviceWaived: boolean;
+  discount: TabDiscountRule | null;
   closedAt: Date | null;
   closedByName: string | null;
   closedDay: string | null;
@@ -73,6 +110,9 @@ export type OpenTabRow = TabOwner & {
   version: number;
   orders: OpenTabOrder[];
   payments: TabPayment[];
+  /** Cortesias ativas de pedidos não cancelados, somadas (spec 024). */
+  courtesy: Decimal;
+  discount: TabDiscount | null;
 };
 
 export type ClosedTabRow = TabOwner & {
@@ -82,6 +122,8 @@ export type ClosedTabRow = TabOwner & {
   closedDay: string;
   closedByName: string | null;
   subtotal: Decimal;
+  courtesy: Decimal;
+  discount: Decimal;
   serviceCharge: Decimal;
   total: Decimal;
 };
@@ -150,6 +192,22 @@ export interface TabRepo {
   addEvent(e: NewTabEvent): Promise<void>;
   /** Na conta já travada; +1 na versão. */
   setServiceWaived(id: string, waived: boolean, audit: Audit): Promise<void>;
+  /** Cortesias ativas da conta, na ordem dos pedidos e das linhas (spec 024). */
+  courtesies(tabId: string): Promise<CourtesyRecord[]>;
+  /** A linha `line` (posição) do pedido `orderId`, se o pedido é desta conta. */
+  courtesyLine(tabId: string, orderId: string, line: number): Promise<CourtesyLine | null>;
+  /**
+   * Na conta já travada, depois de conferir que a linha não tem cortesia; o banco garante uma ativa
+   * por linha (`tab_courtesies_one_active`).
+   */
+  insertCourtesy(
+    c: { id: string; tabId: string; orderLineId: string; quantity: number; reason: string },
+    audit: Audit,
+  ): Promise<void>;
+  /** Marca como tirada a cortesia ativa desta conta; falso se não há. */
+  removeCourtesy(tabId: string, id: string, audit: Audit): Promise<boolean>;
+  /** Na conta já travada; +1 na versão. Nulo tira o desconto. */
+  setDiscount(id: string, discount: TabDiscountRule | null, audit: Audit): Promise<void>;
   /** `cashSessionId`: turno do caixa aberto na hora de fechar; nulo se não há (conta de R$ 0,00). */
   close(
     id: string,
@@ -167,7 +225,12 @@ export interface TabRepo {
   paidByMethod(filter: TabFilter): Promise<{ method: PaymentMethod; amount: Decimal }[]>;
 }
 
-export type BillingSettings = { serviceChargeRate: Decimal | null; version: number };
+export type BillingSettings = {
+  serviceChargeRate: Decimal | null;
+  /** Desconto + cortesia que o caixa dá sem o gerente, em % do subtotal (spec 024). */
+  cashierDiscountLimit: Decimal;
+  version: number;
+};
 
 export interface BillingSettingsRepo {
   get(): Promise<BillingSettings>;
@@ -177,6 +240,7 @@ export interface BillingSettingsRepo {
    */
   forOrder(): Promise<{ serviceChargeRate: Decimal | null; tabMode: TabMode }>;
   setServiceChargeRate(rate: Decimal | null, version: number, audit: Audit): Promise<Result<void>>;
+  setCashierDiscountLimit(limit: Decimal, version: number, audit: Audit): Promise<Result<void>>;
 }
 
 export type BillingRepos = { tabs: TabRepo; billingSettings: BillingSettingsRepo };

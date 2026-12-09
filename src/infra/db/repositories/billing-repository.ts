@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, gte, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type {
   BillingSettingsRepo,
   ClosedTabRow,
+  CourtesyRecord,
   OpenTabRow,
   TabFilter,
   TabPaymentRecord,
@@ -11,12 +12,16 @@ import type {
 } from "@/application/billing/ports";
 import { d } from "@/domain/shared/decimal";
 import { err, ok } from "@/domain/shared/result";
+import type { DiscountKind } from "@/domain/billing/discount";
 import type { Tx } from "../db";
 import {
   diningTables,
+  orderLines,
   orders,
+  recipes,
   restaurants,
   tabCards,
+  tabCourtesies,
   tabEvents,
   tabPaymentRemovals,
   tabPayments,
@@ -28,6 +33,7 @@ import { dec, isUniqueViolation, str, withSavepoint } from "./util";
 const closer = alias(users, "closer");
 const payer = alias(users, "payer");
 const remover = alias(users, "remover");
+const giver = alias(users, "giver");
 
 export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): TabRepo {
   const tabSelect = () =>
@@ -54,12 +60,22 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
     openedAt: t.openedAt,
     serviceRate: dec(t.serviceRate),
     serviceWaived: t.serviceWaived,
+    discount:
+      t.discountKind && t.discountValue && t.discountReason
+        ? { kind: t.discountKind, value: d(t.discountValue), reason: t.discountReason }
+        : null,
     closedAt: t.closedAt,
     closedByName,
     closedDay: t.closedDay,
     closedTotals:
       t.subtotal && t.serviceCharge && t.total
-        ? { subtotal: d(t.subtotal), serviceCharge: d(t.serviceCharge), total: d(t.total) }
+        ? {
+            subtotal: d(t.subtotal),
+            courtesy: d(t.courtesy),
+            discount: d(t.discount),
+            serviceCharge: d(t.serviceCharge),
+            total: d(t.total),
+          }
         : null,
     version: t.version,
   });
@@ -117,7 +133,14 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
     // A conta é da mesa ou da comanda; cada pedido diz a mesa onde foi feito (spec 021).
     const r = await tx.execute(sql`
       select t.id, t.table_id, d.name as table_name, t.card_id, c.number as card_number,
-             t.opened_at, t.service_rate, t.service_waived, t.version,
+             t.opened_at, t.service_rate, t.service_waived, t.version, t.discount_kind, t.discount_value,
+             -- Cortesias ativas de pedidos não cancelados (spec 024).
+             coalesce((select sum(l.unit_price * tc.quantity)
+                         from ${tabCourtesies} tc
+                         join ${orderLines} l on l.id = tc.order_line_id
+                         join ${orders} co on co.id = l.order_id
+                        where tc.tab_id = t.id and tc.removed_at is null and co.status <> 'CANCELLED'), 0)::text
+               as courtesy,
              coalesce((select json_agg(json_build_object('status', o.status, 'total', o.total::text,
                                                          'tableId', o.table_id, 'tableName', od.name)
                                        order by o.submitted_at, o.number)
@@ -143,6 +166,9 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         service_rate: string | null;
         service_waived: boolean;
         version: number;
+        discount_kind: DiscountKind | null;
+        discount_value: string | null;
+        courtesy: string;
         orders: {
           status: OpenTabRow["orders"][number]["status"];
           total: string;
@@ -168,6 +194,11 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         tableName: o.tableName,
       })),
       payments: row.payments.map((p) => ({ amount: d(p.amount), removed: p.removed })),
+      courtesy: d(row.courtesy),
+      discount:
+        row.discount_kind && row.discount_value
+          ? { kind: row.discount_kind, value: d(row.discount_value) }
+          : null,
     }));
   }
 
@@ -334,12 +365,87 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       await bump(id, audit.at, audit.by, { serviceWaived: waived });
     },
 
+    async courtesies(tabId) {
+      const rows = await tx
+        .select({
+          c: tabCourtesies,
+          orderId: orderLines.orderId,
+          line: orderLines.position,
+          unitPrice: orderLines.unitPrice,
+          byName: giver.name,
+        })
+        .from(tabCourtesies)
+        .innerJoin(orderLines, eq(orderLines.id, tabCourtesies.orderLineId))
+        .innerJoin(orders, eq(orders.id, orderLines.orderId))
+        .leftJoin(giver, eq(giver.id, tabCourtesies.createdBy))
+        .where(and(eq(tabCourtesies.tabId, tabId), isNull(tabCourtesies.removedAt)))
+        .orderBy(asc(orders.submittedAt), asc(orders.number), asc(orderLines.position));
+      return rows.map((r): CourtesyRecord => ({
+        id: r.c.id,
+        orderId: r.orderId,
+        line: r.line,
+        quantity: r.c.quantity,
+        amount: d(r.unitPrice).times(r.c.quantity),
+        reason: r.c.reason,
+        byName: r.byName,
+        at: r.c.createdAt,
+      }));
+    },
+
+    async courtesyLine(tabId, orderId, line) {
+      const [r] = await tx
+        .select({
+          id: orderLines.id,
+          quantity: orderLines.quantity,
+          unitPrice: orderLines.unitPrice,
+          productName: recipes.name,
+          orderStatus: orders.status,
+        })
+        .from(orderLines)
+        .innerJoin(orders, eq(orders.id, orderLines.orderId))
+        .innerJoin(recipes, eq(recipes.id, orderLines.recipeId))
+        .where(and(eq(orders.id, orderId), eq(orders.tabId, tabId), eq(orderLines.position, line)));
+      return r ? { ...r, unitPrice: d(r.unitPrice) } : null;
+    },
+
+    async insertCourtesy(c, audit) {
+      await tx.insert(tabCourtesies).values({
+        id: c.id,
+        restaurantId,
+        createdAt: audit.at,
+        createdBy: audit.by,
+        tabId: c.tabId,
+        orderLineId: c.orderLineId,
+        quantity: c.quantity,
+        reason: c.reason,
+      });
+    },
+
+    async removeCourtesy(tabId, id, audit) {
+      const r = await tx
+        .update(tabCourtesies)
+        .set({ removedAt: audit.at, removedBy: audit.by })
+        .where(and(eq(tabCourtesies.id, id), eq(tabCourtesies.tabId, tabId), isNull(tabCourtesies.removedAt)))
+        .returning({ id: tabCourtesies.id });
+      return r.length > 0;
+    },
+
+    async setDiscount(id, discount, audit) {
+      await bump(id, audit.at, audit.by, {
+        discountKind: discount?.kind ?? null,
+        discountValue: discount?.value.toFixed(2) ?? null,
+        discountReason: discount?.reason ?? null,
+      });
+    },
+
     async close(id, s, audit) {
       await bump(id, audit.at, audit.by, {
         status: "CLOSED",
         closedAt: audit.at,
         closedBy: audit.by,
         closedDay: s.closedDay,
+        courtesy: s.courtesy.toFixed(2),
+        discount: s.discount.toFixed(2),
         subtotal: s.subtotal.toFixed(2),
         serviceCharge: s.serviceCharge.toFixed(2),
         total: s.total.toFixed(2),
@@ -377,6 +483,8 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
             subtotal: null,
             serviceCharge: null,
             total: null,
+            courtesy: "0",
+            discount: "0",
           }),
         );
         return ok(undefined);
@@ -422,11 +530,15 @@ export function billingSettingsRepository(tx: Tx, restaurantId: string): Billing
   return {
     async get() {
       const [r] = await tx
-        .select({ rate: restaurants.serviceChargeRate, version: restaurants.version })
+        .select({
+          rate: restaurants.serviceChargeRate,
+          limit: restaurants.cashierDiscountLimit,
+          version: restaurants.version,
+        })
         .from(restaurants)
         .where(eq(restaurants.id, restaurantId));
       if (!r) throw new Error("restaurante não encontrado");
-      return { serviceChargeRate: dec(r.rate), version: r.version };
+      return { serviceChargeRate: dec(r.rate), cashierDiscountLimit: d(r.limit), version: r.version };
     },
     async forOrder() {
       const [r] = await tx
@@ -441,6 +553,19 @@ export function billingSettingsRepository(tx: Tx, restaurantId: string): Billing
       const r = await tx
         .update(restaurants)
         .set({ serviceChargeRate: str(rate), version: version + 1, updatedAt: audit.at, updatedBy: audit.by })
+        .where(and(eq(restaurants.id, restaurantId), eq(restaurants.version, version)))
+        .returning({ id: restaurants.id });
+      return r.length ? ok(undefined) : err("STALE_RECORD");
+    },
+    async setCashierDiscountLimit(limit, version, audit) {
+      const r = await tx
+        .update(restaurants)
+        .set({
+          cashierDiscountLimit: limit.toFixed(2),
+          version: version + 1,
+          updatedAt: audit.at,
+          updatedBy: audit.by,
+        })
         .where(and(eq(restaurants.id, restaurantId), eq(restaurants.version, version)))
         .returning({ id: restaurants.id });
       return r.length ? ok(undefined) : err("STALE_RECORD");

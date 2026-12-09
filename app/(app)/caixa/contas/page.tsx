@@ -107,6 +107,8 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
             closedAt: t.closedAt.toISOString(),
             closedByName: t.closedByName,
             subtotal: t.subtotal.toFixed(2),
+            courtesy: t.courtesy.toFixed(2),
+            discount: t.discount.toFixed(2),
             serviceCharge: t.serviceCharge.toFixed(2),
             total: t.total.toFixed(2),
           }))}
@@ -115,6 +117,8 @@ export default async function Page({ searchParams }: PageProps<"/caixa/contas">)
               method: m.method,
               amount: m.amount.toFixed(2),
             })),
+            courtesy: r.value.summary.courtesy.toFixed(2),
+            discount: r.value.summary.discount.toFixed(2),
             serviceCharge: r.value.summary.serviceCharge.toFixed(2),
             total: r.value.summary.total.toFixed(2),
           }}

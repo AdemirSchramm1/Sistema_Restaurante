@@ -77,6 +77,8 @@ export function SessionReport({ report: r, print = false }: { report: SessionRep
             <Methods rows={r.receivedByMethod} />
             <Row label="Total recebido" value={brl(r.received)} strong />
             <Row label="Taxa de serviço das contas fechadas no turno" value={brl(r.serviceCharge)} />
+            {r.discount && <Row label="Descontos das contas fechadas no turno" value={brl(r.discount)} />}
+            {r.courtesy && <Row label="Cortesias das contas fechadas no turno" value={brl(r.courtesy)} />}
           </tbody>
         </table>
         {r.removedFromOtherSessions.length > 0 && (
