@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { boolean, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tabelas do Better Auth (ADR 0003). Sem restaurant_id: o vínculo fica em `memberships`.
 
@@ -52,6 +52,23 @@ export const verifications = pgTable("verifications", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const emailSendKindEnum = pgEnum("email_send_kind", ["CONFIRMATION"]);
+
+/**
+ * E-mails de confirmação enviados, por endereço (spec 025, US3). Só inserção: é o que conta o limite de
+ * 5 em 30 dias. Global, como as tabelas do Better Auth: o e-mail sai antes de a pessoa entrar.
+ */
+export const emailSends = pgTable(
+  "email_sends",
+  {
+    id: uuid("id").primaryKey(),
+    email: text("email").notNull(),
+    kind: emailSendKindEnum("kind").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("email_sends_email_kind_sent_at").on(t.email, t.kind, t.sentAt)],
+);
 
 /**
  * Relações para o Better Auth ler sessão e usuário numa consulta (`advanced.database.joins`, spec

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Page } from "@playwright/test";
-import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
+import { lastMailTo, PASSWORD, signUp, submitSignUp, uniqueEmail } from "./helpers";
 import {
   createTables,
   customize,
@@ -34,10 +34,21 @@ async function seriousViolations(page: Page) {
 }
 
 test("páginas públicas sem falhas graves de acessibilidade", async ({ page }) => {
-  for (const path of ["/entrar", "/criar-conta", "/recuperar-senha"]) {
+  for (const path of [
+    "/entrar",
+    "/criar-conta",
+    "/recuperar-senha",
+    "/confirmar-email",
+    "/confirmar-email?error=INVALID_TOKEN",
+  ]) {
     await page.goto(path);
     expect(await seriousViolations(page), path).toEqual([]);
   }
+});
+
+test("Confira seu e-mail sem falhas graves (spec 025)", async ({ page }) => {
+  await submitSignUp(page, uniqueEmail("dono"));
+  expect(await seriousViolations(page)).toEqual([]);
 });
 
 test("convite, nova senha, sem acesso, página não encontrada e turno impresso sem falhas graves (validação D1.1)", async ({

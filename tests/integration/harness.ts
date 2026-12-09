@@ -60,6 +60,7 @@ const TABLES = [
   "item_subgroups",
   "item_groups",
   "invitations",
+  "email_sends",
   "membership_roles",
   "memberships",
   "restaurants",
@@ -142,6 +143,8 @@ export async function addMember(
     name,
   });
   if (!created.ok) throw new Error("createUser falhou");
+  // Como no aceite do convite (spec 025, US2).
+  await env.deps.auth.markEmailVerified(created.value.userId);
   const membershipId = env.deps.ids.next();
   await env.deps.tenant(manager.restaurantId, async (repos) => {
     await repos.members.create(

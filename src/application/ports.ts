@@ -42,6 +42,18 @@ export interface QrRenderer {
 export interface AuthService {
   createUser(input: { email: string; password: string; name: string }): Promise<Result<{ userId: string }>>;
   deleteUser(userId: string): Promise<void>;
+  /** Pede o e-mail de confirmação (spec 025). Não faz nada se o e-mail não existe ou já está confirmado. */
+  sendEmailConfirmation(email: string): Promise<void>;
+  /** Marca o e-mail como confirmado: o convite aceito já provou a caixa (spec 025, US2). */
+  markEmailVerified(userId: string): Promise<void>;
+}
+
+/** E-mails de confirmação enviados, por endereço (spec 025, US3). Só inserção. */
+export interface EmailSendLog {
+  /** Grava o envio se o endereço ainda está abaixo do limite na janela, numa trava só. Diz se gravou. */
+  tryRecordConfirmation(email: string): Promise<boolean>;
+  /** Quantos e-mails de confirmação saíram para o endereço na janela. */
+  confirmationsInWindow(email: string): Promise<number>;
 }
 
 export type AuditAction = "CREATE" | "UPDATE" | "DEACTIVATE" | "REACTIVATE" | "DENIED";
@@ -183,6 +195,7 @@ export type Deps = {
   ids: IdGenerator;
   mailer: Mailer;
   auth: AuthService;
+  emailSends: EmailSendLog;
   tokens: TokenService;
   qr: QrRenderer;
   /** Fotos do cardápio (spec 013). */

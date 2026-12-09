@@ -12,7 +12,7 @@
 | Acesso a dados | Drizzle ORM + drizzle-kit ([ADR 0001](adr/0001-orm-drizzle.md)) |
 | Validação | Zod (entrada de formulários, Server Actions e rotas) |
 | Decimais | `decimal.js` no TS; `numeric(p,s)` no PostgreSQL |
-| Autenticação | Better Auth, e-mail e senha; papéis em tabelas do domínio ([ADR 0003](adr/0003-auth-better-auth.md)) |
+| Autenticação | Better Auth, e-mail e senha; papéis em tabelas do domínio ([ADR 0003](adr/0003-auth-better-auth.md)); e-mail confirmado para entrar, até 5 e-mails de confirmação por endereço em 30 dias ([ADR 0008](adr/0008-confirmacao-de-email.md)) |
 | Testes | Vitest, Testing Library, PostgreSQL em container (Testcontainers), Playwright |
 | Deploy | Vercel (preview por PR, produção na `main`) |
 | CI | GitHub Actions: formatação, lint, typecheck, testes com régua de cobertura, ponta a ponta com axe |

@@ -84,6 +84,8 @@ const signed = unwrap(
     { channel: "test" },
   ),
 );
+// Atalho de teste: o dono confirmaria o e-mail pelo link (spec 025); aqui já nasce confirmado.
+await deps.auth.markEmailVerified(signed.userId);
 const m: RequestContext = { ...signed, roles: ["MANAGER"], origin: { channel: "test" } };
 const audit = () => ({ at: deps.clock.now(), by: m.userId });
 
@@ -98,6 +100,8 @@ unwrap(
 
 async function member(who: string, name: string, roles: Role[]) {
   const user = unwrap(await deps.auth.createUser({ email: email(who), password: PASSWORD, name }));
+  // Como no aceite do convite (spec 025, US2).
+  await deps.auth.markEmailVerified(user.userId);
   unwrap(
     await deps.tenant(m.restaurantId, async (repos) => {
       await repos.members.create({ id: deps.ids.next(), userId: user.userId, roles }, audit());

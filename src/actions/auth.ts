@@ -5,12 +5,17 @@ import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { serverDeps } from "@/infra/server";
 import { signUpRestaurant } from "@/application/access/sign-up-restaurant";
+import { resendEmailConfirmation } from "@/application/access/email-confirmation";
 import { requestOrigin, toState, type ActionState } from "./_session";
-import { err } from "@/domain/shared/result";
+import { err, ok } from "@/domain/shared/result";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-export async function signUpAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+/** Cria a conta e não entra: a tela mostra "Confira seu e-mail" com o endereço (spec 025, US1). */
+export async function signUpAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState<{ email: string }>> {
   const deps = serverDeps();
   const r = await signUpRestaurant(
     deps,
@@ -23,7 +28,15 @@ export async function signUpAction(_prev: ActionState, form: FormData): Promise<
     await requestOrigin(),
   );
   if (!r.ok) return toState(r);
-  redirect("/estoque/itens");
+  return toState(ok({ email: text(form, "email").trim().toLowerCase() }));
+}
+
+/** Botão **Reenviar e-mail** (rota pública, spec 025, US3). */
+export async function resendEmailConfirmationAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  return toState(await resendEmailConfirmation(serverDeps(), text(form, "email")));
 }
 
 export async function signInAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -33,12 +46,17 @@ export async function signInAction(_prev: ActionState, form: FormData): Promise<
       headers: await headers(),
     });
   } catch (e) {
-    if (e instanceof APIError)
+    if (e instanceof APIError) {
+      // Senha certa, e-mail sem confirmar: o Better Auth já mandou um link novo, dentro do limite
+      // (spec 025, US1). Senha errada não chega aqui: não diz se o e-mail existe.
+      if ((e.body as { code?: string } | undefined)?.code === "EMAIL_NOT_VERIFIED")
+        return toState(err("EMAIL_NOT_VERIFIED"));
       return {
         ok: false,
         error: { code: "VALIDATION", message: "E-mail ou senha incorretos." },
         at: Date.now(),
       };
+    }
     throw e;
   }
   // A primeira tela depende do papel (garçom não vê o estoque).

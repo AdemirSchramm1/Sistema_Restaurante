@@ -37,6 +37,8 @@ import { publicOrderingLookups } from "./db/public-ordering";
 import { createAuth, type Auth } from "./auth/auth";
 import { betterAuthService } from "./auth/auth-service";
 import { cryptoTokens } from "./tokens";
+import { emailSendLog } from "./db/repositories/email-send-log";
+import { deliverEmailConfirmation } from "@/application/access/email-confirmation";
 import { qrSvg } from "./qr";
 
 class Rollback<T> extends Error {
@@ -129,12 +131,16 @@ export type DepsConfig = {
 
 export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
   const clock = cfg.clock ?? systemClock;
+  const emailSends = emailSendLog(cfg.db, clock, uuidIds);
   const betterAuth = createAuth({
     db: cfg.db,
     mailer: cfg.mailer,
     baseURL: cfg.appUrl,
     secret: cfg.authSecret,
     plugins: cfg.authPlugins,
+    sendEmailConfirmation: async (m) => {
+      await deliverEmailConfirmation({ emailSends, mailer: cfg.mailer }, m);
+    },
   });
   return {
     clock,
@@ -142,6 +148,7 @@ export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
     mailer: cfg.mailer,
     appUrl: cfg.appUrl,
     auth: betterAuthService(betterAuth, cfg.db),
+    emailSends,
     tokens: cryptoTokens,
     qr: { svg: qrSvg },
     photos: cfg.photos,
