@@ -66,6 +66,7 @@ const TABLES = [
   "sessions",
   "accounts",
   "verifications",
+  "rate_limits",
   "users",
 ];
 

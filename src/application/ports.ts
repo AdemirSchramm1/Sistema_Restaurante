@@ -38,6 +38,19 @@ export interface QrRenderer {
   svg(url: string): Promise<string>;
 }
 
+/** Resultado de uma tentativa contada (spec 023). `retryAfterSeconds` é 0 quando passou. */
+export type AttemptVerdict = { allowed: boolean; retryAfterSeconds: number };
+
+/** Contagem de tentativas em janela fixa, compartilhada por todas as instâncias (spec 023). */
+export interface AttemptLimiter {
+  /** Conta uma tentativa e diz se ela cabe no limite. */
+  consume(key: string, rule: { windowSeconds: number; max: number }): Promise<AttemptVerdict>;
+  /** Devolve uma tentativa contada (sem passar de zero). */
+  release(key: string): Promise<void>;
+  /** Apaga a contagem da chave. */
+  reset(key: string): Promise<void>;
+}
+
 /** Criação de login (Better Auth em produção). */
 export interface AuthService {
   createUser(input: { email: string; password: string; name: string }): Promise<Result<{ userId: string }>>;
@@ -188,6 +201,8 @@ export type Deps = {
   /** Fotos do cardápio (spec 013). */
   photos: { processor: PhotoProcessor; storage: PhotoStorage };
   global: GlobalLookups;
+  /** Limites de tentativas das telas públicas (spec 023). */
+  attempts: AttemptLimiter;
   appUrl: string;
   /** Roda `fn` numa transação do restaurante. Se `fn` devolver erro, a transação é desfeita. */
   tenant<T>(restaurantId: string, fn: (repos: Repos) => Promise<Result<T>>): Promise<Result<T>>;

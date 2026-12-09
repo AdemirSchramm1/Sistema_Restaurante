@@ -327,3 +327,21 @@ describe("celular pela comanda (spec 021, US6): o cliente está com o cartão na
     );
   });
 });
+
+describe("mensagens do login e dos limites de tentativas (spec 023, FR-002)", () => {
+  it("senha errada e e-mail sem conta têm a mesma mensagem", () => {
+    expect(messageFor({ code: "INVALID_CREDENTIALS" })).toBe("E-mail ou senha incorretos.");
+  });
+
+  it("muitas tentativas diz quantos minutos faltam, arredondando para cima", () => {
+    expect(messageFor({ code: "TOO_MANY_ATTEMPTS", details: { retryAfterSeconds: 30 } })).toBe(
+      "Muitas tentativas. Tente de novo em 1 minuto.",
+    );
+    expect(messageFor({ code: "TOO_MANY_ATTEMPTS", details: { retryAfterSeconds: 14 * 60 + 5 } })).toBe(
+      "Muitas tentativas. Tente de novo em 15 minutos.",
+    );
+    expect(messageFor({ code: "TOO_MANY_ATTEMPTS" })).toBe(
+      "Muitas tentativas. Espere alguns minutos e tente de novo.",
+    );
+  });
+});

@@ -36,6 +36,7 @@ import { menuBoardRepository } from "./db/repositories/menu-repository";
 import { publicOrderingLookups } from "./db/public-ordering";
 import { createAuth, type Auth } from "./auth/auth";
 import { betterAuthService } from "./auth/auth-service";
+import { pgAttemptLimiter } from "./rate-limit/pg-attempt-limiter";
 import { cryptoTokens } from "./tokens";
 import { qrSvg } from "./qr";
 
@@ -124,17 +125,22 @@ export type DepsConfig = {
   appUrl: string;
   authSecret: string;
   authPlugins?: BetterAuthPlugin[];
+  /** Tarefas depois da resposta (spec 023): `after()` do Next no servidor. */
+  authBackground?: (task: Promise<unknown>) => void;
   photos: Deps["photos"];
 };
 
 export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
   const clock = cfg.clock ?? systemClock;
+  const attempts = pgAttemptLimiter(cfg.db, clock);
   const betterAuth = createAuth({
     db: cfg.db,
     mailer: cfg.mailer,
     baseURL: cfg.appUrl,
     secret: cfg.authSecret,
     plugins: cfg.authPlugins,
+    attempts,
+    background: cfg.authBackground,
   });
   return {
     clock,
@@ -146,6 +152,7 @@ export function makeDeps(cfg: DepsConfig): Deps & { betterAuth: Auth } {
     qr: { svg: qrSvg },
     photos: cfg.photos,
     global: globalLookups(cfg.db),
+    attempts,
     betterAuth,
     async tenant(restaurantId, fn) {
       try {
