@@ -94,6 +94,11 @@ Instagram nem material de venda.
   cardápio do cliente). Pesos 500, 600 e 700.
 - As duas vêm do `next/font` (`app/layout.tsx`): baixadas no build e servidas pelo próprio domínio,
   sem chamada ao Google quando a tela abre e sem salto de layout.
+- As duas são arquivos variáveis: declare **sem lista de `weight`**, para virar uma só face com a
+  faixa de pesos (Space Grotesk `300 700`). Uma face por peso apontando para o mesmo arquivo fazia o
+  Chromium às vezes desenhar o título 600 perto de 590, e a imagem de referência do cardápio escuro
+  falhava na CI de vez em quando. O teste "a fonte dos títulos é uma só face variável" em
+  `tests/screens/smoke.spec.ts` guarda isso.
 
 ### Forma
 
