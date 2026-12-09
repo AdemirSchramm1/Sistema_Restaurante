@@ -110,13 +110,21 @@ Convenção: o `describe` cita o documento de produto de onde a regra vem.
   `test:mutation` já cobre `src/domain/audit/` e a regra da aprovação em `inventory/movement.ts`.
   Um teste (`operation-types.test.ts`) lê o código e falha se uma entidade gravada na trilha não
   tiver tipo de operação no relatório.
+- **Acesso e base dos casos de uso (feature 026): 100%, e nada sem portão.** `pnpm test:access`
+  exige 100% de linhas, desvios, funções e instruções em `src/application/access/**`, em
+  `shared.ts`, `shell.ts` e `screen-stamp.ts` e nos repositórios de acesso, do casco, do carimbo e
+  `util.ts`. `src/application/coverage-gates.test.ts` falha se um arquivo de `src/application` ou de
+  `src/infra/db/repositories` não entrar no `include` de nenhum portão: caso de uso novo nasce com
+  portão. Falha no meio (escrita que lança erro, linha que some, transação recusada) se testa contra
+  o PostgreSQL de verdade com `tests/integration/access/faults.ts`, que troca uma função do
+  repositório dentro da transação.
 - **As telas também têm teste**: a matriz de 9 tamanhos × 2 modos de cor × 2 motores, com
   asserções de layout e comparação de imagem. Ver [05-testes-de-tela.md](05-testes-de-tela.md).
 - A CI roda em todo PR, com os jobs em paralelo: **estatico** (`format:check`, `lint`,
   `typecheck`), **unidade** (`test:unit`), **mutacao** (`test:mutation` em 2 partes: estoque e fornecedores, e o
-  resto do domínio), **integracao** (9 partes, cada uma com o seu banco: `test:menu`; `test:cash` e
-  `test:staff`; `test:billing`; `test:stock`; `test:orders`; `test:audit`, cada portão com os testes
-  do seu escopo; e `todos-1` a `todos-3`, que rodam todos os testes de integração divididos com
+  resto do domínio), **integracao** (11 partes, cada uma com o seu banco: `test:menu`; `test:cash` e
+  `test:staff`; `test:billing`; `test:stock`; `test:orders`; `test:audit`; `test:comandas`;
+  `test:access`, cada portão com os testes do seu escopo; e `todos-1` a `todos-3`, que rodam todos os testes de integração divididos com
   `--shard`), **e2e** (`test:e2e` com o axe) e **telas**
   (`test:screens` em 8 partes: 2 motores × cardápio do cliente claro, escuro, telas da operação e o
   resto dos arquivos).

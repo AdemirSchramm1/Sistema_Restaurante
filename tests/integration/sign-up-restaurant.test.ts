@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { ownerTestDb, testEnv } from "./harness";
 import { signUpRestaurant } from "../../src/application/access/sign-up-restaurant";
 import { DEFAULT_GROUP_TREE } from "../../src/domain/inventory/default-tree";
+import { refusingTenant, withRepos } from "./access/faults";
 
 const input = {
   restaurantName: "Cantina da Praça",
@@ -76,5 +77,67 @@ describe("criar a conta do restaurante (spec 001, US5.1)", () => {
     const r = await signUpRestaurant(env.deps, { ...input, password: "123" }, { channel: "test" });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe("WEAK_PASSWORD");
+  });
+});
+
+/** Spec 026, US2: validações, corrida e compensação do cadastro. */
+describe("criar a conta do restaurante: recusas e falhas no meio (spec 026)", () => {
+  const origin = { channel: "test" } as const;
+  const usersWith = async (email: string) =>
+    (await ownerTestDb().execute(sql`select count(*)::int as n from users where email = ${email}`)).rows[0]!
+      .n;
+  const restaurantCount = async () =>
+    (await ownerTestDb().execute(sql`select count(*)::int as n from restaurants`)).rows[0]!.n;
+
+  it("nome do restaurante com menos de 2 ou mais de 120 letras e nome da pessoa curto → VALIDATION", async () => {
+    const env = testEnv();
+    for (const [patch, field] of [
+      [{ restaurantName: " X " }, "restaurantName"],
+      [{ restaurantName: "X".repeat(121) }, "restaurantName"],
+      [{ userName: "A" }, "userName"],
+    ] as const) {
+      expect(await signUpRestaurant(env.deps, { ...input, ...patch }, origin)).toMatchObject({
+        ok: false,
+        error: { code: "VALIDATION", field },
+      });
+    }
+    expect(await usersWith("ana@exemplo.com.br")).toBe(0);
+  });
+
+  it("dois cadastros com o mesmo e-mail ao mesmo tempo: um vale, o outro → EMAIL_IN_USE", async () => {
+    const env = testEnv();
+    const both = await Promise.all([
+      signUpRestaurant(env.deps, input, origin),
+      signUpRestaurant(env.deps, { ...input, restaurantName: "Outra Cantina" }, origin),
+    ]);
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
+    expect(both.find((r) => !r.ok)).toMatchObject({ ok: false, error: { code: "EMAIL_IN_USE" } });
+    expect(await usersWith("ana@exemplo.com.br")).toBe(1);
+    expect(await restaurantCount()).toBe(1);
+  });
+
+  it("falha no meio da gravação: o erro sobe e o login criado sai", async () => {
+    const env = testEnv();
+    const failing = withRepos(env.deps, (r) => ({
+      ...r,
+      groups: {
+        ...r.groups,
+        seedDefaultTree: async () => {
+          throw new Error("falha no meio");
+        },
+      },
+    }));
+    await expect(signUpRestaurant(failing, input, origin)).rejects.toThrow("falha no meio");
+    expect(await usersWith("ana@exemplo.com.br")).toBe(0);
+    expect(await restaurantCount()).toBe(0);
+  });
+
+  it("transação recusada: devolve a recusa e o login criado sai", async () => {
+    const env = testEnv();
+    expect(await signUpRestaurant(refusingTenant(env.deps), input, origin)).toMatchObject({
+      ok: false,
+      error: { code: "STALE_RECORD" },
+    });
+    expect(await usersWith("ana@exemplo.com.br")).toBe(0);
   });
 });
