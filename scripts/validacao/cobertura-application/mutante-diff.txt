@@ -1,0 +1,6 @@
+-  if (!allowed.ok) return allowed;
++  if (false) return allowed;
+-  if (!allowed.ok) return allowed;
++  if (false) return allowed;
+-  if (!allowed.ok) return allowed;
++  if (false) return allowed;

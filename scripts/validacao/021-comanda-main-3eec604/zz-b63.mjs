@@ -1,0 +1,15 @@
+import { chromium, devices } from "@playwright/test";
+const tok = process.argv[2]; const B = "http://localhost:3000";
+const b = await chromium.launch(); const ctx = await b.newContext({ ...devices["iPhone 13"], baseURL: B, locale: "pt-BR" }); const p = await ctx.newPage();
+const reqs = []; p.on("request", (r) => reqs.push([r.url(), r.headers()["referer"] ?? "-"]));
+await p.goto(`/c/${tok}`); await p.waitForLoadState("networkidle");
+await p.getByRole("button", { name: /no carrinho/ }).first().click().catch(() => {});
+await p.waitForTimeout(500);
+const leak = reqs.filter(([u, r]) => r.includes(tok) || (u.includes(tok) && !u.includes("/c/") && !u.includes("/cardapio/comanda/")));
+console.log("URL final:", p.url(), "| título:", await p.title(), "| document.referrer:", JSON.stringify(await p.evaluate(() => document.referrer)), "| history.length:", await p.evaluate(() => history.length));
+console.log("requisições:", reqs.length, "| com o código no Referer (fora dos 2 redirecionamentos):", leak.length);
+console.log("referers vistos:", [...new Set(reqs.map((r) => r[1].replace(B, "")))].join(" , "));
+console.log("links externos na página:", JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.href).filter((h) => !h.startsWith(location.origin)))));
+const pol = await p.evaluate(() => document.querySelector('meta[name="referrer"]')?.content ?? null); const resp = await (await fetch(B + "/cardapio", { headers: { cookie: (await ctx.cookies()).map((c) => `${c.name}=${c.value}`).join("; ") } })).headers.get("referrer-policy");
+console.log("meta referrer:", pol, "| Referrer-Policy da página /cardapio:", resp);
+await b.close();

@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.stryker-app.config.mts" },
+  "mutate": ["src/application/billing/tabs.ts", "src/application/cash/entries.ts"],
+  "coverageAnalysis": "perTest",
+  "concurrency": 3,
+  "timeoutMS": 60000,
+  "reporters": ["clear-text", "progress", "json", "html"],
+  "jsonReporter": { "fileName": "reports/mutation/app2.json" },
+  "htmlReporter": { "fileName": "reports/mutation/app2.html" },
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [".next","coverage","test-results","tests/screens/__screenshots__",".menu-photos",".mail","node_modules/.cache"]
+}

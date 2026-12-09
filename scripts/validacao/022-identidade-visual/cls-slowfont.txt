@@ -1,0 +1,8 @@
+== main
+{"tela":"cliente","cls":0,"saltos":[]}
+{"tela":"cozinha","cls":0.0187,"saltos":[{"v":0.018701814854226024,"nodes":["DIV.grid gap-4","DETAILS.rounded-lg border border-border p-3"]}]}
+{"tela":"caixa","cls":0,"saltos":[]}
+== base
+{"tela":"cliente","cls":0,"saltos":[]}
+{"tela":"cozinha","cls":0.0196,"saltos":[{"v":0.019592377466332026,"nodes":["DIV.grid items-start gap-4 md:grid-cols-3","DETAILS.rounded-lg border border-border p-3"]}]}
+{"tela":"caixa","cls":0,"saltos":[{"v":0.00004862470249539715,"nodes":["#text."]}]}

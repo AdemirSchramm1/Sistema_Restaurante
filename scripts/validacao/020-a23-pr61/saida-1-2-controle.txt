@@ -1,0 +1,39 @@
+versão: ANTES do #61 (controle)
+ITEM 1
+- 1a no meio de uma consulta (pg_sleep(2), queda aos 100 ms)
+    ação: erro tratado:  Failed query: select pg_sleep(2) (123 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 1 | removidas do pool: 1 | erros soltos: 1 | pool total=0 idle=0 | conexões no servidor: 0
+- 1b entre duas consultas, fn espera 300 ms antes da 2ª
+    ação: erro tratado:  Failed query: select 2 (312 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 2 | removidas do pool: 1 | erros soltos: 2 | pool total=0 idle=0 | conexões no servidor: 0
+- 1b' entre duas consultas, 2ª logo em seguida (sem espera)
+    ação: erro tratado:  Failed query: select 2 (12 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 1 | removidas do pool: 1 | erros soltos: 1 | pool total=0 idle=0 | conexões no servidor: 0
+- 1c logo antes do commit, fn espera 300 ms e retorna
+    ação: erro tratado:  Client has encountered a connection error and is not queryable (309 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 2 | removidas do pool: 1 | erros soltos: 2 | pool total=0 idle=0 | conexões no servidor: 0
+- 1c' logo antes do commit, fn retorna na hora
+    ação: erro tratado: 57P01 terminating connection due to administrator command (10 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 1 | removidas do pool: 1 | erros soltos: 1 | pool total=0 idle=0 | conexões no servidor: 0
+- 1c'' commit falha por idle_in_transaction_session_timeout
+    ação: erro tratado:  Client has encountered a connection error and is not queryable (410 ms)
+    linha gravada no fn ficou no banco: 0
+    release(): [true], ouvintes de error no release: 0
+    eventos error na conexão: 2 | removidas do pool: 1 | erros soltos: 2 | pool total=0 idle=0 | conexões no servidor: 0
+
+ITEM 2: 50 quedas seguidas (rodízio dos 6 momentos)
+  erros tratados 50/50, sucessos 0, linhas que ficaram 0, release(true) 50/50, release sem true 0, removidas do pool 50, erros soltos 75
+  depois: pool total=0 idle=0 waiting=0, servidor 0
+  carga 320 transações (40 por vez): ok 320, falhas 0, 489 ms, máx. conexões no pool 10, máx. no servidor 10, pids distintos 10, pids derrubados que voltaram 0
+
+TOTAL erros soltos: 84 ["uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to idle-in-transaction timeout","uncaughtException: Connection terminated unexpectedly","uncaughtException: Connection terminated unexpectedly","uncaughtException: terminating connection due to administrator command","uncaughtException: Connection terminated unexpectedly"] | avisos: [] | pids derrubados: 56

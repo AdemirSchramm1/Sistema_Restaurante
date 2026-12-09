@@ -1,0 +1,255 @@
+banco restaurante_antes500 | código old | usuário app_login | jit on | pedidos visíveis 500204
+=== cozinha: execução mediana 51.99 ms (mín 51.99, máx 51.99, n=1) | consulta sem explain mediana 53.57 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: Seq Scan on recipes r
+    índices: 
+Result  (cost=25328.31..25328.33 rows=1 width=32) (actual time=53.807..53.810 rows=1 loops=1)
+  Buffers: shared hit=5497 read=7016
+  InitPlan 1
+    ->  Aggregate  (cost=25324.74..25324.77 rows=1 width=32) (actual time=53.653..53.654 rows=1 loops=1)
+          Buffers: shared hit=5491 read=7016
+          ->  Result  (cost=0.01..20635.33 rows=375153 width=16) (actual time=0.137..53.576 rows=600 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=5491 read=7016
+                ->  Seq Scan on orders o  (cost=0.01..20635.33 rows=375153 width=16) (actual time=0.133..53.509 rows=600 loops=1)
+                      Filter: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = ANY ('{RECEIVED,PREPARING,READY}'::order_status[])))
+                      Rows Removed by Filter: 499604
+                      Buffers: shared hit=5491 read=7016
+  InitPlan 2
+    ->  Aggregate  (cost=3.52..3.53 rows=1 width=32) (actual time=0.104..0.104 rows=1 loops=1)
+          Buffers: shared hit=6
+          ->  Sort  (cost=3.50..3.51 rows=1 width=20) (actual time=0.101..0.101 rows=0 loops=1)
+                Sort Key: r.id
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=6
+                ->  Result  (cost=0.01..3.49 rows=1 width=20) (actual time=0.034..0.034 rows=0 loops=1)
+                      One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                      Buffers: shared hit=3
+                      ->  Seq Scan on recipes r  (cost=0.01..3.49 rows=1 width=20) (actual time=0.025..0.025 rows=0 loops=1)
+                            Filter: ((sold_out_on IS NOT NULL) AND (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (kind = 'DISH'::recipe_kind))
+                            Rows Removed by Filter: 32
+                            Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=172
+Planning Time: 0.793 ms
+Execution Time: 53.886 ms
+=== garçom: execução mediana 48.36 ms (mín 48.36, máx 48.36, n=1) | consulta sem explain mediana 51.73 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: nenhum
+    índices: 
+Result  (cost=22511.12..22511.13 rows=1 width=32) (actual time=51.635..51.637 rows=1 loops=1)
+  Buffers: shared hit=5619 read=6888
+  InitPlan 1
+    ->  Aggregate  (cost=22511.09..22511.12 rows=1 width=32) (actual time=51.602..51.603 rows=1 loops=1)
+          Buffers: shared hit=5619 read=6888
+          ->  Result  (cost=0.01..20635.33 rows=375153 width=4) (actual time=0.126..51.567 rows=600 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=5619 read=6888
+                ->  Seq Scan on orders o  (cost=0.01..20635.33 rows=375153 width=4) (actual time=0.121..51.523 rows=600 loops=1)
+                      Filter: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = ANY ('{RECEIVED,PREPARING,READY}'::order_status[])))
+                      Rows Removed by Filter: 499604
+                      Buffers: shared hit=5619 read=6888
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.193 ms
+Execution Time: 51.663 ms
+=== lancar: execução mediana 343.44 ms (mín 343.44, máx 343.44, n=1) | consulta sem explain mediana 414.92 ms | JIT no plano: sim | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: Seq Scan on recipes r; Seq Scan on restaurants r_1
+    índices: Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab
+Result  (cost=1180406.00..1180406.03 rows=1 width=32) (actual time=348.294..348.300 rows=1 loops=1)
+  Buffers: shared hit=7003 read=6760
+  InitPlan 1
+    ->  Aggregate  (cost=22511.09..22511.12 rows=1 width=32) (actual time=36.249..36.251 rows=1 loops=1)
+          Buffers: shared hit=5747 read=6760
+          ->  Result  (cost=0.01..20635.33 rows=375153 width=4) (actual time=0.135..36.183 rows=600 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=5747 read=6760
+                ->  Seq Scan on orders o  (cost=0.01..20635.33 rows=375153 width=4) (actual time=0.117..36.124 rows=600 loops=1)
+                      Filter: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = ANY ('{RECEIVED,PREPARING,READY}'::order_status[])))
+                      Rows Removed by Filter: 499604
+                      Buffers: shared hit=5747 read=6760
+  InitPlan 2
+    ->  Aggregate  (cost=1157890.27..1157890.32 rows=1 width=32) (actual time=2.392..2.394 rows=1 loops=1)
+          Buffers: shared hit=1250
+          ->  Result  (cost=63.75..1157531.55 rows=35872 width=20) (actual time=0.122..2.359 rows=300 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=1250
+                ->  Nested Loop  (cost=63.75..1157531.55 rows=35872 width=20) (actual time=0.110..2.322 rows=300 loops=1)
+                      Buffers: shared hit=1250
+                      ->  Bitmap Heap Scan on table_tabs t  (cost=31.54..2096.62 rows=35872 width=20) (actual time=0.065..0.097 rows=300 loops=1)
+                            Recheck Cond: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = 'OPEN'::tab_status))
+                            Heap Blocks: exact=6
+                            Buffers: shared hit=10
+                            ->  Bitmap Index Scan on table_tabs_one_open  (cost=0.00..22.57 rows=35872 width=0) (actual time=0.044..0.044 rows=300 loops=1)
+                                  Index Cond: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                                  Buffers: shared hit=4
+                      ->  Aggregate  (cost=32.19..32.20 rows=1 width=16) (actual time=0.007..0.007 rows=1 loops=300)
+                            Buffers: shared hit=1240
+                            ->  Bitmap Heap Scan on orders o_1  (cost=4.48..32.15 rows=7 width=4) (actual time=0.004..0.007 rows=7 loops=300)
+                                  Recheck Cond: (tab_id = t.id)
+                                  Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                                  Heap Blocks: exact=340
+                                  Buffers: shared hit=1240
+                                  ->  Bitmap Index Scan on orders_tab  (cost=0.00..4.48 rows=7 width=0) (actual time=0.003..0.003 rows=7 loops=300)
+                                        Index Cond: (tab_id = t.id)
+                                        Buffers: shared hit=900
+  InitPlan 3
+    ->  Aggregate  (cost=3.52..3.53 rows=1 width=32) (actual time=0.036..0.037 rows=1 loops=1)
+          Buffers: shared hit=3
+          ->  Sort  (cost=3.50..3.51 rows=1 width=20) (actual time=0.033..0.033 rows=0 loops=1)
+                Sort Key: r.id
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=3
+                ->  Result  (cost=0.01..3.49 rows=1 width=20) (actual time=0.021..0.021 rows=0 loops=1)
+                      One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                      Buffers: shared hit=3
+                      ->  Seq Scan on recipes r  (cost=0.01..3.49 rows=1 width=20) (actual time=0.017..0.017 rows=0 loops=1)
+                            Filter: ((sold_out_on IS NOT NULL) AND (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (kind = 'DISH'::recipe_kind))
+                            Rows Removed by Filter: 32
+                            Buffers: shared hit=3
+  InitPlan 4
+    ->  Result  (cost=0.01..1.03 rows=1 width=32) (actual time=0.036..0.037 rows=1 loops=1)
+          One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+          Buffers: shared hit=3
+          ->  Seq Scan on restaurants r_1  (cost=0.01..1.02 rows=1 width=4) (actual time=0.008..0.008 rows=1 loops=1)
+                Filter: (id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=171
+Planning Time: 1.119 ms
+JIT:
+  Functions: 41
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 1.612 ms (Deform 0.686 ms), Inlining 56.359 ms, Optimization 143.130 ms, Emission 110.096 ms, Total 311.198 ms
+Execution Time: 364.132 ms
+=== caixa: execução mediana 572.27 ms (mín 572.27, máx 572.27, n=1) | consulta sem explain mediana 426.21 ms | JIT no plano: sim | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on tab_payments p | outros Seq Scan: Seq Scan on tab_payment_removals x; Seq Scan on cash_entry_removals x_1; Seq Scan on restaurants r
+    índices: Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab; Index Scan using cash_sessions_one_open on cash_sessions; Bitmap Index Scan on cash_entries_client_request; Index Scan using cash_entries_pkey on cash_entries
+Result  (cost=1163200.82..1163200.85 rows=1 width=32) (actual time=443.059..443.076 rows=1 loops=1)
+  Buffers: shared hit=2641
+  InitPlan 1
+    ->  Aggregate  (cost=1157890.27..1157890.32 rows=1 width=32) (actual time=2.438..2.445 rows=1 loops=1)
+          Buffers: shared hit=1250
+          ->  Result  (cost=63.75..1157531.55 rows=35872 width=20) (actual time=0.127..2.400 rows=300 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=1250
+                ->  Nested Loop  (cost=63.75..1157531.55 rows=35872 width=20) (actual time=0.103..2.350 rows=300 loops=1)
+                      Buffers: shared hit=1250
+                      ->  Bitmap Heap Scan on table_tabs t  (cost=31.54..2096.62 rows=35872 width=20) (actual time=0.061..0.126 rows=300 loops=1)
+                            Recheck Cond: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = 'OPEN'::tab_status))
+                            Heap Blocks: exact=6
+                            Buffers: shared hit=10
+                            ->  Bitmap Index Scan on table_tabs_one_open  (cost=0.00..22.57 rows=35872 width=0) (actual time=0.046..0.047 rows=300 loops=1)
+                                  Index Cond: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                                  Buffers: shared hit=4
+                      ->  Aggregate  (cost=32.19..32.20 rows=1 width=16) (actual time=0.007..0.007 rows=1 loops=300)
+                            Buffers: shared hit=1240
+                            ->  Bitmap Heap Scan on orders o  (cost=4.48..32.15 rows=7 width=4) (actual time=0.004..0.006 rows=7 loops=300)
+                                  Recheck Cond: (tab_id = t.id)
+                                  Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                                  Heap Blocks: exact=340
+                                  Buffers: shared hit=1240
+                                  ->  Bitmap Index Scan on orders_tab  (cost=0.00..4.48 rows=7 width=0) (actual time=0.003..0.003 rows=7 loops=300)
+                                        Index Cond: (tab_id = t.id)
+                                        Buffers: shared hit=900
+  InitPlan 2
+    ->  Aggregate  (cost=5275.32..5275.34 rows=1 width=32) (actual time=18.442..18.448 rows=1 loops=1)
+          Buffers: shared hit=1386
+          ->  Result  (cost=2545.05..5096.54 rows=35756 width=32) (actual time=18.401..18.406 rows=0 loops=1)
+                One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=1386
+                ->  Hash Left Join  (cost=2545.05..5096.54 rows=35756 width=32) (actual time=18.393..18.399 rows=0 loops=1)
+                      Hash Cond: (p.id = x.payment_id)
+                      Buffers: shared hit=1386
+                      ->  Hash Join  (cost=2545.02..5002.65 rows=35756 width=16) (actual time=18.391..18.395 rows=0 loops=1)
+                            Hash Cond: (p.tab_id = t_1.id)
+                            Buffers: shared hit=1386
+                            ->  Seq Scan on tab_payments p  (cost=0.00..2269.90 rows=71512 width=32) (actual time=0.026..9.033 rows=71512 loops=1)
+                                  Filter: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                                  Buffers: shared hit=1376
+                            ->  Hash  (cost=2096.62..2096.62 rows=35872 width=16) (actual time=0.083..0.085 rows=300 loops=1)
+                                  Buckets: 65536  Batches: 1  Memory Usage: 527kB
+                                  Buffers: shared hit=10
+                                  ->  Bitmap Heap Scan on table_tabs t_1  (cost=31.54..2096.62 rows=35872 width=16) (actual time=0.023..0.053 rows=300 loops=1)
+                                        Recheck Cond: ((restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid) AND (status = 'OPEN'::tab_status))
+                                        Heap Blocks: exact=6
+                                        Buffers: shared hit=10
+                                        ->  Bitmap Index Scan on table_tabs_one_open  (cost=0.00..22.57 rows=35872 width=0) (actual time=0.017..0.018 rows=300 loops=1)
+                                              Index Cond: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                                              Buffers: shared hit=4
+                      ->  Hash  (cost=0.00..0.00 rows=1 width=32) (never executed)
+                            ->  Seq Scan on tab_payment_removals x  (cost=0.00..0.00 rows=1 width=32) (never executed)
+                                  Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+  InitPlan 5
+    ->  Result  (cost=0.12..34.14 rows=1 width=32) (actual time=0.091..0.094 rows=1 loops=1)
+          One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+          Buffers: shared hit=4
+          ->  Index Scan using cash_sessions_one_open on cash_sessions s  (cost=0.12..8.14 rows=1 width=20) (actual time=0.028..0.029 rows=1 loops=1)
+                Index Cond: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=2
+          SubPlan 3
+            ->  Aggregate  (cost=14.42..14.43 rows=1 width=8) (actual time=0.026..0.027 rows=1 loops=1)
+                  Buffers: shared hit=2
+                  ->  Bitmap Heap Scan on cash_entries e  (cost=4.31..14.41 rows=4 width=0) (actual time=0.022..0.023 rows=0 loops=1)
+                        Recheck Cond: (cash_session_id = s.id)
+                        Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                        Buffers: shared hit=2
+                        ->  Bitmap Index Scan on cash_entries_client_request  (cost=0.00..4.31 rows=4 width=0) (actual time=0.012..0.013 rows=0 loops=1)
+                              Index Cond: (cash_session_id = s.id)
+                              Buffers: shared hit=2
+          SubPlan 4
+            ->  Aggregate  (cost=11.52..11.53 rows=1 width=8) (actual time=0.010..0.011 rows=1 loops=1)
+                  ->  Nested Loop  (cost=0.28..11.52 rows=1 width=0) (actual time=0.006..0.006 rows=0 loops=1)
+                        ->  Seq Scan on cash_entry_removals x_1  (cost=0.00..0.00 rows=1 width=16) (actual time=0.005..0.005 rows=0 loops=1)
+                              Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                        ->  Index Scan using cash_entries_pkey on cash_entries e_1  (cost=0.28..8.31 rows=1 width=16) (never executed)
+                              Index Cond: (id = x_1.entry_id)
+                              Filter: ((cash_session_id = s.id) AND (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid))
+  InitPlan 6
+    ->  Result  (cost=0.01..1.03 rows=1 width=32) (actual time=0.048..0.049 rows=1 loops=1)
+          One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+          Buffers: shared hit=1
+          ->  Seq Scan on restaurants r  (cost=0.01..1.02 rows=1 width=4) (actual time=0.041..0.042 rows=1 loops=1)
+                Filter: (id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=322
+Planning Time: 1.599 ms
+JIT:
+  Functions: 79
+  Options: Inlining true, Optimization true, Expressions true, Deforming true
+  Timing: Generation 5.593 ms (Deform 2.034 ms), Inlining 24.687 ms, Optimization 220.548 ms, Emission 176.798 ms, Total 427.625 ms
+Execution Time: 449.119 ms
+=== conta: execução mediana 0.08 ms (mín 0.08, máx 0.08, n=1) | consulta sem explain mediana 0.71 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on tab_payment_removals x
+    índices: Index Scan using table_tabs_pkey on table_tabs; Bitmap Index Scan on orders_tab; Index Scan using tab_payments_client_request on tab_payments
+Result  (cost=49.17..49.18 rows=1 width=32) (actual time=0.074..0.075 rows=1 loops=1)
+  Buffers: shared hit=11
+  InitPlan 3
+    ->  Result  (cost=0.42..49.17 rows=1 width=32) (actual time=0.048..0.049 rows=1 loops=1)
+          One-Time Filter: ((NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+          Buffers: shared hit=11
+          ->  Index Scan using table_tabs_pkey on table_tabs t  (cost=0.42..8.44 rows=1 width=24) (actual time=0.010..0.011 rows=1 loops=1)
+                Index Cond: (id = '06f228a4-607c-4399-b615-381d40e6079b'::uuid)
+                Filter: (restaurant_id = '01a252cf-e95e-72b6-b315-2d7a3f850d3b'::uuid)
+                Buffers: shared hit=4
+          SubPlan 1
+            ->  Aggregate  (cost=32.19..32.21 rows=1 width=32) (actual time=0.022..0.022 rows=1 loops=1)
+                  Buffers: shared hit=4
+                  ->  Bitmap Heap Scan on orders o  (cost=4.48..32.15 rows=7 width=4) (actual time=0.013..0.016 rows=7 loops=1)
+                        Recheck Cond: (tab_id = t.id)
+                        Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                        Heap Blocks: exact=1
+                        Buffers: shared hit=4
+                        ->  Bitmap Index Scan on orders_tab  (cost=0.00..4.48 rows=7 width=0) (actual time=0.007..0.007 rows=7 loops=1)
+                              Index Cond: (tab_id = t.id)
+                              Buffers: shared hit=3
+          SubPlan 2
+            ->  Aggregate  (cost=8.47..8.49 rows=1 width=32) (actual time=0.009..0.009 rows=1 loops=1)
+                  Buffers: shared hit=3
+                  ->  Nested Loop Left Join  (cost=0.42..8.46 rows=1 width=32) (actual time=0.008..0.008 rows=0 loops=1)
+                        Join Filter: (x.payment_id = p.id)
+                        Buffers: shared hit=3
+                        ->  Index Scan using tab_payments_client_request on tab_payments p  (cost=0.42..8.45 rows=1 width=16) (actual time=0.007..0.007 rows=0 loops=1)
+                              Index Cond: (tab_id = t.id)
+                              Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+                              Buffers: shared hit=3
+                        ->  Seq Scan on tab_payment_removals x  (cost=0.00..0.00 rows=1 width=32) (never executed)
+                              Filter: (restaurant_id = (NULLIF(current_setting('app.restaurant_id'::text, true), ''::text))::uuid)
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.395 ms
+Execution Time: 0.118 ms

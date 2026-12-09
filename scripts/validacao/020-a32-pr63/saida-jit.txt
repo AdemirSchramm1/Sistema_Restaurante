@@ -1,0 +1,6 @@
+antes da migração, conexão A: jit=on | caixa: JIT no plano: sim, execução 452.797 ms
+migração 0021 aplicada em 60 ms
+depois (15 s em uso), conexão A: jit=on | caixa: JIT no plano: sim, execução 416.186 ms
+depois, conexão nova B: jit=off | caixa: JIT no plano: não, execução 3.530 ms
+conexão A depois de DISCARD ALL: jit=on
+papel: app_login, {jit=off}

@@ -1,0 +1,314 @@
+{
+ "src/application/context.ts": [],
+ "src/application/form-input.ts": [
+  "geral"
+ ],
+ "src/application/ports.ts": [],
+ "src/application/screen-stamp.ts": [],
+ "src/application/shared.ts": [],
+ "src/application/shell.ts": [],
+ "src/application/access/accept-invitation.ts": [],
+ "src/application/access/invitation-email.ts": [],
+ "src/application/access/invite-member.ts": [],
+ "src/application/access/members.ts": [],
+ "src/application/access/ports.ts": [],
+ "src/application/access/resolve-context.ts": [],
+ "src/application/access/revoke-invitation.ts": [],
+ "src/application/access/sign-up-restaurant.ts": [],
+ "src/application/audit/exception-review.ts": [
+  "audit"
+ ],
+ "src/application/audit/get-audit-history.ts": [
+  "audit"
+ ],
+ "src/application/audit/search-audit.ts": [
+  "audit"
+ ],
+ "src/application/audit/small-operation.ts": [
+  "audit"
+ ],
+ "src/application/billing/payments.ts": [
+  "billing"
+ ],
+ "src/application/billing/ports.ts": [
+  "billing"
+ ],
+ "src/application/billing/settings.ts": [
+  "billing"
+ ],
+ "src/application/billing/tabs.ts": [
+  "billing"
+ ],
+ "src/application/cash/closing.ts": [
+  "cash"
+ ],
+ "src/application/cash/entries.ts": [
+  "cash"
+ ],
+ "src/application/cash/ports.ts": [
+  "cash"
+ ],
+ "src/application/cash/reports.ts": [
+  "cash"
+ ],
+ "src/application/cash/sales.ts": [
+  "cash"
+ ],
+ "src/application/cash/sessions.ts": [
+  "cash"
+ ],
+ "src/application/cash/shared.ts": [
+  "cash"
+ ],
+ "src/application/inventory/create-item.ts": [
+  "stock"
+ ],
+ "src/application/inventory/get-item.ts": [
+  "stock"
+ ],
+ "src/application/inventory/groups.ts": [
+  "stock"
+ ],
+ "src/application/inventory/item-audit.ts": [
+  "stock"
+ ],
+ "src/application/inventory/item-input.ts": [
+  "stock",
+  "geral"
+ ],
+ "src/application/inventory/list-group-tree.ts": [
+  "stock"
+ ],
+ "src/application/inventory/list-items.ts": [
+  "stock"
+ ],
+ "src/application/inventory/movement-input.ts": [
+  "stock",
+  "geral"
+ ],
+ "src/application/inventory/movements.ts": [
+  "stock"
+ ],
+ "src/application/inventory/ports.ts": [
+  "stock"
+ ],
+ "src/application/inventory/product-costs.ts": [
+  "stock"
+ ],
+ "src/application/inventory/recipe-input.ts": [
+  "stock",
+  "geral"
+ ],
+ "src/application/inventory/recipes.ts": [
+  "stock"
+ ],
+ "src/application/inventory/reorder-input.ts": [
+  "stock",
+  "geral"
+ ],
+ "src/application/inventory/reorder.ts": [
+  "stock"
+ ],
+ "src/application/inventory/sales.ts": [
+  "stock"
+ ],
+ "src/application/inventory/set-item-active.ts": [
+  "stock"
+ ],
+ "src/application/inventory/set-item-cogs-override.ts": [
+  "stock"
+ ],
+ "src/application/inventory/stock-report.ts": [
+  "stock"
+ ],
+ "src/application/inventory/update-item.ts": [
+  "stock"
+ ],
+ "src/application/menu/appearance.ts": [
+  "menu"
+ ],
+ "src/application/menu/board.ts": [
+  "menu"
+ ],
+ "src/application/menu/create-product-input.ts": [
+  "menu",
+  "geral"
+ ],
+ "src/application/menu/create-product.ts": [
+  "menu"
+ ],
+ "src/application/menu/details-input.ts": [
+  "menu",
+  "geral"
+ ],
+ "src/application/menu/details.ts": [
+  "menu"
+ ],
+ "src/application/menu/order.ts": [
+  "menu"
+ ],
+ "src/application/menu/photo.ts": [
+  "menu"
+ ],
+ "src/application/menu/ports.ts": [
+  "menu"
+ ],
+ "src/application/menu/preview.ts": [
+  "menu"
+ ],
+ "src/application/menu/section-input.ts": [
+  "menu",
+  "geral"
+ ],
+ "src/application/menu/sections.ts": [
+  "menu"
+ ],
+ "src/application/menu/shared.ts": [
+  "menu"
+ ],
+ "src/application/ordering/addon-input.ts": [
+  "orders",
+  "geral"
+ ],
+ "src/application/ordering/addons.ts": [
+  "orders"
+ ],
+ "src/application/ordering/customization-input.ts": [
+  "orders",
+  "geral"
+ ],
+ "src/application/ordering/customization.ts": [
+  "orders"
+ ],
+ "src/application/ordering/kitchen.ts": [
+  "orders"
+ ],
+ "src/application/ordering/menu-access.ts": [
+  "menu",
+  "orders"
+ ],
+ "src/application/ordering/menu.ts": [
+  "menu",
+  "orders"
+ ],
+ "src/application/ordering/order-consumption.ts": [
+  "orders"
+ ],
+ "src/application/ordering/order-input.ts": [
+  "orders",
+  "geral"
+ ],
+ "src/application/ordering/orders.ts": [
+  "orders"
+ ],
+ "src/application/ordering/ports.ts": [
+  "orders"
+ ],
+ "src/application/ordering/save-order.ts": [
+  "staff",
+  "orders"
+ ],
+ "src/application/ordering/staff-order-input.ts": [
+  "staff",
+  "orders",
+  "geral"
+ ],
+ "src/application/ordering/staff-orders.ts": [
+  "staff",
+  "orders"
+ ],
+ "src/application/ordering/submit-order.ts": [
+  "orders"
+ ],
+ "src/application/ordering/tab-cards.ts": [
+  "orders",
+  "comandas"
+ ],
+ "src/application/ordering/tab-mode.ts": [
+  "orders",
+  "comandas"
+ ],
+ "src/application/ordering/tables.ts": [
+  "orders"
+ ],
+ "src/application/ordering/tablet-cards.ts": [
+  "orders",
+  "comandas"
+ ],
+ "src/application/ordering/tablets.ts": [
+  "menu",
+  "orders"
+ ],
+ "src/application/suppliers/ports.ts": [
+  "orders"
+ ],
+ "src/application/suppliers/supplier-input.ts": [
+  "orders",
+  "geral"
+ ],
+ "src/application/suppliers/suppliers.ts": [
+  "orders"
+ ],
+ "src/infra/db/client.ts": [],
+ "src/infra/db/db.ts": [],
+ "src/infra/db/menu-backfill.ts": [],
+ "src/infra/db/migrate.ts": [],
+ "src/infra/db/public-ordering.ts": [],
+ "src/infra/db/repositories/access-repositories.ts": [],
+ "src/infra/db/repositories/addon-repository.ts": [
+  "orders"
+ ],
+ "src/infra/db/repositories/audit-repository.ts": [
+  "audit"
+ ],
+ "src/infra/db/repositories/billing-repository.ts": [
+  "billing"
+ ],
+ "src/infra/db/repositories/cash-repository.ts": [
+  "cash"
+ ],
+ "src/infra/db/repositories/exception-review-repository.ts": [],
+ "src/infra/db/repositories/group-repository.ts": [
+  "stock"
+ ],
+ "src/infra/db/repositories/item-repository.ts": [
+  "stock"
+ ],
+ "src/infra/db/repositories/menu-repository.ts": [
+  "menu"
+ ],
+ "src/infra/db/repositories/movement-repository.ts": [
+  "stock"
+ ],
+ "src/infra/db/repositories/ordering-repository.ts": [
+  "orders"
+ ],
+ "src/infra/db/repositories/recipe-repository.ts": [
+  "stock"
+ ],
+ "src/infra/db/repositories/report-repository.ts": [
+  "stock"
+ ],
+ "src/infra/db/repositories/sales-repository.ts": [
+  "cash"
+ ],
+ "src/infra/db/repositories/screen-stamp-repository.ts": [],
+ "src/infra/db/repositories/shell-repository.ts": [],
+ "src/infra/db/repositories/supplier-repository.ts": [
+  "orders"
+ ],
+ "src/infra/db/repositories/tab-card-repository.ts": [
+  "comandas"
+ ],
+ "src/infra/db/repositories/util.ts": [],
+ "src/infra/db/schema/access.ts": [],
+ "src/infra/db/schema/auth.ts": [],
+ "src/infra/db/schema/billing.ts": [],
+ "src/infra/db/schema/cash.ts": [],
+ "src/infra/db/schema/catalog.ts": [],
+ "src/infra/db/schema/common.ts": [],
+ "src/infra/db/schema/index.ts": [],
+ "src/infra/db/schema/ledger.ts": [],
+ "src/infra/db/schema/ordering.ts": [],
+ "src/infra/db/schema/suppliers.ts": []
+}

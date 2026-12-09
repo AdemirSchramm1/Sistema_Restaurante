@@ -1,0 +1,3 @@
+5 rajadas, 50 conexões derrubadas | transações ok 1495, com erro tratado 50 | no último 1 s (sem quedas): ok 501, erros 0
+máx. no pool 10, máx. no servidor 10 | pids derrubados que voltaram a atender 0 | erros soltos 0 | avisos []
+fim: pool total=10 idle=10 waiting=0, servidor 10

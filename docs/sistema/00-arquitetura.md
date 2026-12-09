@@ -86,9 +86,12 @@ src/
   lib/                 # utilidades sem regra de negócio (contraste, filtros da URL)
 tests/
   integration/         # casos de uso + banco real
+    validation/        # corridas e ataques das validações (docs/validacao/)
   e2e/                 # Playwright
 scripts/perf/          # medição de consultas e de tempo até o primeiro byte (04-desempenho.md)
+scripts/validacao/     # roteiros das validações, como rodaram (docs/validacao/)
 docs/
+  validacao/           # relatórios das validações: data, commit, como repetir
 specs/
 .specify/
 ```
