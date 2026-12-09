@@ -1,0 +1,23 @@
+versão: SEM client.off (controle) | N = 1000
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+início: heapUsed 16.21 MB, rss 103.6 MB
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:3264) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+250: heapUsed 16.94 MB, rss 104.6 MB | ouvintes de error por conexão ociosa: [32,26,26,26,26,26,26,26,26]
+500: heapUsed 17.22 MB, rss 104.3 MB | ouvintes de error por conexão ociosa: [57,51,51,51,51,51,51,51,51]
+750: heapUsed 17.57 MB, rss 104.8 MB | ouvintes de error por conexão ociosa: [82,76,76,76,76,76,76,76,76]
+1000: heapUsed 17.84 MB, rss 105.4 MB | ouvintes de error por conexão ociosa: [107,101,101,101,101,101,101,101,101]
+tipos: {"sucesso":345,"erro JS no fn":300,"erro de SQL":300,"queda da conexão":105} | resultado inesperado: 0
+máx. ouvintes de error na hora do release (0 = só o do withTenantTx saiu; o do pool volta no release): 106 em 1050 releases
+avisos: ["MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMax","MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [Client]. MaxListeners is 10. Use emitter.setMax","MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error list

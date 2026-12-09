@@ -1,0 +1,24 @@
+changes	2026-12-08T23:46:02Z	2026-12-08T23:46:08Z
+estatico	2026-12-08T23:46:02Z	2026-12-08T23:47:10Z
+e2e	2026-12-08T23:46:11Z	2026-12-08T23:49:00Z
+unidade	2026-12-08T23:46:11Z	2026-12-08T23:48:06Z
+mutacao (resto)	2026-12-08T23:46:13Z	2026-12-08T23:48:43Z
+telas (telas-webkit, cardapio-claro)	2026-12-08T23:46:12Z	2026-12-08T23:50:28Z
+telas (telas-webkit, cardapio-escuro)	2026-12-08T23:46:11Z	2026-12-08T23:50:14Z
+telas (telas-chromium, resto)	2026-12-08T23:46:11Z	2026-12-08T23:50:02Z
+telas (telas-chromium, operacoes)	2026-12-08T23:46:11Z	2026-12-08T23:50:07Z
+telas (telas-chromium, cardapio-escuro)	2026-12-08T23:46:11Z	2026-12-08T23:50:19Z
+telas (telas-chromium, cardapio-claro)	2026-12-08T23:46:11Z	2026-12-08T23:49:42Z
+integracao (todos-3)	2026-12-08T23:46:11Z	2026-12-08T23:48:38Z
+integracao (cardapio)	2026-12-08T23:46:11Z	2026-12-08T23:51:31Z
+integracao (todos-1)	2026-12-08T23:46:11Z	2026-12-08T23:48:27Z
+telas (telas-webkit, operacoes)	2026-12-08T23:48:04Z	2026-12-08T23:52:59Z
+integracao (todos-2)	2026-12-08T23:46:11Z	2026-12-08T23:49:04Z
+integracao (conta)	2026-12-08T23:46:12Z	2026-12-08T23:49:25Z
+integracao (estoque)	2026-12-08T23:46:11Z	2026-12-08T23:49:47Z
+telas (telas-webkit, resto)	2026-12-08T23:46:11Z	2026-12-08T23:51:07Z
+mutacao (estoque)	2026-12-08T23:47:13Z	2026-12-08T23:49:13Z
+integracao (caixa-e-equipe)	2026-12-08T23:46:12Z	2026-12-08T23:50:59Z
+integracao (pedido)	2026-12-08T23:46:11Z	2026-12-08T23:50:27Z
+integracao (comandas)	2026-12-08T23:46:12Z	2026-12-08T23:48:02Z
+integracao (auditoria)	2026-12-08T23:48:09Z	2026-12-08T23:49:09Z

@@ -27,6 +27,8 @@ export default defineConfig([
     ".stryker-tmp/**",
     "reports/**",
     "src/infra/db/migrations/**",
+    // Registro das validações (docs/validacao/): rodaram contra o commit validado e não são mantidos.
+    "scripts/validacao/**",
   ]),
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],

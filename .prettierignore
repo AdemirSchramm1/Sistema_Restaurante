@@ -6,3 +6,4 @@ src/infra/db/migrations/
 .stryker-tmp/
 reports/
 tests/screens/__screenshots__/
+scripts/validacao/

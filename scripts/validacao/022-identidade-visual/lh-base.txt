@@ -1,0 +1,12 @@
+{"run":"1","final":"http://localhost:3000/cardapio/qr/<código do QR da mesa>","score":null,"lcp":null,"fcp":null,"shifts":0,"fontDisplay":null}
+{"run":"2","final":"http://localhost:3000/cardapio/qr/<código do QR da mesa>","score":null,"lcp":null,"fcp":null,"shifts":0,"fontDisplay":null}
+{"run":"3","final":"http://localhost:3000/cardapio/qr/<código do QR da mesa>","score":null,"lcp":null,"fcp":null,"shifts":0,"fontDisplay":null}
+{"run":"1","final":"http://localhost:3001/pedidos/cozinha","score":0.98,"cls":0,"lcp":2114,"fcp":764,"shifts":0,"fontDisplay":1}
+{"run":"2","final":"http://localhost:3001/pedidos/cozinha","score":0.97,"cls":0,"lcp":2261,"fcp":761,"shifts":0,"fontDisplay":1}
+{"run":"3","final":"http://localhost:3001/pedidos/cozinha","score":0.94,"cls":0,"lcp":2889,"fcp":760,"shifts":0,"fontDisplay":1}
+{"run":"1","final":"http://localhost:3001/caixa","score":0.91,"cls":0,"lcp":2826,"fcp":771,"shifts":0,"fontDisplay":1}
+{"run":"2","final":"http://localhost:3001/caixa","score":0.94,"cls":0,"lcp":2794,"fcp":761,"shifts":0,"fontDisplay":1}
+{"run":"3","final":"http://localhost:3001/caixa","score":0.94,"cls":0,"lcp":2906,"fcp":763,"shifts":0,"fontDisplay":1}
+{"run":"1","final":"http://localhost:3001/cardapio","score":0.92,"cls":0,"lcp":2515,"fcp":944,"shifts":0,"fontDisplay":1}
+{"run":"2","final":"http://localhost:3001/cardapio","score":0.92,"cls":0,"lcp":3250,"fcp":1008,"shifts":0,"fontDisplay":1}
+{"run":"3","final":"http://localhost:3001/cardapio","score":0.92,"cls":0,"lcp":3329,"fcp":972,"shifts":0,"fontDisplay":1}

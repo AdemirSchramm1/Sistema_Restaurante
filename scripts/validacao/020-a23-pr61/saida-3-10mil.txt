@@ -1,0 +1,9 @@
+versão: main | N = 10000
+início: heapUsed 16.30 MB, rss 117.0 MB
+2500: heapUsed 17.32 MB, rss 127.3 MB | ouvintes de error por conexão ociosa: [1,1,1,1,1,1,1,1,1]
+5000: heapUsed 18.23 MB, rss 128.9 MB | ouvintes de error por conexão ociosa: [1,1,1,1,1,1,1,1,1]
+7500: heapUsed 18.42 MB, rss 126.8 MB | ouvintes de error por conexão ociosa: [1,1,1,1,1,1,1,1,1]
+10000: heapUsed 18.53 MB, rss 127.3 MB | ouvintes de error por conexão ociosa: [1,1,1,1,1,1,1,1,1]
+tipos: {"sucesso":3045,"erro JS no fn":3000,"erro de SQL":3000,"queda da conexão":1005} | resultado inesperado: 0
+máx. ouvintes de error na hora do release (0 = só o do withTenantTx saiu; o do pool volta no release): 0 em 10050 releases
+avisos: [] | erros soltos: 0
