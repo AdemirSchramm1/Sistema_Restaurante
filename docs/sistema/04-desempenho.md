@@ -121,31 +121,78 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     "Esgotado hoje" da cozinha (nome, prato novo ou inativado). Revalidação de 2026-12-07:
     `020-desempenho/validacao-a33-pr64.md` nos arquivos do projeto.
 
-## Carga real (2026-11-29)
+## Carga real (2026-11-29, refeita em 2026-12-09 nos dois modos de conta)
 
-Pergunta: com muitas mesas pedindo pelo QR code ao mesmo tempo e as telas da cozinha, do garçom e
-do caixa abertas, alguma tela trava ou algum pedido se perde? Roteiro em
-`scripts/perf/carga.mjs`, sobre o restaurante de exemplo (`pnpm db:seed`, 12 mesas, 28 dias de
-movimento), app de produção e banco local, numa máquina de 4 núcleos que roda o app, o banco e
-todos os navegadores ao mesmo tempo.
+Pergunta: com o salão cheio pedindo ao mesmo tempo e as telas da cozinha, do garçom e do caixa
+abertas, alguma tela trava ou algum pedido se perde? Roteiro em `scripts/perf/carga.mjs`, app de
+produção e banco local, numa máquina de 4 núcleos que roda o app, o banco e todos os navegadores ao
+mesmo tempo.
 
-O roteiro abre, no Chromium, a cozinha com dois cozinheiros (cada um começa e termina pedidos), o
-garçom marcando entregue, o caixa e uma garçonete lançando pedidos pela tela Lançar pedido. Os
-celulares no navegador montam o carrinho e todos tocam em Confirmar no mesmo instante; os celulares
-"só HTTP" leem o QR code e mandam o mesmo envio que o navegador manda (também todos juntos na
-primeira rodada). No fim, confere no banco: cada pedido confirmado existe com o mesmo número e
-total, nenhum número repetido, nenhum pedido sem confirmação, uma conta aberta por mesa, todo
-pedido apareceu na tela da cozinha, todo pedido iniciado baixou o estoque uma vez só e o saldo de
-cada item é a soma dos lançamentos.
+O roteiro cria o próprio restaurante pelos casos de uso (`scripts/perf/carga-seed.mts`: 12 mesas,
+cada uma com QR code e tablet, seis pratos com ficha técnica e a equipe) e roda os dois modos de
+conta (spec 021), um restaurante para cada:
 
-| Rodada | Celulares (navegador + HTTP) | Pedidos | Perdidos ou repetidos | Erros 500 / erros nas telas | Envio p95 | Até aparecer na cozinha p95 |
-|---|---|---|---|---|---|---|
-| 1 | 8 + 48 | 285 | 0 | 0 / 0 | 451 ms | 1,5 s |
-| 2 | 8 + 150 | 790 | 0 | 0 / 0 | 1,1 s | 2,1 s |
-| 3 (2 cozinheiros) | 8 + 100 | 440 | 0 | 0 / 0 | 1,1 s | 2,0 s |
-| 4 (depois da correção) | 8 + 48 | 290 | 0 | 0 / 0 | 513 ms | 3,4 s |
+- **Conta por mesa**: celulares pelo QR code da mesa, o tablet de cada mesa e a garçonete no Lançar
+  pedido.
+- **Comanda**: três comandas por mesa (36), pelos mesmos três canais: o celular lê o QR code da
+  comanda (pedido sem mesa), o tablet lê a comanda pela câmera da frente (a câmera falsa do
+  Chromium mostra o cartão; os tablets só HTTP mandam o código lido) e a garçonete digita o número.
 
-Nenhuma tela travou. A cozinha atualizou com mais de 1.100 pedidos em aberto (470 kB por
+Em cada modo, no Chromium: o caixa abre o turno, dois cozinheiros começam e terminam pedidos (cada um
+por uma ponta da coluna), o garçom marca entregue e a garçonete lança pedidos. Os celulares e tablets
+no navegador montam o carrinho; os "só HTTP" leem o QR code (ou ligam o tablet) e mandam o mesmo
+envio que a tela manda. A primeira rodada de todos sai no mesmo instante: no modo Comanda, a comanda
+livre recebe o primeiro pedido pelo celular e pelo tablet juntos. Terminados os pedidos, a garçonete
+também entrega; com tudo entregue, o caixa recebe cada conta (dinheiro, Pix, débito e crédito, em
+rodízio), fecha todas e fecha o turno.
+
+No fim, confere sozinho e sai com erro se algo falhar (`scripts/perf/carga-conferencia.mjs`, com
+testes em `tests/support/carga-conferencia.test.ts`):
+
+- cada pedido confirmado no aparelho existe com o mesmo número, total, mesa e comanda; nenhum número
+  repetido; nenhum pedido no banco sem confirmação; todo pedido apareceu na tela da cozinha;
+- uma conta só por comanda (ou mesa) em toda a rodada, e nenhuma vez duas contas abertas da mesma
+  comanda (o roteiro olha o banco a cada segundo durante a carga);
+- todas as contas fecharam, no turno, e o subtotal de cada uma é a soma dos pedidos dela;
+- o **Total recebido** do relatório do turno (o número que o app mostra) é igual à soma das contas
+  fechadas;
+- todo pedido iniciado baixou o estoque uma vez só e o saldo de cada item é a soma dos lançamentos;
+- nenhuma falha nos aparelhos, nenhum erro 500, nenhum erro nas telas.
+
+Por que quebrou depois da comanda (o roteiro de 29/11 parou de rodar): (1) dependia do restaurante
+de exemplo (`pnpm db:seed`, spec 017), que ficou fora da `main` e, desde o PR #49, nasce no modo
+Comanda, onde o QR code da mesa não pede: o roteiro esperava para sempre o primeiro pedido; (2) o
+celular "só HTTP" copiava o primeiro POST do celular para `/cardapio`, e desde a correção da
+internet ruim (cd073e1, 29/11) esse POST pode ser a atualização da tela (`refreshScreenAction`, corpo
+`[]`): o roteiro caía com `Cannot set properties of undefined`; (3) não conhecia comanda nem tablet.
+Agora o restaurante é do próprio roteiro e os ids das Server Actions vêm do build
+(`.next/server/server-reference-manifest.json`).
+
+| Rodada | Modo | Aparelhos (navegador + HTTP) | Pedidos | Perdidos ou repetidos | Erros 500 / erros nas telas | Envio p50 | Envio p95 | Até aparecer na cozinha p50 | p95 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 (29/11) | Mesa | 8 + 48 celulares | 285 | 0 | 0 / 0 | — | 451 ms | — | 1,5 s |
+| 2 (29/11) | Mesa | 8 + 150 celulares | 790 | 0 | 0 / 0 | — | 1,1 s | — | 2,1 s |
+| 3 (29/11, 2 cozinheiros) | Mesa | 8 + 100 celulares | 440 | 0 | 0 / 0 | — | 1,1 s | — | 2,0 s |
+| 4 (29/11, depois da correção) | Mesa | 8 + 48 celulares | 290 | 0 | 0 / 0 | — | 513 ms | — | 3,4 s |
+| 5 (09/12) | Mesa | 8 + 48 celulares, 2 + 10 tablets, garçonete | 350 | 0 | 0 / 0 | 24 ms | 353 ms | 448 ms | 3,3 s |
+| 6 (09/12) | Comanda | 8 + 48 celulares, 2 + 10 tablets, garçonete | 350 | 0 | 0 / 0 | 25 ms | 333 ms | 462 ms | 3,1 s |
+| 7 (09/12, repetição) | Mesa | igual à 5 | 350 | 0 | 0 / 0 | 35 ms | 374 ms | 510 ms | 3,2 s |
+| 8 (09/12, repetição) | Comanda | igual à 6 | 350 | 0 | 0 / 0 | 26 ms | 346 ms | 463 ms | 3,1 s |
+
+Rodadas 5 a 8: 12 mesas (e 36 comandas no modo Comanda), 5 pedidos por aparelho e 10 da garçonete.
+Todas as conferências passaram: uma conta por mesa (12) ou por comanda (36), nenhuma vez duas
+abertas, o total do turno igual à soma das contas fechadas (por exemplo R$ 26.611,86 na rodada 5) e o
+estoque batendo. Por canal, na rodada 7: celular no navegador p95 478 ms (inclui desenhar o aviso),
+celular só HTTP 357 ms, tablet 200 ms, garçonete 138 ms (do Confirmar à resposta). A primeira
+rodada, com todos tocando juntos, é a que faz o p95; o p50 fica em 25 a 35 ms. Comparado com a
+rodada 1 (mesma quantidade de celulares), o envio p95 caiu de 451 ms para 333 a 374 ms. O tempo até a
+cozinha ficou como na rodada 4: o p50 é meio segundo (o toque do cozinheiro já traz a tela nova) e o
+p95 fica abaixo dos 5 s da atualização automática, como esperado desde o carimbo (regra 12). As
+atualizações da cozinha pediram o carimbo 38 vezes e buscaram a tela inteira em p50 de 40 a 48 ms.
+Cada modo leva cerca de 100 s de carga, mais 15 s para a cozinha e o garçom terminarem e 5 s (mesa)
+ou 12 s (comanda) para o caixa fechar as contas e o turno.
+
+Nas rodadas de 29/11, nenhuma tela travou. A cozinha atualizou com mais de 1.100 pedidos em aberto (470 kB por
 atualização, tarefas de 110 a 170 ms no navegador); a rodada 4 foi mais lenta para chegar à
 cozinha porque a tela já tinha 1.700 pedidos acumulados das rodadas anteriores, coisa que um
 restaurante de verdade não tem. A garçonete lançando junto com o QR code vê o aviso de pedido
@@ -169,10 +216,19 @@ passavam de 300 mil chamadas por dia; agora ficam perto de 22 mil.
 
 ```bash
 pnpm build && MAILER=file pnpm start &
-node scripts/perf/carga.mjs 8 48 5   # celulares no navegador, celulares só HTTP, pedidos por celular
+node scripts/perf/carga.mjs ambos 8 48 5  # modo (mesa, comanda ou ambos), celulares no navegador,
+                                          # celulares só HTTP, pedidos por aparelho (até 10)
+node scripts/perf/carga.mjs --curta       # a versão da CI: cerca de 1 minuto
 ```
 
-O relatório sai na tela e em `reports/carga-<hora>.json`.
+`MESAS` (12), `COMANDAS_POR_MESA` (3) e `TABLETS_NAVEGADOR` (2) mudam o salão. O relatório sai na
+tela e em `reports/carga-<hora>.json`, com a conferência, o envio por canal e as falhas.
+
+**Na CI** (job `carga`, em paralelo com os outros): `--curta` roda os dois modos com 6 mesas, 2
+comandas por mesa, 2 celulares no navegador e 12 só HTTP, 1 tablet no navegador e 2 pedidos por
+aparelho (cerca de 45 pedidos por modo), com as mesmas conferências. Leva 75 s aqui; o job inteiro
+(instalar, migrar, build, subir o app e a carga) fica perto de 3 minutos, abaixo dos jobs mais lentos
+(integração e telas, 5 a 7 minutos), então não alonga a esteira.
 
 ## Como medir
 

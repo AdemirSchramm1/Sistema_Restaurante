@@ -195,6 +195,62 @@ jobs:
         env:
           E2E_START: "pnpm start"
 
+  # Carga real curta (docs/sistema/04-desempenho.md, "Carga real"): o salão pedindo ao mesmo tempo nos
+  # dois modos de conta (Conta por mesa e Comanda), pelos três canais, com cozinha, garçom e caixa no
+  # navegador. Confere que nenhum pedido se perde nem se repete, nenhuma comanda tem duas contas e o
+  # total do turno bate com as contas fechadas. Cerca de 1 minuto de carga; o job termina antes dos
+  # mais lentos, então não alonga a esteira.
+  carga:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: restaurante
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_MIGRATION_URL: postgres://postgres:postgres@localhost:5432/restaurante
+      DATABASE_URL: postgres://app_login:app_login@localhost:5432/restaurante
+      BETTER_AUTH_SECRET: segredo-da-ci-com-mais-de-trinta-e-dois-caracteres
+      BETTER_AUTH_URL: http://localhost:3000
+      MAILER: file
+      MAIL_DIR: .mail
+      MENU_PHOTOS: file
+      MENU_PHOTO_DIR: .menu-photos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - run: pnpm db:dev-login
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Sobe o app de produção
+        run: |
+          nohup pnpm start > app.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/entrar && exit 0; sleep 1; done
+          cat app.log; exit 1
+      - run: node scripts/perf/carga.mjs --curta
+      - if: always()
+        run: tail -n 100 app.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carga
+          path: reports/
+          if-no-files-found: ignore
+
   # Testes de tela (spec 013): matriz de 9 telas, claro e escuro, Chromium e WebKit, com comparação
   # de imagem. Roda dentro da imagem oficial do Playwright para os pixels serem os da referência.
   # Oito partes em paralelo: cada motor roda o cardápio do cliente (o arquivo mais demorado) no
