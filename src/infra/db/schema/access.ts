@@ -43,6 +43,8 @@ export const restaurants = pgTable(
     acceptingQrOrders: boolean("accepting_qr_orders").notNull().default(true),
     /** Taxa de serviço em % (spec 011, FR-014); nula = desligada. */
     serviceChargeRate: numeric("service_charge_rate", { precision: 5, scale: 2 }).default("10.00"),
+    /** Quanto o caixa dá de desconto + cortesia sem o gerente, em % do subtotal (spec 024). */
+    cashierDiscountLimit: numeric("cashier_discount_limit", { precision: 5, scale: 2 }).notNull().default("10.00"),
     nextGroupCode: integer("next_group_code").notNull(),
     /** Logo e capa do cardápio (spec 016): base do endereço e larguras gravadas, como a foto do prato. */
     logoBase: text("logo_base"),
@@ -59,6 +61,7 @@ export const restaurants = pgTable(
   },
   () => [
     check("restaurants_service_charge_rate", sql`service_charge_rate between 0 and 20`),
+    check("restaurants_cashier_discount_limit", sql`cashier_discount_limit between 0 and 100`),
     check(
       "restaurants_logo_pair",
       sql`(logo_base is null) = (logo_widths is null) and (logo_widths is null or cardinality(logo_widths) >= 1)`,

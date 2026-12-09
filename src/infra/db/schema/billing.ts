@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  smallint,
   check,
   date,
   foreignKey,
@@ -15,7 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { base, editable } from "./common";
-import { diningTables, tabCards } from "./ordering";
+import { diningTables, orderLines, tabCards } from "./ordering";
 import { cashSessions } from "./cash";
 
 /** Conta da mesa e pagamentos (feature 011, specs/011-fechamento-conta-mesa/data-model.md). */
@@ -36,7 +37,13 @@ export const tabEventKindEnum = pgEnum("tab_event_kind", [
   "SERVICE_RESTORED",
   "CLOSED",
   "REOPENED",
+  "COURTESY_GIVEN",
+  "COURTESY_REMOVED",
+  "DISCOUNT_SET",
+  "DISCOUNT_REMOVED",
 ]);
+/** Desconto da conta em reais ou em porcentagem (spec 024). */
+export const tabDiscountKindEnum = pgEnum("tab_discount_kind", ["AMOUNT", "PERCENT"]);
 
 /**
  * Conta da mesa ou da comanda (spec 021): abre no primeiro pedido e recebe os pedidos até fechar. Uma
@@ -65,6 +72,13 @@ export const tableTabs = pgTable(
     total: numeric("total", { precision: 12, scale: 2 }),
     /** Turno do caixa aberto quando a conta fechou (spec 014); nulo antes da 014 e na conta de R$ 0,00. */
     cashSessionId: uuid("cash_session_id").references(() => cashSessions.id),
+    /** Desconto ativo da conta (spec 024): os três juntos ou nenhum. */
+    discountKind: tabDiscountKindEnum("discount_kind"),
+    discountValue: numeric("discount_value", { precision: 12, scale: 2 }),
+    discountReason: text("discount_reason"),
+    /** Retrato do fechamento (spec 024): desconto e cortesias em reais; zero na conta aberta. */
+    discount: numeric("discount", { precision: 12, scale: 2 }).notNull().default("0"),
+    courtesy: numeric("courtesy", { precision: 12, scale: 2 }).notNull().default("0"),
   },
   (t) => [
     index("table_tabs_cash_session").on(t.cashSessionId),
@@ -90,7 +104,17 @@ export const tableTabs = pgTable(
       "table_tabs_closed",
       sql`num_nonnulls(closed_at, closed_by, closed_day, subtotal, service_charge, total) = case when status = 'CLOSED' then 6 else 0 end`,
     ),
-    check("table_tabs_total", sql`total = subtotal + service_charge`),
+    check("table_tabs_total", sql`total = subtotal - courtesy - discount + service_charge`),
+    check("table_tabs_reductions", sql`discount >= 0 and courtesy >= 0`),
+    check(
+      "table_tabs_discount",
+      sql`num_nonnulls(discount_kind, discount_value, discount_reason) in (0, 3)`,
+    ),
+    check(
+      "table_tabs_discount_value",
+      sql`discount_value > 0 and (discount_kind <> 'PERCENT' or discount_value <= 100)`,
+    ),
+    check("table_tabs_discount_reason", sql`char_length(discount_reason) between 1 and 140`),
   ],
 );
 
@@ -158,8 +182,42 @@ export const tabEvents = pgTable(
   },
   (t) => [
     index("tab_events_tab").on(t.tabId, t.at),
-    check("tab_events_reason", sql`(kind = 'REOPENED') = (reason is not null)`),
+    // Motivo em reabrir, dar cortesia e dar desconto (spec 024); `::text` deixa usar os valores novos
+    // do enum na mesma migração.
+    check(
+      "tab_events_reason",
+      sql`(kind::text in ('REOPENED', 'COURTESY_GIVEN', 'DISCOUNT_SET')) = (reason is not null)`,
+    ),
     check("tab_events_reason_length", sql`char_length(reason) between 1 and 140`),
     check("tab_events_user", sql`kind = 'OPENED' or user_id is not null`),
+  ],
+);
+
+/**
+ * Cortesia de uma linha de pedido (spec 024): a quantidade da linha que o cliente não paga. Uma ativa
+ * por linha; tirar só grava quem e quando (únicas colunas com UPDATE), e a linha pode ganhar outra.
+ */
+export const tabCourtesies = pgTable(
+  "tab_courtesies",
+  {
+    ...base,
+    tabId: uuid("tab_id")
+      .notNull()
+      .references(() => tableTabs.id),
+    orderLineId: uuid("order_line_id")
+      .notNull()
+      .references(() => orderLines.id),
+    quantity: smallint("quantity").notNull(),
+    reason: text("reason").notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: uuid("removed_by"),
+  },
+  (t) => [
+    index("tab_courtesies_tab").on(t.tabId),
+    uniqueIndex("tab_courtesies_one_active").on(t.orderLineId).where(sql`removed_at is null`),
+    check("tab_courtesies_quantity", sql`quantity between 1 and 20`),
+    check("tab_courtesies_reason", sql`char_length(reason) between 1 and 140`),
+    check("tab_courtesies_by", sql`created_by is not null`),
+    check("tab_courtesies_removed", sql`num_nonnulls(removed_at, removed_by) in (0, 2)`),
   ],
 );
