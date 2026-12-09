@@ -91,11 +91,10 @@ export async function giveCourtesy(
 
     const audit = auditStamp(deps, ctx);
     const id = deps.ids.next();
-    const inserted = await repos.tabs.insertCourtesy(
+    await repos.tabs.insertCourtesy(
       { id, tabId: tab.id, orderLineId: line.id, quantity: quantity.value, reason: reason.value },
       audit,
     );
-    if (!inserted.ok) return inserted;
     await repos.tabs.touch(tab.id, audit);
     const given = { orderId: input.orderId, line: input.line, quantity: quantity.value, amount: amount.toFixed(2) };
     await repos.tabs.addEvent({

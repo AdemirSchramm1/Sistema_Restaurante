@@ -409,24 +409,16 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
     },
 
     async insertCourtesy(c, audit) {
-      try {
-        await withSavepoint(tx, () =>
-          tx.insert(tabCourtesies).values({
-            id: c.id,
-            restaurantId,
-            createdAt: audit.at,
-            createdBy: audit.by,
-            tabId: c.tabId,
-            orderLineId: c.orderLineId,
-            quantity: c.quantity,
-            reason: c.reason,
-          }),
-        );
-        return ok(undefined);
-      } catch (e) {
-        if (isUniqueViolation(e, "tab_courtesies_one_active")) return err("COURTESY_EXISTS");
-        throw e;
-      }
+      await tx.insert(tabCourtesies).values({
+        id: c.id,
+        restaurantId,
+        createdAt: audit.at,
+        createdBy: audit.by,
+        tabId: c.tabId,
+        orderLineId: c.orderLineId,
+        quantity: c.quantity,
+        reason: c.reason,
+      });
     },
 
     async removeCourtesy(tabId, id, audit) {

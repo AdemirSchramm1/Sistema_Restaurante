@@ -120,6 +120,8 @@ describe("desconto da conta (spec 024, US2)", () => {
     expect(discountPreview(tab, "AMOUNT", "0")).toBe(null);
     expect(discountPreview(tab, "AMOUNT", "78")).toBe(null);
     expect(discountPreview(tab, "PERCENT", "101")).toBe(null);
+    const { courtesy: _none, ...noCourtesy } = tab;
+    expect(discountPreview(noCourtesy, "AMOUNT", "7")).toBe("77.00");
   });
 
   it("dar desconto em %: tipo, valor, motivo e a prévia", async () => {
@@ -234,5 +236,19 @@ describe("formulário fecha quando a conta muda (spec 024)", () => {
     expect(screen.getByLabelText("Motivo do desconto")).toBeTruthy();
     panel.rerender(<DiscountPanel tab={{ ...tab, version: 5 }} set={spy().action} remove={spy().action} />);
     expect(screen.queryByLabelText("Motivo do desconto")).toBeNull();
+  });
+});
+
+describe("desconto que arredonda para zero (spec 024)", () => {
+  it("regra sem valor em reais ainda aparece, com R$ 0,00", () => {
+    const tab = { id: "t1", version: 1, subtotal: "0.50", paid: "0.00", serviceRate: null, serviceWaived: false };
+    render(
+      <DiscountPanel
+        tab={{ ...tab, discountRule: { kind: "PERCENT", value: "0.5", reason: "Teste" } }}
+        set={spy().action}
+        remove={spy().action}
+      />,
+    );
+    expect(screen.getByText("Desconto de 0,5% (R$ 0,00) · Teste")).toBeTruthy();
   });
 });

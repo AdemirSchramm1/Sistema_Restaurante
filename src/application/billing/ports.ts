@@ -196,11 +196,14 @@ export interface TabRepo {
   courtesies(tabId: string): Promise<CourtesyRecord[]>;
   /** A linha `line` (posição) do pedido `orderId`, se o pedido é desta conta. */
   courtesyLine(tabId: string, orderId: string, line: number): Promise<CourtesyLine | null>;
-  /** `COURTESY_EXISTS` se a linha já tem cortesia ativa (`tab_courtesies_one_active`). */
+  /**
+   * Na conta já travada, depois de conferir que a linha não tem cortesia; o banco garante uma ativa
+   * por linha (`tab_courtesies_one_active`).
+   */
   insertCourtesy(
     c: { id: string; tabId: string; orderLineId: string; quantity: number; reason: string },
     audit: Audit,
-  ): Promise<Result<void>>;
+  ): Promise<void>;
   /** Marca como tirada a cortesia ativa desta conta; falso se não há. */
   removeCourtesy(tabId: string, id: string, audit: Audit): Promise<boolean>;
   /** Na conta já travada; +1 na versão. Nulo tira o desconto. */

@@ -93,6 +93,9 @@ const dateIn = (at: string, timeZone: string) => new Date(at).toLocaleDateString
 const whoText = (e: TabEvent): string =>
   e.userName ?? (e.details?.source === "TABLET" ? "Tablet da mesa" : "Cliente pelo QR code");
 
+/** ". Motivo: ..." (o banco exige motivo na reabertura, na cortesia e no desconto). */
+const motive = (e: TabEvent) => `. Motivo: ${e.reason ?? ""}`;
+
 function eventText(e: TabEvent): string {
   const x = e.details ?? {};
   switch (e.kind) {
@@ -109,15 +112,15 @@ function eventText(e: TabEvent): string {
     case "CLOSED":
       return `Conta fechada: ${money(x.total)}`;
     case "REOPENED":
-      return `Conta reaberta. Motivo: ${e.reason ?? ""}`;
+      return `Conta reaberta${motive(e)}`;
     case "COURTESY_GIVEN":
-      return `Cortesia: ${String(x.quantity)} × ${String(x.product)} (${money(x.amount)}). Motivo: ${e.reason ?? ""}`;
+      return `Cortesia: ${String(x.quantity)} × ${String(x.product)} (${money(x.amount)})${motive(e)}`;
     case "COURTESY_REMOVED":
       return `Cortesia tirada: ${String(x.quantity)} × ${String(x.product)} (${money(x.amount)})`;
     case "DISCOUNT_SET":
       return x.kind === "PERCENT"
-        ? `Desconto de ${percent(String(x.value))} (${money(x.amount)}). Motivo: ${e.reason ?? ""}`
-        : `Desconto de ${money(x.value)}. Motivo: ${e.reason ?? ""}`;
+        ? `Desconto de ${percent(String(x.value))} (${money(x.amount)})${motive(e)}`
+        : `Desconto de ${money(x.value)}${motive(e)}`;
     case "DISCOUNT_REMOVED":
       return "Desconto tirado";
     default:
