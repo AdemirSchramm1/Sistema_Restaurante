@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { nextCookies } from "better-auth/next-js";
 import { createDb } from "./db/db";
 import { makeDeps } from "./deps";
@@ -38,6 +39,8 @@ export function serverDeps(): ServerDeps {
     appUrl: env("BETTER_AUTH_URL"),
     authSecret: env("BETTER_AUTH_SECRET"),
     authPlugins: [nextCookies()],
+    // E-mail de redefinição depois da resposta: o tempo não revela se o e-mail tem conta (spec 023).
+    authBackground: (task) => after(() => task),
     photos: { processor: sharpProcessor, storage: serverPhotos().storage },
   }));
 }

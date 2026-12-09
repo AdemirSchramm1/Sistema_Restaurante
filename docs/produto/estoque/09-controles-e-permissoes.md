@@ -167,6 +167,26 @@ Tipos de operação: Itens e grupos; Produtos e adicionais; Fornecedores; Lança
 dia; Cardápio; Equipe e acessos (inclui quem tentou abrir a Auditoria sem permissão); Configurações
 do restaurante.
 
+## Proteção do login (spec 023)
+
+Para ninguém descobrir senha por tentativa e erro, nem usar o "esqueci a senha" para encher a caixa
+de e-mail de alguém:
+
+| Tela | Limite | Depois do limite |
+|---|---|---|
+| Entrar | 10 senhas erradas para o mesmo e-mail em 15 minutos, ou do mesmo aparelho/rede em 5 minutos | "Muitas tentativas. Tente de novo em N minutos." |
+| Esqueci a senha | 3 e-mails por hora para o mesmo endereço; 5 pedidos por hora da mesma rede | Acima de 3, a tela responde igual e não manda e-mail; acima de 5, pede para esperar |
+| Redefinir senha (link do e-mail) | 10 tentativas da mesma rede em 10 minutos | Pede para esperar |
+| Criar conta | 5 restaurantes da mesma rede por hora (erro de digitação não conta) | Pede para esperar |
+| Aceitar convite | 20 tentativas da mesma rede em 10 minutos | Pede para esperar |
+
+- Login certo não conta: a equipe toda pode entrar pelo Wi-Fi do restaurante na troca de turno.
+- A espera acaba sozinha; não há bloqueio permanente de conta.
+- A tela nunca diz se um e-mail tem conta: senha errada e e-mail sem conta têm a mesma mensagem e
+  a mesma demora.
+- Ao criar uma senha nova pelo "esqueci a senha", todos os aparelhos conectados com a senha antiga
+  saem e precisam entrar de novo.
+
 ## Operação pequena
 
 Num restaurante com um gerente só, o acerto que ele mesmo pede ficaria parado para sempre. O

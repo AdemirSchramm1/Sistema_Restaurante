@@ -57,6 +57,7 @@
 | Papel | – | `Role`: `MANAGER`, `CHEF`, `STOCKKEEPER`, `BUYER`, `ADMINISTRATIVE`, `WAITER`, `CASHIER` | Gerente, chef, estoquista, comprador, administrativo, garçom (`WAITER` entra na 009), caixa (`CASHIER` entra na 011) |
 | Vínculo do usuário com o restaurante | – | `membership` | |
 | Convite | – | `invitation` | |
+| Limite de tentativas | – | `attemptLimit`, `rate_limits` | Spec 023: contagem por e-mail ou IP numa janela fixa |
 | Classe de armazenamento do grupo | – | `StorageClass`: `FOOD`, `CHEMICAL`, `OTHER_NON_FOOD` | Informativa desde a 002 |
 | Trilha de auditoria | – | `audit_log` | Só inserção |
 | Mesa | – | `dining_table` | Tem o QR code (`qrToken`). Feature 009 |

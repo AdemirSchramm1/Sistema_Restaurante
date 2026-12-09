@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, seriousViolations, test } from "./fixtures";
 import { expectNoClippedText, expectNoSideScroll, expectTapTargets } from "./layout";
+import { tapAndSave } from "../e2e/ordering-helpers";
 import { COLOR_MODES, screen } from "./matrix";
 
 /**
@@ -83,16 +84,22 @@ for (const mode of COLOR_MODES) {
       test("prontos para levar com um pedido pronto", async ({ asStaff: page }) => {
         await sendOrder(page);
         await page.goto("/pedidos/cozinha");
-        await page
-          .getByRole("form", { name: /^Começar preparo do pedido/ })
-          .first()
-          .getByRole("button", { name: "Começar preparo" })
-          .click();
-        await page
-          .getByRole("form", { name: /^Pronto: pedido/ })
-          .first()
-          .getByRole("button")
-          .click();
+        // Os passos da cozinha são otimistas (spec 020): o cartão muda de coluna antes de o servidor
+        // gravar. Esperar a resposta de cada passo garante que o garçom já vê o pedido pronto.
+        await tapAndSave(
+          page,
+          page
+            .getByRole("form", { name: /^Começar preparo do pedido/ })
+            .first()
+            .getByRole("button", { name: "Começar preparo" }),
+        );
+        await tapAndSave(
+          page,
+          page
+            .getByRole("form", { name: /^Pronto: pedido/ })
+            .first()
+            .getByRole("button"),
+        );
         await expect(
           page.getByRole("region", { name: "Prontos" }).getByRole("article").first(),
         ).toBeVisible();

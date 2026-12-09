@@ -1,5 +1,5 @@
 {
-  "id": "6ea4853d-e486-4002-b9ef-8a02363e2a0b",
+  "id": "ac7c4d90-8659-4175-93b7-d2d22fefd36b",
   "prevId": "cbba9de0-c900-43cf-9a8f-1789c9c23b19",
   "version": "7",
   "dialect": "postgresql",
@@ -105,6 +105,53 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rate_limits": {
+      "name": "rate_limits",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "window_started_at": {
+          "name": "window_started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "rate_limits_window_started_at": {
+          "name": "rate_limits_window_started_at",
+          "columns": [
+            {
+              "expression": "window_started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -647,13 +694,6 @@
           "notNull": false,
           "default": "'10.00'"
         },
-        "cashier_discount_limit": {
-          "name": "cashier_discount_limit",
-          "type": "numeric(5, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'10.00'"
-        },
         "next_group_code": {
           "name": "next_group_code",
           "type": "integer",
@@ -740,10 +780,6 @@
         "restaurants_service_charge_rate": {
           "name": "restaurants_service_charge_rate",
           "value": "service_charge_rate between 0 and 20"
-        },
-        "restaurants_cashier_discount_limit": {
-          "name": "restaurants_cashier_discount_limit",
-          "value": "cashier_discount_limit between 0 and 100"
         },
         "restaurants_logo_pair": {
           "name": "restaurants_logo_pair",
@@ -6224,155 +6260,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.tab_courtesies": {
-      "name": "tab_courtesies",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "restaurant_id": {
-          "name": "restaurant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tab_id": {
-          "name": "tab_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "order_line_id": {
-          "name": "order_line_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity": {
-          "name": "quantity",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "removed_at": {
-          "name": "removed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "removed_by": {
-          "name": "removed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "tab_courtesies_tab": {
-          "name": "tab_courtesies_tab",
-          "columns": [
-            {
-              "expression": "tab_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "tab_courtesies_one_active": {
-          "name": "tab_courtesies_one_active",
-          "columns": [
-            {
-              "expression": "order_line_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "removed_at is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "tab_courtesies_tab_id_table_tabs_id_fk": {
-          "name": "tab_courtesies_tab_id_table_tabs_id_fk",
-          "tableFrom": "tab_courtesies",
-          "tableTo": "table_tabs",
-          "columnsFrom": [
-            "tab_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "tab_courtesies_order_line_id_order_lines_id_fk": {
-          "name": "tab_courtesies_order_line_id_order_lines_id_fk",
-          "tableFrom": "tab_courtesies",
-          "tableTo": "order_lines",
-          "columnsFrom": [
-            "order_line_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "tab_courtesies_quantity": {
-          "name": "tab_courtesies_quantity",
-          "value": "quantity between 1 and 20"
-        },
-        "tab_courtesies_reason": {
-          "name": "tab_courtesies_reason",
-          "value": "char_length(reason) between 1 and 140"
-        },
-        "tab_courtesies_by": {
-          "name": "tab_courtesies_by",
-          "value": "created_by is not null"
-        },
-        "tab_courtesies_removed": {
-          "name": "tab_courtesies_removed",
-          "value": "num_nonnulls(removed_at, removed_by) in (0, 2)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.tab_events": {
       "name": "tab_events",
       "schema": "",
@@ -6483,7 +6370,7 @@
       "checkConstraints": {
         "tab_events_reason": {
           "name": "tab_events_reason",
-          "value": "(kind::text in ('REOPENED', 'COURTESY_GIVEN', 'DISCOUNT_SET')) = (reason is not null)"
+          "value": "(kind = 'REOPENED') = (reason is not null)"
         },
         "tab_events_reason_length": {
           "name": "tab_events_reason_length",
@@ -6906,39 +6793,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "discount_kind": {
-          "name": "discount_kind",
-          "type": "tab_discount_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discount_value": {
-          "name": "discount_value",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discount_reason": {
-          "name": "discount_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "discount": {
-          "name": "discount",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
-        },
-        "courtesy": {
-          "name": "courtesy",
-          "type": "numeric(12, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
         }
       },
       "indexes": {
@@ -7112,23 +6966,7 @@
         },
         "table_tabs_total": {
           "name": "table_tabs_total",
-          "value": "total = subtotal - courtesy - discount + service_charge"
-        },
-        "table_tabs_reductions": {
-          "name": "table_tabs_reductions",
-          "value": "discount >= 0 and courtesy >= 0"
-        },
-        "table_tabs_discount": {
-          "name": "table_tabs_discount",
-          "value": "num_nonnulls(discount_kind, discount_value, discount_reason) in (0, 3)"
-        },
-        "table_tabs_discount_value": {
-          "name": "table_tabs_discount_value",
-          "value": "discount_value > 0 and (discount_kind <> 'PERCENT' or discount_value <= 100)"
-        },
-        "table_tabs_discount_reason": {
-          "name": "table_tabs_discount_reason",
-          "value": "char_length(discount_reason) between 1 and 140"
+          "value": "total = subtotal + service_charge"
         }
       },
       "isRLSEnabled": false
@@ -7323,14 +7161,6 @@
         "OTHER"
       ]
     },
-    "public.tab_discount_kind": {
-      "name": "tab_discount_kind",
-      "schema": "public",
-      "values": [
-        "AMOUNT",
-        "PERCENT"
-      ]
-    },
     "public.tab_event_kind": {
       "name": "tab_event_kind",
       "schema": "public",
@@ -7341,11 +7171,7 @@
         "SERVICE_WAIVED",
         "SERVICE_RESTORED",
         "CLOSED",
-        "REOPENED",
-        "COURTESY_GIVEN",
-        "COURTESY_REMOVED",
-        "DISCOUNT_SET",
-        "DISCOUNT_REMOVED"
+        "REOPENED"
       ]
     },
     "public.tab_status": {

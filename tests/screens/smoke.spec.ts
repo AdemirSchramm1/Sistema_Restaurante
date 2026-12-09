@@ -27,3 +27,24 @@ test.describe("imagem de referência", () => {
     await expect(page).toHaveScreenshot("entrar-celular-iphone.png");
   });
 });
+
+/**
+ * A Space Grotesk dos títulos vem de um só arquivo variável. Ela precisa ser uma só face com a faixa
+ * de pesos (como a Inter), e não uma face por peso apontando para o mesmo arquivo: com três faces
+ * (500, 600 e 700) o Chromium às vezes desenhava o título 600 com outra instância do arquivo, perto
+ * de 590, e a imagem de referência do cardápio escuro no celular pequeno falhava na CI.
+ */
+test("a fonte dos títulos é uma só face variável por subconjunto", async ({ page }) => {
+  await page.goto("/entrar");
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
+  const faces = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts]
+      .filter((face) => face.family.replaceAll(/["']/g, "") === "Space Grotesk")
+      .map((face) => ({ weight: face.weight, unicodeRange: face.unicodeRange }));
+  });
+  expect(faces.length).toBeGreaterThan(0);
+  for (const face of faces) expect(face.weight).toBe("300 700");
+  const ranges = faces.map((face) => face.unicodeRange);
+  expect(new Set(ranges).size).toBe(ranges.length);
+});
