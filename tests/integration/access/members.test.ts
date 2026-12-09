@@ -81,7 +81,7 @@ describe("membros (US5, FR-002)", () => {
 
   it("sem user.manage não lista a equipe nem desativa ninguém, e a recusa fica na auditoria (spec 026)", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const v = await versionOf(env, manager, manager.membershipId);
     expect(await listMembers(env.deps, chef)).toMatchObject({ ok: false, error: { code: "FORBIDDEN" } });
@@ -101,7 +101,7 @@ describe("membros (US5, FR-002)", () => {
 
   it("papéis inválidos → VALIDATION; desativar com versão velha → STALE_RECORD; sem mudança não grava auditoria (spec 026)", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const v = await versionOf(env, manager, chef.membershipId);
     expect(await setMemberRoles(env.deps, manager, chef.membershipId, v, ["CHEFE"])).toMatchObject({
@@ -131,7 +131,7 @@ describe("membros (US5, FR-002)", () => {
 
   it("vínculo sem papel nenhum aparece com a lista de papéis vazia (spec 026)", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const none = await addMember(env, manager, [], "Sem Papel");
     const r = await listMembers(env.deps, manager);
     if (!r.ok) throw new Error("listMembers");

@@ -77,7 +77,7 @@ describe("cabeçalho da tela: nome do restaurante e número do Repor (spec 012, 
 
   it("restaurante que não existe (ou que o RLS esconde) → NOT_FOUND (spec 026)", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     expect(await getShellInfo(env.deps, { ...m, restaurantId: env.deps.ids.next() })).toEqual({
       ok: false,
       error: { code: "NOT_FOUND" },

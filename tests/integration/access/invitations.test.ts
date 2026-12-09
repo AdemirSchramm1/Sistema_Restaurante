@@ -146,7 +146,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
   const password = "senha-forte-123";
 
   async function invited(env: ReturnType<typeof testEnv>, email = "chef@exemplo.com") {
-    const manager = await newRestaurant(env, "Cantina da Ana");
+    const manager = await newRestaurant(env, "TABLE", "Cantina da Ana");
     const inv = await inviteMember(env.deps, manager, { email, roles: ["CHEF"] });
     if (!inv.ok) throw new Error("convite");
     return { manager, invitationId: inv.value.invitationId, token: tokenFrom(env.mailer.last(email)!.text) };
@@ -285,7 +285,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
 
   it("convidar recusa e-mail inválido, papéis inválidos e e-mail de login sem restaurante", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     expect(await inviteMember(env.deps, manager, { email: "sem-arroba", roles: ["CHEF"] })).toMatchObject({
       ok: false,
       error: { code: "VALIDATION", field: "email" },
@@ -308,7 +308,7 @@ describe("convites: recusas, corridas e compensações (spec 026)", () => {
 
   it('sem a linha do restaurante, o e-mail do convite diz só "restaurante"', async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const noName = withRepos(env.deps, (r) => ({
       ...r,
       restaurants: { ...r.restaurants, get: async () => null },
