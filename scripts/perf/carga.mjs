@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import pg from "pg";
 import { qrVideo } from "../../tests/support/qr-video.ts";
-import { audit, percentile } from "./carga-conferencia.mjs";
+import { audit, cents, percentile } from "./carga-conferencia.mjs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const short = process.argv.includes("--curta");
@@ -86,7 +86,7 @@ async function runMode(mode) {
       : s.tables.map((t) => ({ card: null, table: t }));
   const cardsAt = (table) => people.filter((p) => p.table.name === table.name && p.card).map((p) => p.card);
 
-  const confirmed = []; // { who, channel, number, total, card, table, sentAt, okAt }
+  const confirmed = []; // { who, channel, requestId, shown, card, table, sentAt, okAt }
   const failures = [];
   const serverErrors = [];
   const pageErrors = [];
@@ -111,18 +111,21 @@ async function runMode(mode) {
     });
   }
 
-  /** A resposta do envio (Server Action) de cada página: número e total do pedido gravado. */
-  function orderResponses(page) {
-    const results = [];
-    page.on("response", async (r) => {
-      const action = r.request().headers()["next-action"];
-      if (r.request().method() !== "POST" || (action !== SUBMIT && action !== STAFF_SUBMIT)) return;
-      const text = await r.text().catch(() => "");
-      const n = /"number":(\d+)/.exec(text);
-      const t = /"total":"([\d.]+)"/.exec(text);
-      if (n && t) results.push({ number: +n[1], total: t[1] });
+  /**
+   * O id de cada envio (clientRequestId) que a página manda pela Server Action. O número e o total
+   * gravados vêm do banco por esse id no fim (`resolve`): ler o corpo da resposta no navegador não é
+   * confiável (na CI de 2026-12-09, `response.text()` não devolveu o corpo de 7 envios que a tela
+   * confirmou e o banco gravou).
+   */
+  function orderRequests(page) {
+    const ids = [];
+    page.on("request", (r) => {
+      const action = r.headers()["next-action"];
+      if (r.method() !== "POST" || (action !== SUBMIT && action !== STAFF_SUBMIT)) return;
+      const m = /"clientRequestId":"([0-9a-f-]{36})"/.exec(r.postData() ?? "");
+      if (m) ids.push(m[1]);
     });
-    return results;
+    return ids;
   }
 
   async function login(email, to) {
@@ -206,7 +209,7 @@ async function runMode(mode) {
   // Garçonete lançando pelo Lançar pedido: mesa sorteada e, no modo Comanda, o número de uma comanda
   // daquela mesa digitado na etapa "Leia a comanda do cliente".
   async function launcher(page, rounds) {
-    const responses = orderResponses(page);
+    const requests = orderRequests(page);
     for (let i = 0; i < rounds && !stopOrdering; i++) {
       const who = mode === "comanda" ? pick(people) : { card: null, table: pick(s.tables) };
       const table = who.table.name;
@@ -229,7 +232,7 @@ async function runMode(mode) {
           await step.getByLabel("Número da comanda").fill(String(who.card.number));
           await step.getByRole("button", { name: "Usar o número" }).click();
         }
-        const before = responses.length;
+        const before = requests.length;
         const sentAt = Date.now();
         await page
           .getByRole("dialog", { name: new RegExp(`^Conferir: Mesa ${table}(?!\\d)`) })
@@ -238,18 +241,15 @@ async function runMode(mode) {
         const ack = page.getByText(/^Pedido \d+ enviado para a cozinha/).first();
         await ack.waitFor({ timeout: 30000 });
         const okAt = Date.now();
-        // O corpo da resposta pode terminar depois de a tela mostrar o aviso.
-        for (const until = Date.now() + 10000; responses.length === before && Date.now() < until;)
-          await sleep(50);
-        const r = responses[before];
-        if (!r) throw new Error("tela confirmou sem resposta do servidor");
         const text = await ack.textContent();
-        if (!text.startsWith(`Pedido ${r.number} `))
-          throw new Error(`a tela mostra outro pedido: ${text} (servidor: ${r.number})`);
+        const requestId = requests[before];
+        if (!requestId) throw new Error("tela confirmou sem envio ao servidor");
         confirmed.push({
           who: "garçonete",
           channel: "garçom",
-          ...r,
+          requestId,
+          // "Pedido 5 enviado para a cozinha · Mesa 12 · Comanda 045 · R$ 68,00"
+          shown: { number: +/^Pedido (\d+) /.exec(text)[1], total: /R\$ ([\d.,]+)/.exec(text)?.[1] ?? null },
           card: who.card?.number ?? null,
           table,
           sentAt,
@@ -296,7 +296,7 @@ async function runMode(mode) {
     const page = await (await b.newContext({ ...device, locale: "pt-BR", baseURL: BASE })).newPage();
     const who = `${tablet ? "tab" : "cel"}${idx}-${person.card ? cardLabel(person.card.number) : `mesa${person.table.name}`}`;
     watch(page, who);
-    const responses = orderResponses(page);
+    const requests = orderRequests(page);
     try {
       if (tablet) {
         await page.goto(`/t/${person.table.tabletToken}`);
@@ -310,6 +310,7 @@ async function runMode(mode) {
       return;
     }
     const scope = tablet ? page.locator("main") : page;
+    let lastText = "";
     for (let r = 0; r < CONFIG.rounds && !stopOrdering; r++) {
       try {
         const add = scope.getByRole("button", { name: /^Pôr .* no carrinho$/ });
@@ -324,25 +325,40 @@ async function runMode(mode) {
         } else confirm = page.getByRole("dialog", { name: "Confira o pedido" });
         await confirm.waitFor({ timeout: 30000 });
         if (barrier && r === 0) await barrier();
-        const before = responses.length;
+        const before = requests.length;
         const sentAt = Date.now();
         await confirm.getByRole("button", { name: "Confirmar" }).click();
         const ack = tablet
           ? page.getByTestId("tablet-sent")
           : page.getByRole("status").filter({ hasText: "Pedido enviado para a cozinha" });
-        for (const until = Date.now() + 30000; responses.length === before && Date.now() < until;)
-          await sleep(50);
-        await ack.first().waitFor({ timeout: 30000 });
+        // O aviso do celular da rodada anterior pode continuar na tela: espera o texto mudar.
+        let text = "";
+        for (const until = Date.now() + 30000; Date.now() < until; await sleep(50)) {
+          text = tablet
+            ? (await ack
+                .first()
+                .isVisible()
+                .catch(() => false))
+              ? "ok"
+              : ""
+            : ((await ack
+                .first()
+                .textContent({ timeout: 100 })
+                .catch(() => "")) ?? "");
+          if (text && text !== lastText) break;
+        }
+        if (!text || text === lastText) throw new Error("sem confirmação na tela em 30 s");
+        if (!tablet) lastText = text;
         const okAt = Date.now();
-        const res = responses[before];
-        if (!res) throw new Error("tela confirmou sem resposta do servidor");
-        const text = tablet ? "" : await ack.first().textContent();
-        if (!tablet && !text.includes(`Pedido nº ${res.number} `))
-          throw new Error(`a tela mostra outro pedido: ${text} (servidor: ${res.number})`);
+        const requestId = requests[before];
+        if (!requestId) throw new Error("tela confirmou sem envio ao servidor");
+        // O celular mostra "Pedido nº 12 · R$ 28,00"; o tablet só "Pedido enviado para a cozinha".
+        const m = /Pedido nº (\d+) · R\$ ([\d.,]+)/.exec(text);
         confirmed.push({
           who,
           channel: tablet ? "tablet" : "celular",
-          ...res,
+          requestId,
+          shown: m ? { number: +m[1], total: m[2] } : null,
           card: person.card?.number ?? null,
           // O celular da comanda pede sem mesa (spec 021, US6).
           table: person.card && !tablet ? null : person.table.name,
@@ -443,8 +459,8 @@ async function runMode(mode) {
           confirmed.push({
             who,
             channel: tablet ? "tablet" : "celular",
-            number: +m[1],
-            total: m[2],
+            requestId: body[0].clientRequestId,
+            shown: { number: +m[1], total: m[2] },
             card: card?.number ?? null,
             table: person.card && !tablet ? null : person.table.name,
             sentAt,
@@ -584,12 +600,9 @@ async function runMode(mode) {
   const drainLimit = Date.now() + (short ? 90000 : 300000);
   let pending = 1;
   while (Date.now() < drainLimit) {
-    const [{ n }] = await q(
-      `select count(*)::int as n from orders where restaurant_id = $1 and status not in ('DELIVERED','CANCELLED')`,
-      [s.restaurantId],
-    );
-    pending = n;
-    if (!pending && confirmed.every((c) => seenInKitchen.has(c.number))) break;
+    const rows = await q(`select number, status from orders where restaurant_id = $1`, [s.restaurantId]);
+    pending = rows.filter((o) => o.status !== "DELIVERED" && o.status !== "CANCELLED").length;
+    if (!pending && rows.every((o) => seenInKitchen.has(o.number))) break;
     await sleep(1000);
   }
   if (pending) failures.push({ who: "salão", what: `${pending} pedidos não foram entregues a tempo` });
@@ -630,9 +643,32 @@ async function runMode(mode) {
       [s.restaurantId],
     )
   ).map((t) => ({ ...t, cashSessionId: t.cash_session_id }));
+  // Número e total de cada envio confirmado, pelo id do envio. O que a tela (ou a resposta) mostrou
+  // tem de ser o mesmo pedido; envio confirmado sem pedido no banco é pedido perdido.
+  const saved = new Map(
+    (
+      await q(
+        `select client_request_id::text as id, number, total::text from orders where restaurant_id = $1`,
+        [s.restaurantId],
+      )
+    ).map((o) => [o.id, o]),
+  );
+  const lostRequests = confirmed.filter((c) => !saved.has(c.requestId)).map((c) => c.who);
+  const shownWrong = confirmed
+    .filter((c) => saved.has(c.requestId) && c.shown)
+    .filter((c) => {
+      const o = saved.get(c.requestId);
+      return (
+        o.number !== c.shown.number || (c.shown.total !== null && cents(o.total) !== cents(c.shown.total))
+      );
+    })
+    .map((c) => `${c.who} viu ${c.shown.number}, banco ${saved.get(c.requestId).number}`);
+  const resolved = confirmed
+    .filter((c) => saved.has(c.requestId))
+    .map((c) => ({ ...c, number: saved.get(c.requestId).number, total: saved.get(c.requestId).total }));
   const result = audit({
     mode,
-    confirmed,
+    confirmed: resolved,
     orders,
     tabs,
     seenInKitchen: new Set(seenInKitchen.keys()),
@@ -649,6 +685,9 @@ async function runMode(mode) {
           (select coalesce(sum(quantity), 0) from stock_movements m where m.item_id = b.item_id)) as "saldosDiferentesDaSomaDosLancamentos"`,
     [s.restaurantId],
   );
+  if (lostRequests.length)
+    result.problemas.unshift(`envios confirmados na tela sem pedido no banco: ${lostRequests.join(", ")}`);
+  if (shownWrong.length) result.problemas.unshift(`a tela mostrou outro pedido: ${shownWrong.join("; ")}`);
   for (const [k, v] of Object.entries(stock)) if (v) result.problemas.push(`estoque: ${k} = ${v}`);
   if (failures.length) result.problemas.push(`${failures.length} falhas nos aparelhos ou nas telas`);
   if (serverErrors.length) result.problemas.push(`${serverErrors.length} erros 500 do servidor`);
@@ -674,7 +713,7 @@ async function runMode(mode) {
       garcom: send((c) => c.channel === "garçom"),
     },
     ateACozinhaMs: ms(
-      confirmed.filter((c) => seenInKitchen.has(c.number)).map((c) => seenInKitchen.get(c.number) - c.okAt),
+      resolved.filter((c) => seenInKitchen.has(c.number)).map((c) => seenInKitchen.get(c.number) - c.okAt),
     ),
     atualizacaoCozinhaMs: { n: refreshTimes.kitchen.length, ...ms(refreshTimes.kitchen) },
     atualizacaoGarcomMs: { n: refreshTimes.waiter.length, ...ms(refreshTimes.waiter) },

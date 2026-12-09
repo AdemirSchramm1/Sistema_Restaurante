@@ -166,7 +166,9 @@ celular "só HTTP" copiava o primeiro POST do celular para `/cardapio`, e desde 
 internet ruim (cd073e1, 29/11) esse POST pode ser a atualização da tela (`refreshScreenAction`, corpo
 `[]`): o roteiro caía com `Cannot set properties of undefined`; (3) não conhecia comanda nem tablet.
 Agora o restaurante é do próprio roteiro e os ids das Server Actions vêm do build
-(`.next/server/server-reference-manifest.json`).
+(`.next/server/server-reference-manifest.json`). O número e o total de cada envio confirmado na tela
+vêm do banco pelo id do envio (`clientRequestId`, lido do pedido que a página manda), e o que a tela
+mostrou tem de ser o mesmo pedido: ler o corpo da resposta no navegador falhou em 7 envios na CI.
 
 | Rodada | Modo | Aparelhos (navegador + HTTP) | Pedidos | Perdidos ou repetidos | Erros 500 / erros nas telas | Envio p50 | Envio p95 | Até aparecer na cozinha p50 | p95 |
 |---|---|---|---|---|---|---|---|---|---|
