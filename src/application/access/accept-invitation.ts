@@ -49,6 +49,8 @@ export async function acceptInvitation(
   const created = await deps.auth.createUser({ email: invitation.email, password: input.password, name });
   if (!created.ok) return created;
   const { userId } = created.value;
+  // O link do convite só chega na caixa do convidado: vale como confirmação do e-mail (spec 025, US2).
+  await deps.auth.markEmailVerified(userId);
   const audit = { at: deps.clock.now(), by: userId };
   const membershipId = deps.ids.next();
   try {

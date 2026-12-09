@@ -187,6 +187,22 @@ de e-mail de alguém:
 - Ao criar uma senha nova pelo "esqueci a senha", todos os aparelhos conectados com a senha antiga
   saem e precisam entrar de novo.
 
+### Cadastro e confirmação do e-mail (feature 025)
+
+Quem cria a conta do restaurante vira gerente, mas **só entra depois de confirmar o e-mail** pelo
+link que o sistema manda (vale 24 horas). Assim o "Esqueci a senha" do dono sempre chega na caixa
+certa, e ninguém fica gerente com o e-mail de outra pessoa. Ver
+[ADR 0008](../../sistema/adr/0008-confirmacao-de-email.md).
+
+- A equipe não confirma de novo: aceitar o convite já prova o e-mail. Redefinir a senha pelo link do
+  e-mail também confirma.
+- Quem tenta entrar sem ter confirmado, com a senha certa, recebe um link novo.
+- **Limite**: no máximo 5 e-mails de confirmação por endereço a cada 30 dias (cadastro, **Reenviar
+  e-mail** e tentativa de entrar somados). Passou disso, o sistema não manda e avisa.
+- O convite para um e-mail digitado errado não é resolvido pela confirmação (quem recebe controla a
+  caixa): o gerente vê os convites pendentes com o e-mail na tela Equipe, cancela o convite e desativa
+  quem não deveria ter entrado; tudo fica na auditoria.
+
 ## Operação pequena
 
 Num restaurante com um gerente só, o acerto que ele mesmo pede ficaria parado para sempre. O

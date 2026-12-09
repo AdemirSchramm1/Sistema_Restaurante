@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { testEnv, type TestEnv } from "../harness";
+import { sql } from "drizzle-orm";
+import { ownerTestDb, testEnv, type TestEnv } from "../harness";
 import { countingEnv } from "./counting";
 
 /**
@@ -22,6 +23,8 @@ describe("sessão numa consulta (spec 020, FR-003)", () => {
     const auth = counting.deps.betterAuth;
     const email = `sessao-${Date.now()}@teste.com.br`;
     await auth.api.signUpEmail({ body: { email, password: "senha-forte-123", name: "Ana" } });
+    // Spec 025: só entra quem confirmou o e-mail.
+    await ownerTestDb().execute(sql`update users set email_verified = true where email = ${email}`);
     const res = await auth.api.signInEmail({
       body: { email, password: "senha-forte-123" },
       asResponse: true,

@@ -20,6 +20,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   INVALID_CREDENTIALS: "E-mail ou senha incorretos.",
   TOO_MANY_ATTEMPTS: "Muitas tentativas. Espere alguns minutos e tente de novo.",
   INVITATION_EXPIRED: "Este convite expirou. Peça um novo ao gerente.",
+  EMAIL_NOT_VERIFIED:
+    "Confirme seu e-mail antes de entrar. Enviamos um novo link para a sua caixa de entrada.",
+  EMAIL_CONFIRMATION_LIMIT:
+    "Limite de 5 e-mails de confirmação em 30 dias atingido para este endereço. Tente de novo depois ou fale com o suporte.",
   LAST_MANAGER: "O restaurante precisa ter pelo menos um gerente ativo.",
   NAME_IN_USE: "Já existe um registro ativo com este nome.",
   GROUP_CODES_EXHAUSTED: "Não há mais códigos de 2 dígitos disponíveis.",

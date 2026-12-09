@@ -221,10 +221,10 @@ página, o primeiro byte sai antes das consultas dela.
 docker exec sistema_restaurante-db-1 psql -U postgres \
   -c "alter system set log_statement = 'all'" -c "select pg_reload_conf()"
 
-# 2. App de produção
-pnpm build && pnpm start &
+# 2. App de produção (MAILER=file: o passo 3 lê o link de confirmação do e-mail, spec 025)
+pnpm build && MAILER=file MAIL_DIR=.mail pnpm start &
 
-# 3. Um restaurante novo e o cookie do gerente
+# 3. Um restaurante novo, com o e-mail confirmado pelo link, e o cookie do gerente
 node scripts/perf/session-cookie.mjs > /tmp/cookie.txt
 
 # 4. Consultas por tela (3 carregamentos de cada)
