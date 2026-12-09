@@ -63,6 +63,8 @@ export const ACTIONS = [
   "restaurant.small_operation",
   "card.manage",
   "tab.mode",
+  "tab.discount",
+  "tab.discount_any",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -94,6 +96,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     "tab.read",
     "tab.pay",
     "tab.history",
+    "tab.discount",
     "cash.operate",
     "cash.history",
   ],

@@ -1,4 +1,4 @@
-# Feature 023 — Desconto e cortesia na conta
+# Feature 024 — Desconto e cortesia na conta
 
 **Branch**: `claude/project-thread-7s6y1v` · **Criada**: 2026-12-09 · **Status**: em implementação
 

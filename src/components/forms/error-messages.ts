@@ -1,5 +1,5 @@
 import { cardLabel } from "@/domain/ordering/tab-card";
-import { d, formatBrl } from "@/domain/shared/decimal";
+import { d, formatBrDecimal, formatBrl } from "@/domain/shared/decimal";
 import type { DomainError, ErrorCode } from "@/domain/shared/result";
 
 /** Texto em pt-BR de cada código de erro (contracts/use-cases.md). */
@@ -146,6 +146,14 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CARD_QR_INVALID: "Comanda inválida. Chame um garçom.",
   CARD_QR_INACTIVE: "Esta comanda não está recebendo pedidos. Chame um garçom.",
   CARD_QR_EXPIRED: "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
+  INVALID_DISCOUNT: "Digite um desconto maior que zero, com até 2 casas. Em %, até 100.",
+  DISCOUNT_ABOVE_BASE: "O desconto passa do valor da conta.",
+  DISCOUNT_LIMIT: "Passou do limite do caixa. Chame o gerente.",
+  INVALID_LIMIT: "Digite um limite de 0 a 100%, com até 2 casas.",
+  NO_DISCOUNT: "Esta conta não tem desconto.",
+  COURTESY_EXISTS: "Este item já tem cortesia. Tire a cortesia para dar de novo.",
+  ORDER_CANCELLED: "Este pedido foi cancelado.",
+  PAID_ABOVE_TOTAL: "Já foi pago mais do que a conta ficaria. Tire um pagamento antes.",
 };
 
 /** Caixa do dia (spec 014): o mesmo código com o detalhe de qual ação pediu o caixa aberto. */
@@ -203,6 +211,16 @@ export function messageFor(error: DomainError): string {
     return `Já existe a seção ${String(error.details.section)}.`;
   if (error.code === "INVALID_NAME" && error.details?.max !== undefined)
     return `Dê um nome à seção, com até ${String(error.details.max)} letras.`;
+  // Desconto e cortesia (spec 024).
+  if (error.code === "DISCOUNT_ABOVE_BASE" && details?.base !== undefined)
+    return `O desconto passa do valor da conta (${money(details.base)}).`;
+  if (error.code === "DISCOUNT_LIMIT" && details?.limit !== undefined) {
+    const limit = d(String(details.limit));
+    if (limit.isZero()) return "O caixa não pode dar desconto nem cortesia. Chame o gerente.";
+    return `O caixa pode dar até ${formatBrDecimal(limit, { maxPlaces: 2 })}% desta conta (${money(details.max)}). Chame o gerente.`;
+  }
+  if (error.code === "PAID_ABOVE_TOTAL" && details?.paid !== undefined)
+    return `Já foram pagos ${money(details.paid)} e a conta ficaria em ${money(details.total)}. Tire um pagamento antes.`;
   if (error.code === "PAYMENT_EXCEEDS_REMAINING" && error.details?.paid !== undefined)
     return `Já foram pagos ${money(error.details.paid)} e, sem a taxa, a conta fica em ${money(error.details.total)}. Tire um pagamento antes de tirar a taxa.`;
   if (error.code === "PAYMENT_EXCEEDS_REMAINING" && error.details?.remaining !== undefined)

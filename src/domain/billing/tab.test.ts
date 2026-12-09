@@ -27,6 +27,8 @@ describe("total da conta da mesa (spec 011, US1 e FR-002)", () => {
     const t = tabTotals({ orders: mesa12, payments: [], serviceRate: d("10"), serviceWaived: false });
     expect(money(t)).toEqual({
       subtotal: "77.00",
+      courtesy: "0.00",
+      discount: "0.00",
       serviceCharge: "7.70",
       total: "84.70",
       paid: "0.00",
@@ -66,11 +68,82 @@ describe("total da conta da mesa (spec 011, US1 e FR-002)", () => {
     const t = tabTotals({ orders: [], payments: [], serviceRate: d("10"), serviceWaived: false });
     expect(money(t)).toEqual({
       subtotal: "0.00",
+      courtesy: "0.00",
+      discount: "0.00",
       serviceCharge: "0.00",
       total: "0.00",
       paid: "0.00",
       remaining: "0.00",
     });
+  });
+});
+
+describe("cortesia e desconto no total (spec 024, FR-003)", () => {
+  /** 2 × Refrigerante (R$ 6,00) e 1 × Prato (R$ 56,00): subtotal R$ 68,00. */
+  const conta = [order("DELIVERED", "12.00"), order("PREPARING", "56.00")];
+  const totals = (extra: Partial<Parameters<typeof tabTotals>[0]>, payments: ReturnType<typeof pay>[] = []) =>
+    tabTotals({ orders: conta, payments, serviceRate: d("10"), serviceWaived: false, ...extra });
+
+  it("cortesia de 1 Refrigerante: subtotal 68,00, cortesias 6,00, serviço 6,20, total 68,20", () => {
+    expect(money(totals({ courtesy: d("6.00") }))).toEqual({
+      subtotal: "68.00",
+      courtesy: "6.00",
+      discount: "0.00",
+      serviceCharge: "6.20",
+      total: "68.20",
+      paid: "0.00",
+      remaining: "68.20",
+    });
+  });
+
+  it("desconto de 10%: −6,80, serviço sobre 61,20 = 6,12, total 67,32", () => {
+    const t = totals({ discount: { kind: "PERCENT", value: d("10") } });
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["6.80", "6.12", "67.32"]);
+  });
+
+  it("desconto de R$ 5,00: serviço 6,30, total 69,30", () => {
+    const t = totals({ discount: { kind: "AMOUNT", value: d("5") } });
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["5.00", "6.30", "69.30"]);
+  });
+
+  it("desconto em % vale sobre o subtotal menos as cortesias", () => {
+    const t = totals({ courtesy: d("6.00"), discount: { kind: "PERCENT", value: d("50") } });
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["31.00", "3.10", "34.10"]);
+  });
+
+  it("desconto em R$ maior que a base (pedido cancelado depois) fica igual à base", () => {
+    const t = tabTotals({
+      orders: [order("DELIVERED", "4.00"), order("CANCELLED", "56.00")],
+      payments: [],
+      serviceRate: d("10"),
+      serviceWaived: false,
+      discount: { kind: "AMOUNT", value: d("5") },
+    });
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["4.00", "0.00", "0.00"]);
+  });
+
+  it("tudo em cortesia: total R$ 0,00 e a conta fecha sem pagamento", () => {
+    const t = totals({ courtesy: d("68.00") });
+    expect(t.total.toFixed(2)).toBe("0.00");
+    const delivered = conta.map((o) => ({ ...o, status: "DELIVERED" as const }));
+    expect(code(checkClose(t, delivered))).toBe("OK");
+  });
+
+  it("sem taxa de serviço: total = subtotal − cortesias − desconto", () => {
+    const t = tabTotals({
+      orders: conta,
+      payments: [pay("10.00")],
+      serviceRate: null,
+      serviceWaived: false,
+      courtesy: d("6.00"),
+      discount: { kind: "AMOUNT", value: d("2") },
+    });
+    expect([t.total, t.remaining].map((v) => v.toFixed(2))).toEqual(["60.00", "50.00"]);
+  });
+
+  it("pago acima do novo total: falta negativa", () => {
+    const t = totals({ discount: { kind: "PERCENT", value: d("100") } }, [pay("10.00")]);
+    expect(t.remaining.toFixed(2)).toBe("-10.00");
   });
 });
 
@@ -150,5 +223,24 @@ describe("resumo das contas fechadas (spec 011, US6)", () => {
   it("sem contas, tudo zero", () => {
     const s = closedSummary([], []);
     expect([s.byMethod, s.serviceCharge.toFixed(2), s.total.toFixed(2)]).toEqual([[], "0.00", "0.00"]);
+  });
+});
+
+describe("descontos e cortesias no resumo das contas fechadas (spec 024, US4-1)", () => {
+  it("soma os descontos e as cortesias; conta sem os campos conta zero", () => {
+    const s = closedSummary(
+      [
+        { serviceCharge: d("6.12"), total: d("67.32"), discount: d("6.80"), courtesy: d("0") },
+        { serviceCharge: d("6.20"), total: d("68.20"), discount: d("0"), courtesy: d("6.00") },
+        { serviceCharge: d("0.90"), total: d("9.90") },
+      ],
+      [],
+    );
+    expect([s.discount, s.courtesy, s.serviceCharge, s.total].map((v) => v.toFixed(2))).toEqual([
+      "6.80",
+      "6.00",
+      "13.22",
+      "145.42",
+    ]);
   });
 });

@@ -138,6 +138,7 @@ describe("conta da mesa e caixa (spec 011, FR-010)", () => {
       "order.cancel_own",
       "order.place",
       "order.read",
+      "tab.discount",
       "tab.history",
       "tab.pay",
       "tab.read",
@@ -151,6 +152,16 @@ describe("conta da mesa e caixa (spec 011, FR-010)", () => {
     expect(who("tab.reopen")).toEqual(["MANAGER"]);
     expect(who("tab.settings")).toEqual(["MANAGER"]);
     expect(who("order.read")).toEqual(["MANAGER", "CHEF", "WAITER", "CASHIER"]);
+  });
+});
+
+describe("desconto e cortesia (spec 024, FR-004)", () => {
+  const ALL: Role[] = ["MANAGER", "CHEF", "STOCKKEEPER", "BUYER", "ADMINISTRATIVE", "WAITER", "CASHIER"];
+  const who = (a: Parameters<typeof can>[1]) => ALL.filter((r) => can([r], a));
+
+  it("dar desconto e cortesia: gerente e caixa; sem limite: só o gerente", () => {
+    expect(who("tab.discount")).toEqual(["MANAGER", "CASHIER"]);
+    expect(who("tab.discount_any")).toEqual(["MANAGER"]);
   });
 });
 
