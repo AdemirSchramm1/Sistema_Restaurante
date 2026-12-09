@@ -324,3 +324,93 @@ describe("conta da mesa: casos raros (spec 018, US1)", () => {
     ]);
   });
 });
+
+describe("desconto e cortesia na conta (spec 024)", () => {
+  const withReductions = (over: Partial<TabDetailView> = {}) =>
+    tab({
+      courtesy: "9.00",
+      discount: "6.80",
+      courtesies: [{ id: "c1", orderId: "o8", line: 0, quantity: 1, amount: "9.00", reason: "Demora" }],
+      discountRule: { kind: "PERCENT", value: "10.00", reason: "Cliente da casa" },
+      serviceCharge: "6.12",
+      total: "67.32",
+      remaining: "67.32",
+      ...over,
+    });
+
+  it("cortesias e desconto entre o subtotal e o serviço", () => {
+    render(<TabDetail tab={withReductions()} timezone="America/Sao_Paulo" />);
+    expect(summary()).toEqual([
+      "SubtotalR$ 77,00",
+      "Cortesias−R$ 9,00",
+      "Desconto 10%−R$ 6,80",
+      "Serviço 10%R$ 6,12",
+      "TotalR$ 67,32",
+      "PagoR$ 0,00",
+      "FaltaR$ 67,32",
+    ]);
+  });
+
+  it("desconto em R$ não repete a porcentagem; sem cortesia nem desconto, as linhas somem", () => {
+    render(
+      <TabDetail
+        tab={withReductions({ courtesy: "0.00", courtesies: [], discountRule: { kind: "AMOUNT", value: "6.80", reason: "x" } })}
+        timezone="America/Sao_Paulo"
+      />,
+    );
+    expect(summary()[1]).toBe("Desconto−R$ 6,80");
+    cleanup();
+    render(<TabDetail tab={tab()} timezone="America/Sao_Paulo" />);
+    expect(summary()[1]).toBe("Serviço 10%R$ 7,70");
+  });
+
+  it("a linha com cortesia diz quantas e o motivo; com ações, cada linha de pedido não cancelado tem Cortesia", () => {
+    const action = async () => null;
+    render(
+      <TabDetail
+        tab={withReductions()}
+        timezone="America/Sao_Paulo"
+        courtesyActions={{ give: action, remove: action, version: 3 }}
+      />,
+    );
+    const juice = screen.getByRole("article", { name: "Pedido 8" });
+    expect(within(juice).getByText("Cortesia · 1 de 1 · −R$ 9,00 · Demora")).toBeTruthy();
+    expect(within(juice).getByRole("button", { name: "Tirar cortesia: Suco" })).toBeTruthy();
+    const burger = screen.getByRole("article", { name: "Pedido 7" });
+    expect(within(burger).getByRole("button", { name: "Cortesia: X-Burger" })).toBeTruthy();
+    const cancelled = screen.getByRole("article", { name: "Pedido 9 (cancelado)" });
+    expect(within(cancelled).queryByRole("button")).toBeNull();
+  });
+
+  it("sem ações (conta fechada ou garçom): a cortesia aparece, sem botões", () => {
+    render(<TabDetail tab={withReductions()} timezone="America/Sao_Paulo" />);
+    expect(screen.getByText("Cortesia · 1 de 1 · −R$ 9,00 · Demora")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("histórico de cortesia e desconto", () => {
+    const at = "2026-11-11T21:00:00.000Z";
+    render(
+      <TabDetail
+        tab={tab({
+          events: [
+            { kind: "COURTESY_GIVEN", reason: "Demora", details: { product: "Suco", quantity: 1, amount: "9.00" }, userName: "Carla", at },
+            { kind: "COURTESY_REMOVED", reason: null, details: { product: "Suco", quantity: 1, amount: "9.00" }, userName: "Carla", at },
+            { kind: "DISCOUNT_SET", reason: "Casa", details: { kind: "PERCENT", value: "10.00", amount: "7.70" }, userName: "Ana", at },
+            { kind: "DISCOUNT_SET", reason: "Combinado", details: { kind: "AMOUNT", value: "5.00", amount: "5.00" }, userName: "Ana", at },
+            { kind: "DISCOUNT_REMOVED", reason: null, details: { kind: "AMOUNT", value: "5.00" }, userName: "Ana", at },
+          ],
+        })}
+        timezone="America/Sao_Paulo"
+      />,
+    );
+    const history = screen.getAllByRole("listitem").map((li) => li.textContent).filter((t) => t?.startsWith("18:00"));
+    expect(history).toEqual([
+      "18:00 · Cortesia: 1 × Suco (R$ 9,00). Motivo: Demora · Carla",
+      "18:00 · Cortesia tirada: 1 × Suco (R$ 9,00) · Carla",
+      "18:00 · Desconto de 10% (R$ 7,70). Motivo: Casa · Ana",
+      "18:00 · Desconto de R$ 5,00. Motivo: Combinado · Ana",
+      "18:00 · Desconto tirado · Ana",
+    ]);
+  });
+});

@@ -28,6 +28,22 @@ export function tabDetailView(t: TabView): TabDetailView {
       lines: o.lines.map((l) => ({ ...l, unitPrice: l.unitPrice.toFixed(2) })),
     })),
     subtotal: t.subtotal.toFixed(2),
+    // Cortesia e desconto (spec 024): só quando a conta tem.
+    ...(!t.courtesy.isZero() && { courtesy: t.courtesy.toFixed(2) }),
+    ...(!t.discount.isZero() && { discount: t.discount.toFixed(2) }),
+    ...(t.courtesies.length > 0 && {
+      courtesies: t.courtesies.map((c) => ({
+        id: c.id,
+        orderId: c.orderId,
+        line: c.line,
+        quantity: c.quantity,
+        amount: c.amount.toFixed(2),
+        reason: c.reason,
+      })),
+    }),
+    ...(t.discountRule && {
+      discountRule: { kind: t.discountRule.kind, value: t.discountRule.value.toString(), reason: t.discountRule.reason },
+    }),
     serviceRate: t.serviceRate?.toString() ?? null,
     serviceWaived: t.serviceWaived,
     serviceCharge: t.serviceCharge.toFixed(2),

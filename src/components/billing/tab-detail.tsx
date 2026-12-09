@@ -9,6 +9,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { brl } from "@/components/ordering/format";
 import { KitchenNote, LineChanges } from "@/components/ordering/line-changes";
 import { placedByText } from "@/components/staff-ordering/format";
+import { CourtesyControl } from "./discount-forms";
 import { pendingText, percent, timeIn } from "./format";
 
 /** Conta da mesa como a tela recebe: dinheiro em string decimal, datas em ISO. */
@@ -42,6 +43,11 @@ export type TabDetailView = {
     }[];
   }[];
   subtotal: string;
+  /** Cortesias e desconto (spec 024): só vêm quando a conta tem. */
+  courtesy?: string;
+  discount?: string;
+  courtesies?: { id: string; orderId: string; line: number; quantity: number; amount: string; reason: string }[];
+  discountRule?: { kind: "AMOUNT" | "PERCENT"; value: string; reason: string } | null;
   serviceRate: string | null;
   serviceWaived: boolean;
   serviceCharge: string;
@@ -72,6 +78,10 @@ export type TabDetailView = {
 
 type Order = TabDetailView["orders"][number];
 type TabEvent = TabDetailView["events"][number];
+type Courtesy = NonNullable<TabDetailView["courtesies"]>[number];
+type Action = NonNullable<React.ComponentProps<typeof CourtesyControl>["give"]>;
+/** Botões de cortesia do caixa e do gerente, só na conta aberta (spec 024). */
+export type CourtesyActions = { give: Action; remove: Action; version: number };
 
 const money = (v: unknown) => (typeof v === "string" ? brl(d(v)) : "");
 const method = (v: unknown) => (isPaymentMethod(v) ? PAYMENT_METHOD_LABELS[v] : "");
@@ -100,12 +110,32 @@ function eventText(e: TabEvent): string {
       return `Conta fechada: ${money(x.total)}`;
     case "REOPENED":
       return `Conta reaberta. Motivo: ${e.reason ?? ""}`;
+    case "COURTESY_GIVEN":
+      return `Cortesia: ${String(x.quantity)} × ${String(x.product)} (${money(x.amount)}). Motivo: ${e.reason ?? ""}`;
+    case "COURTESY_REMOVED":
+      return `Cortesia tirada: ${String(x.quantity)} × ${String(x.product)} (${money(x.amount)})`;
+    case "DISCOUNT_SET":
+      return x.kind === "PERCENT"
+        ? `Desconto de ${percent(String(x.value))} (${money(x.amount)}). Motivo: ${e.reason ?? ""}`
+        : `Desconto de ${money(x.value)}. Motivo: ${e.reason ?? ""}`;
+    case "DISCOUNT_REMOVED":
+      return "Desconto tirado";
     default:
       return e.kind;
   }
 }
 
-function OrderBlock({ order }: { order: Order }) {
+function OrderBlock({
+  order,
+  tabId,
+  courtesies,
+  actions,
+}: {
+  order: Order;
+  tabId: string;
+  courtesies: Courtesy[];
+  actions?: CourtesyActions;
+}) {
   const cancelled = order.status === "CANCELLED";
   const total = brl(d(order.total));
   return (
@@ -141,6 +171,19 @@ function OrderBlock({ order }: { order: Order }) {
             </div>
             <LineChanges changes={l.changes} />
             <KitchenNote note={l.kitchenNote} />
+            {!cancelled && (
+              <CourtesyControl
+                tabId={tabId}
+                version={actions?.version ?? 0}
+                orderId={order.id}
+                line={i}
+                productName={l.productName}
+                lineQuantity={l.quantity}
+                courtesy={courtesies.find((c) => c.line === i)}
+                give={actions?.give}
+                remove={actions?.remove}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -170,10 +213,13 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 export function TabDetail({
   tab,
   timezone,
+  courtesyActions,
   children,
 }: {
   tab: TabDetailView;
   timezone: string;
+  /** Com elas, cada linha de pedido não cancelado ganha o botão Cortesia (spec 024). */
+  courtesyActions?: CourtesyActions;
   /** Pagamentos e botões do caixa, logo abaixo do total. */
   children?: React.ReactNode;
 }) {
@@ -204,7 +250,13 @@ export function TabDetail({
             </p>
           )}
           {tab.orders.map((o) => (
-            <OrderBlock key={o.id} order={o} />
+            <OrderBlock
+              key={o.id}
+              order={o}
+              tabId={tab.id}
+              courtesies={(tab.courtesies ?? []).filter((c) => c.orderId === o.id)}
+              actions={courtesyActions}
+            />
           ))}
         </Card>
 
@@ -215,6 +267,17 @@ export function TabDetail({
               <table className="mt-2 w-full">
                 <tbody>
                   <Row label="Subtotal" value={brl(d(tab.subtotal))} />
+                  {tab.courtesy && !d(tab.courtesy).isZero() && (
+                    <Row label="Cortesias" value={`−${brl(d(tab.courtesy))}`} />
+                  )}
+                  {tab.discount && !d(tab.discount).isZero() && (
+                    <Row
+                      label={
+                        tab.discountRule?.kind === "PERCENT" ? `Desconto ${percent(tab.discountRule.value)}` : "Desconto"
+                      }
+                      value={`−${brl(d(tab.discount))}`}
+                    />
+                  )}
                   {tab.serviceRate !== null && (
                     <Row
                       label={`Serviço ${percent(tab.serviceRate)}${tab.serviceWaived ? " (tirado)" : ""}`}
