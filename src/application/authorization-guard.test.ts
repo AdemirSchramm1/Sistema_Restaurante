@@ -151,3 +151,33 @@ describe("casos de uso com usuário logado conferem a permissão", () => {
     expect([...HELPERS].filter((k) => !all.has(k))).toEqual([]);
   });
 });
+
+describe("telas públicas de acesso passam por um limite de tentativas (spec 023)", () => {
+  const GUARDS = ["guardSignIn", "guardPasswordResetRequest", "guardByIp"];
+  const LIMITED = [
+    "src/actions/auth.ts#signUpAction",
+    "src/actions/auth.ts#signInAction",
+    "src/actions/auth.ts#requestPasswordResetAction",
+    "src/actions/auth.ts#resetPasswordAction",
+    "src/actions/access.ts#acceptInvitationAction",
+  ];
+
+  it("cada uma chama um guarda de attempt-guard.ts", () => {
+    const missing = LIMITED.filter((key) => {
+      const [file, name] = key.split("#") as [string, string];
+      const fn = exportedFunctions(file).fns.find((f) => f.name === name);
+      return !fn || !calls(fn.body, GUARDS);
+    });
+    expect(missing).toEqual([]);
+  });
+
+  it("nenhuma ação usa `instanceof APIError` (falha entre cópias do módulo; use authErrorCode)", () => {
+    const files = [...sourceFiles("src/actions"), ...sourceFiles("src/infra")];
+    const code = (f: string) =>
+      readFileSync(path.join(ROOT, f), "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l))
+        .join("\n");
+    expect(files.filter((f) => /instanceof\s+APIError/.test(code(f)))).toEqual([]);
+  });
+});

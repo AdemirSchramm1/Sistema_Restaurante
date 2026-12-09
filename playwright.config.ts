@@ -2,6 +2,14 @@ import { defineConfig, devices } from "@playwright/test";
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH;
 
+/**
+ * Cada processo de teste é um "cliente" com o seu IP (spec 023): os limites de tentativas contam por
+ * IP, e a suíte inteira saindo de 127.0.0.1 passaria do limite de cadastros e convites. Sem proxy na
+ * frente, o app lê o IP do X-Forwarded-For (na Vercel, quem grava esse cabeçalho é a Vercel).
+ */
+const rand = () => Math.floor(Math.random() * 254) + 1;
+const workerIp = `10.${rand()}.${rand()}.${rand()}`;
+
 export default defineConfig({
   timeout: 60_000,
   // Referências de imagem dos testes de tela (spec 013, TDD-004): uma pasta por motor.
@@ -13,6 +21,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     locale: "pt-BR",
     trace: "retain-on-failure",
+    extraHTTPHeaders: { "x-forwarded-for": workerIp },
   },
   projects: [
     {

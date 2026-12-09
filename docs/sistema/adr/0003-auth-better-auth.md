@@ -9,3 +9,7 @@
   produção, memória nos testes).
 - **Consequências**: sem serviço externo de identidade; login social/SSO fica para depois.
   Alternativas: Auth.js, Clerk, Supabase Auth.
+- **Atualização (spec 023, 2026-12-09)**: limites de tentativas com contagem no PostgreSQL (tabela
+  `rate_limits`), nas telas e na rota `/api/auth/*`; POST que o app usa só pelas telas fechados na
+  rota; `revokeSessionsOnPasswordReset` ligado; e-mail de redefinição depois da resposta. Detalhes em
+  [arquitetura, limites de tentativas](../00-arquitetura.md#limites-de-tentativas-spec-023).
