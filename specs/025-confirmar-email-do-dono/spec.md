@@ -7,8 +7,8 @@ análise virou o [ADR 0008](../../docs/sistema/adr/0008-confirmacao-de-email.md)
 Ademir escolheu a opção (b) em 2026-12-09 ("pode ir fazendo a opção B") e pediu um limite para ninguém
 abusar do envio de e-mails: "podes colocar um limite de 5 resends por mês".
 
-Número 025: a 023 (limite de tentativas no login) e a 024 (desconto e cortesia) estão em outros
-ramos.
+Número 025: a 023 (limite de tentativas no login, já na `main`) e a 024 (desconto e cortesia) são de
+outros ramos.
 
 ## Contexto
 
@@ -51,10 +51,10 @@ provam o e-mail ao aceitar o convite, porque o link só chega na caixa deles.
 
 ## Fora do escopo
 
-- Limite de tentativas por IP no cadastro, no login e no "Esqueci a senha": spec 023, outro ramo. Este
-  limite por endereço não impede alguém de cadastrar muitos endereços diferentes; quem segura isso é o
-  limite por IP da 023.
-- Revogar sessões ao redefinir a senha: também tratado no ramo da 023.
+- Limite de tentativas por IP no cadastro, no login e no "Esqueci a senha": spec 023. Este limite por
+  endereço não impede alguém de cadastrar muitos endereços diferentes; quem segura isso é o limite de 5
+  cadastros por IP por hora da 023 (cada e-mail de confirmação novo precisa de um cadastro). Revogar
+  sessões ao redefinir a senha também é da 023.
 - Trocar o e-mail da conta, limpeza de restaurantes nunca confirmados.
 - Domínio do Resend, SPF, DKIM e DMARC: configuração de produção (ADR 0008).
 

@@ -30,14 +30,17 @@ em 30 dias.
   envio do cadastro, do botão e da tentativa de login (`sendOnSignIn`). A tela pergunta a conta antes
   (`count`) para dar a mensagem do limite. Constantes e a janela no domínio
   (`src/domain/access/email-confirmation.ts`).
-  Por que não a tabela `rate_limits` da 023: ela ainda está em PR aberto (não empilhar PR) e mede
-  tentativas por janela curta; aqui é um registro de e-mails enviados por endereço.
+  Por que não a tabela `rate_limits` da 023: ela mede tentativas numa janela fixa curta, que zera; aqui
+  é um registro de e-mails enviados por endereço numa janela corrida de 30 dias, só de inserção.
+- **R4b Com a 023.** Na tela Entrar, a senha certa com e-mail sem confirmar não conta como senha errada
+  no `guardSignIn`. O caminho HTTP `/send-verification-email` fica fechado (`DISABLED_AUTH_PATHS`): o
+  Reenviar é só pela tela. `/verify-email` (o link) continua aberto, sob o limite da rota /api/auth.
 - **R5 Link.** `${BETTER_AUTH_URL}/api/auth/verify-email?token=…&callbackURL=/confirmar-email`; JWT
   de 24 h (`expiresIn`); `autoSignInAfterVerification`. Erro volta como `?error=` e a página
   `/confirmar-email` mostra a mensagem; com sessão, segue para `/`.
 - **R6 Senha redefinida confirma.** `onPasswordReset` marca `emailVerified`.
-- **R7 Migração.** `0024_email_confirmation.sql` (numeração combinada com as specs 023 e 024, que
-  usam 0022 e 0023): cria `email_sends` e marca `email_verified = true` em todos os usuários que já
+- **R7 Migração.** `0024_email_confirmation.sql` (depois da `0022_rate_limits` da 023; a 0023 ficou
+  combinada com a spec 024): cria `email_sends` e marca `email_verified = true` em todos os usuários que já
   existem. Ordem: aplicar antes de publicar o código novo; sem ela, ninguém antigo entra.
 
 ## Testes
