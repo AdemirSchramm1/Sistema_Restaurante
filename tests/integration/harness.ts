@@ -61,6 +61,7 @@ const TABLES = [
   "item_subgroups",
   "item_groups",
   "invitations",
+  "email_sends",
   "membership_roles",
   "memberships",
   "restaurants",
@@ -117,6 +118,8 @@ export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): P
     { channel: "test" },
   );
   if (!r.ok) throw new Error(`signUp falhou: ${JSON.stringify(r.error)}`);
+  // Atalho de teste: o restaurante já está em uso, o dono confirmou o e-mail pelo link (spec 025).
+  await env.deps.auth.markEmailVerified(r.value.userId);
   await ownerTestDb().execute(
     sql`update restaurants set tab_mode = 'TABLE' where id = ${r.value.restaurantId}`,
   );
@@ -144,6 +147,8 @@ export async function addMember(
     name,
   });
   if (!created.ok) throw new Error("createUser falhou");
+  // Como no aceite do convite (spec 025, US2).
+  await env.deps.auth.markEmailVerified(created.value.userId);
   const membershipId = env.deps.ids.next();
   await env.deps.tenant(manager.restaurantId, async (repos) => {
     await repos.members.create(

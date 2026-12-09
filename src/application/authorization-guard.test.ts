@@ -72,6 +72,8 @@ describe("Server Actions conferem a sessão no servidor", () => {
     "src/actions/auth.ts#signOutAction",
     "src/actions/auth.ts#requestPasswordResetAction",
     "src/actions/auth.ts#resetPasswordAction",
+    // Spec 025: Reenviar e-mail de confirmação, antes de existir sessão (limite por endereço).
+    "src/actions/auth.ts#resendEmailConfirmationAction",
     "src/actions/access.ts#acceptInvitationAction",
     "src/actions/menu.ts#submitOrderAction",
     // O tablet da mesa no modo Comanda (spec 021, US5): o caso de uso confere o cookie do tablet.

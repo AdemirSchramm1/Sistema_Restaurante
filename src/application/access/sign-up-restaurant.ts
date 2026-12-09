@@ -8,7 +8,10 @@ export type SignUpOutput = { restaurantId: string; userId: string; membershipId:
 
 export const DEFAULT_TIMEZONE = "America/Sao_Paulo";
 
-/** Cria a conta do restaurante: login do gerente, restaurante e árvore padrão de grupos (US5.1, FR-008). */
+/**
+ * Cria a conta do restaurante: login do gerente, restaurante e árvore padrão de grupos (US5.1, FR-008).
+ * Não entra: manda o link para o dono confirmar o e-mail (spec 025, US1).
+ */
 export async function signUpRestaurant(
   deps: Deps,
   input: SignUpInput,
@@ -55,10 +58,19 @@ export async function signUpRestaurant(
       });
       return ok({ restaurantId, userId, membershipId });
     });
-    if (!r.ok) await deps.auth.deleteUser(userId);
-    return r;
+    if (!r.ok) {
+      await deps.auth.deleteUser(userId);
+      return r;
+    }
   } catch (e) {
     await deps.auth.deleteUser(userId);
     throw e;
   }
+  // Depois de gravar: falha no envio não desfaz o cadastro; a tela oferece Reenviar (spec 025, R2).
+  try {
+    await deps.auth.sendEmailConfirmation(input.email);
+  } catch (e) {
+    console.error("Falha ao mandar o e-mail de confirmação do cadastro", e);
+  }
+  return ok({ restaurantId, userId, membershipId });
 }
