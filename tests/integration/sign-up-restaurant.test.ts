@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { sql } from "drizzle-orm";
 import { ownerTestDb, testEnv } from "./harness";
 import { signUpRestaurant } from "../../src/application/access/sign-up-restaurant";
@@ -139,5 +139,28 @@ describe("criar a conta do restaurante: recusas e falhas no meio (spec 026)", ()
       error: { code: "STALE_RECORD" },
     });
     expect(await usersWith("ana@exemplo.com.br")).toBe(0);
+  });
+
+  it("falha ao mandar o e-mail de confirmação não desfaz o cadastro (spec 025, R2)", async () => {
+    const env = testEnv();
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const mailDown = {
+      ...env.deps,
+      auth: {
+        ...env.deps.auth,
+        sendEmailConfirmation: async () => {
+          throw new Error("provedor fora do ar");
+        },
+      },
+    };
+    const r = await signUpRestaurant(mailDown, input, origin);
+    expect(r.ok).toBe(true);
+    expect(await usersWith("ana@exemplo.com.br")).toBe(1);
+    expect(await restaurantCount()).toBe(1);
+    expect(logged).toHaveBeenCalledWith(
+      "Falha ao mandar o e-mail de confirmação do cadastro",
+      expect.any(Error),
+    );
+    logged.mockRestore();
   });
 });

@@ -137,7 +137,7 @@ const comandasCoverage = gate("comandas", [
 const accessCoverage = gate("access", [
   "src/application/access/**/*.ts",
   "src/application/{shared,shell,screen-stamp}.ts",
-  "src/infra/db/repositories/{access-repositories,shell-repository,screen-stamp-repository,util}.ts",
+  "src/infra/db/repositories/{access-repositories,email-send-log,shell-repository,screen-stamp-repository,util}.ts",
 ]);
 
 // Régua por pasta (spec 012, FR-012), usada por `pnpm test:unit`: o domínio, os componentes de tela
