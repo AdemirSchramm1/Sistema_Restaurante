@@ -125,6 +125,18 @@ function eventText(e: TabEvent): string {
   }
 }
 
+/** Linhas de cortesias e desconto entre o subtotal e o serviço (spec 024), na tela e na impressão. */
+export function reductionRows(tab: TabDetailView): { label: string; value: string }[] {
+  const rows: { label: string; value: string }[] = [];
+  if (tab.courtesy && !d(tab.courtesy).isZero()) rows.push({ label: "Cortesias", value: `−${brl(d(tab.courtesy))}` });
+  if (tab.discount && !d(tab.discount).isZero())
+    rows.push({
+      label: tab.discountRule?.kind === "PERCENT" ? `Desconto ${percent(tab.discountRule.value)}` : "Desconto",
+      value: `−${brl(d(tab.discount))}`,
+    });
+  return rows;
+}
+
 function OrderBlock({
   order,
   tabId,
@@ -267,17 +279,9 @@ export function TabDetail({
               <table className="mt-2 w-full">
                 <tbody>
                   <Row label="Subtotal" value={brl(d(tab.subtotal))} />
-                  {tab.courtesy && !d(tab.courtesy).isZero() && (
-                    <Row label="Cortesias" value={`−${brl(d(tab.courtesy))}`} />
-                  )}
-                  {tab.discount && !d(tab.discount).isZero() && (
-                    <Row
-                      label={
-                        tab.discountRule?.kind === "PERCENT" ? `Desconto ${percent(tab.discountRule.value)}` : "Desconto"
-                      }
-                      value={`−${brl(d(tab.discount))}`}
-                    />
-                  )}
+                  {reductionRows(tab).map((r) => (
+                    <Row key={r.label} {...r} />
+                  ))}
                   {tab.serviceRate !== null && (
                     <Row
                       label={`Serviço ${percent(tab.serviceRate)}${tab.serviceWaived ? " (tirado)" : ""}`}

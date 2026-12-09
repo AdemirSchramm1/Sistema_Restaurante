@@ -147,3 +147,32 @@ describe("conta impressa (spec 011, US1-9)", () => {
     ]);
   });
 });
+
+describe("conta impressa com cortesia e desconto (spec 024, US4-3)", () => {
+  it("cortesia na linha do item; cortesias e desconto entre o subtotal e o serviço", () => {
+    render(
+      <TabPrint
+        {...props}
+        tab={{
+          ...tab,
+          courtesy: "9.00",
+          discount: "6.80",
+          courtesies: [{ id: "c1", orderId: "o8", line: 0, quantity: 1, amount: "9.00", reason: "Demora" }],
+          discountRule: { kind: "PERCENT", value: "10.00", reason: "Casa" },
+          serviceCharge: "6.12",
+          total: "67.32",
+          remaining: "67.32",
+        }}
+      />,
+    );
+    expect(screen.getByText("Cortesia: 1 × −R$ 9,00")).toBeTruthy();
+    const rows = screen.getAllByRole("row").map((r) => r.textContent);
+    expect(rows).toEqual([
+      "SubtotalR$ 77,00",
+      "Cortesias−R$ 9,00",
+      "Desconto 10%−R$ 6,80",
+      "Serviço 10%R$ 6,12",
+      "TotalR$ 67,32",
+    ]);
+  });
+});
