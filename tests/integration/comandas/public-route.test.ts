@@ -286,6 +286,47 @@ describe("celular pela comanda (spec 021, US6)", () => {
     expect(unwrap(await getMenu(env.deps, fresh)).cardLabel).toBe("Comanda 045");
   });
 
+  it("sem o código certo a resposta é uma só; inativa e modo mesa têm texto próprio, sem número nem acesso (ADR 0007)", async () => {
+    const env = testEnv();
+    const t = await scenario(env);
+    const old = await t.qr(45);
+    const r = await t.row(45);
+    unwrap(await rotateCardQr(env.deps, t.m, { id: r.id, version: r.version }));
+
+    // Código desconhecido, trocado ou o número da comanda digitado: a mesma página, byte a byte.
+    const reads = await Promise.all([UNKNOWN, old, "045", "45"].map((c) => t.read(c)));
+    const bodies = await Promise.all(reads.map((res) => res.text()));
+    for (const res of reads) {
+      expect(res.status).toBe(404);
+      expect(res.headers.get("set-cookie")).toBeNull();
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+    expect(new Set(bodies).size).toBe(1);
+    expect(bodies[0]).toContain("Comanda inválida. Chame um garçom.");
+
+    // A exceção: só quem tem o código certo (o cartão) vê o motivo; nem o número nem um acesso.
+    await t.setActive(47, false);
+    const inactive = await t.read(await t.qr(47));
+    await t.toMode("TABLE");
+    const tableMode = await t.read(await t.qr(46));
+    for (const [res, text] of [
+      [inactive, "Esta comanda não está recebendo pedidos. Chame um garçom."],
+      [tableMode, "O restaurante não usa comandas agora. Chame um garçom."],
+    ] as const) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get("set-cookie")).toBeNull();
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      const body = await res.text();
+      expect(body).toContain(text);
+      expect(body).not.toMatch(/04[67]/);
+    }
+    const opened = await db().query(
+      "select count(*)::int as n from menu_accesses where restaurant_id = $1 and ended_at is null and kind = 'QR'",
+      [t.m.restaurantId],
+    );
+    expect(opened.rows[0].n).toBe(0);
+  });
+
   it("valem as regras do QR code da mesa: 20 minutos fixos, 15 s de tolerância no envio, até 10 pedidos", async () => {
     const env = testEnv();
     const t = await scenario(env);
