@@ -32,6 +32,7 @@ const OFFLINE_TEXT = "Sem conexão com o restaurante. Chame um garçom.";
 const STATE_MESSAGE: Partial<Record<TabletStatusView["state"] | "UNKNOWN", string>> = {
   TABLE_INACTIVE: messageFor({ code: "TABLE_INACTIVE" }),
   ORDERING_PAUSED: messageFor({ code: "ORDERING_PAUSED" }),
+  NO_CARDS: messageFor({ code: "NO_CARDS_CUSTOMER" }),
   RELEASED: messageFor({ code: "TABLET_RELEASED" }),
   LINK_ROTATED: messageFor({ code: "TABLET_LINK_INVALID" }),
   UNKNOWN: messageFor({ code: "TABLET_LINK_INVALID" }),
@@ -74,7 +75,8 @@ export function TabletShell({
   /** Trocar a geração remonta o cardápio: carrinho, busca e prato aberto voltam ao começo. */
   const [generation, setGeneration] = useState(0);
   const cartItems = useRef(0);
-  const [blocked, setBlocked] = useState<string | null>(null);
+  // Modo Comanda sem nenhuma comanda (validação B1.6): o motivo já vem com a página, sem esperar a checagem.
+  const [blocked, setBlocked] = useState<string | null>(menu.noCards ? STATE_MESSAGE.NO_CARDS! : null);
   const [offline, setOffline] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const canFullscreen = useSyncExternalStore(

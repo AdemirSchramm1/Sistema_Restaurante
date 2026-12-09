@@ -18,8 +18,9 @@ export type ShellInfo = {
   /** Só no modo Comanda (spec 021): o menu do gerente ganha Comandas. Na mesma consulta. */
   tabMode?: "CARD";
   /**
-   * Modo Comanda sem nenhuma comanda criada, para quem cria comandas (revisão da 021): o restaurante
-   * novo nasce assim, e sem comanda nenhum pedido entra.
+   * Modo Comanda sem nenhuma comanda criada (revisão da 021): o restaurante novo nasce assim, e sem
+   * comanda nenhum pedido entra. Para quem cria comandas (gerente) e para quem lança pedido (caixa e
+   * garçom, validação B1.6), que fica sem saber por que o pedido não entra.
    */
   noCards?: true;
 };
@@ -32,7 +33,7 @@ export type ShellInfo = {
 export async function getShellInfo(deps: Deps, ctx: RequestContext): Promise<Result<ShellInfo>> {
   const stock = can(ctx.roles, "catalog.read");
   const reviews = can(ctx.roles, "audit.read");
-  const cards = can(ctx.roles, "card.manage");
+  const cards = can(ctx.roles, "card.manage") || can(ctx.roles, "order.place");
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const row = await repos.shell.read({ stock, reviews, cards });
     if (!row) return err("NOT_FOUND");

@@ -122,7 +122,7 @@ test("quatro comandas na Mesa 12 pelos três canais, cada uma paga separada (spe
   browser,
 }, info) => {
   test.setTimeout(420_000);
-  const s = seedMenu("board", "comandas");
+  const s = seedMenu("board", { tabMode: "TABLE", cards: true });
   const code = (n: number) => s.cards[String(n)]!;
   const opened: Browser[] = [];
   try {

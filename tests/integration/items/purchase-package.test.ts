@@ -11,7 +11,7 @@ import { d } from "../../../src/domain/shared/decimal";
 describe("como você compra é opcional (spec 002, US1)", () => {
   it("grava item comprado solto, sem embalagem (cenário 2)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,
@@ -30,7 +30,7 @@ describe("como você compra é opcional (spec 002, US1)", () => {
 
   it("grava a embalagem e mostra 1 Saco = 5 kg (cenário 3)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,
@@ -48,7 +48,7 @@ describe("como você compra é opcional (spec 002, US1)", () => {
 
   it("embalagem sem quantidade é recusada apontando o campo (cenário 4)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,
@@ -62,7 +62,7 @@ describe("como você compra é opcional (spec 002, US1)", () => {
 
   it("dá para tirar a embalagem depois", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const data = itemData({ subgroupId: await subgroupId(env, ctx, "01", "02") });
     const r = await createItem(env.deps, ctx, data);
     if (!r.ok) throw new Error(r.error.code);
@@ -76,7 +76,7 @@ describe("como você compra é opcional (spec 002, US1)", () => {
 
   it("o banco também exige embalagem e quantidade juntas", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createItem(
       env.deps,
       ctx,

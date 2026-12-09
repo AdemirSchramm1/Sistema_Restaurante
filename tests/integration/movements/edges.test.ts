@@ -31,7 +31,7 @@ const value = <T>(r: Result<T>): T => {
 };
 
 async function setup(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const waiter = await addMember(env, m, ["WAITER"], "Garçom");
   const chef = await addMember(env, m, ["CHEF"], "Chef");
   const sub = await subgroupId(env, m, "01", "02");

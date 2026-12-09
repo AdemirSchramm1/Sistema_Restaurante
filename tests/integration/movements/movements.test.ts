@@ -97,7 +97,7 @@ async function ledgerSum(itemId: string) {
 describe("compra (spec 004, US1)", () => {
   it("3 caixas de tomate por R$ 240: saldo 60 kg, custo R$ 4,00; depois 10 kg a R$ 30 mudam a média", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "3", "PACKAGE", "240"));
     expect(await stock(env, ctx, id)).toEqual({ balance: "60", avg: "4", last: "4" });
@@ -112,7 +112,7 @@ describe("compra (spec 004, US1)", () => {
 
   it("a primeira movimentação trava a medida do item", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "1", "kg", "5"));
     const sub = await subgroupId(env, ctx, "01", "02");
@@ -128,7 +128,7 @@ describe("compra (spec 004, US1)", () => {
 
   it("mesmo formulário enviado duas vezes não lança em dobro", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     const input = {
       itemId: id,
@@ -147,7 +147,7 @@ describe("compra (spec 004, US1)", () => {
 
   it("o custo do produto aparece depois da compra (liga com a 003)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     const recipe = unwrap(
       await createRecipe(env.deps, ctx, dishData({ name: "Salada", lines: [itemLine(id, "200", "g")] })),
@@ -159,7 +159,7 @@ describe("compra (spec 004, US1)", () => {
 
   it("item inativo não recebe compra", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await setItemActive(env.deps, ctx, id, 1, false));
     expect(code(await buy(env, ctx, id, "1", "kg", "5"))).toBe("ITEM_INACTIVE");
@@ -169,7 +169,7 @@ describe("compra (spec 004, US1)", () => {
 describe("perda (spec 004, US2)", () => {
   it("500 g queimados saem pelo custo médio e aparecem nas movimentações com o motivo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "10", "kg", "30"));
     unwrap(await lose(env, ctx, id, "500", "g"));
@@ -187,7 +187,7 @@ describe("perda (spec 004, US2)", () => {
 
   it("perda maior que o saldo é recusada", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "2", "kg", "6"));
     const r = await lose(env, ctx, id, "3", "kg");
@@ -197,7 +197,7 @@ describe("perda (spec 004, US2)", () => {
 
   it("duas perdas ao mesmo tempo não passam do saldo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "5", "kg", "15"));
     const results = await Promise.all(Array.from({ length: 4 }, () => lose(env, ctx, id, "2", "kg")));
@@ -210,7 +210,7 @@ describe("perda (spec 004, US2)", () => {
 describe("acerto com aprovação (spec 004, US3)", () => {
   it("chef pede, o saldo não muda; o gerente aprova e a diferença entra no livro", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"], "Chef");
     const id = await tomato(env, manager);
     unwrap(await buy(env, manager, id, "10", "kg", "30"));
@@ -244,7 +244,7 @@ describe("acerto com aprovação (spec 004, US3)", () => {
 
   it("quem pediu não aprova, nem sendo gerente; chef não aprova", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const id = await tomato(env, manager);
     unwrap(await buy(env, manager, id, "10", "kg", "30"));
@@ -271,7 +271,7 @@ describe("acerto com aprovação (spec 004, US3)", () => {
 
   it("recusar e cancelar não mudam o saldo; só quem pediu cancela", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const id = await tomato(env, manager);
     unwrap(await buy(env, manager, id, "10", "kg", "30"));
@@ -303,7 +303,7 @@ describe("acerto com aprovação (spec 004, US3)", () => {
 
   it("aprovar falta maior que o saldo atual é recusado", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const id = await tomato(env, manager);
     unwrap(await buy(env, manager, id, "10", "kg", "30"));
@@ -326,7 +326,7 @@ describe("acerto com aprovação (spec 004, US3)", () => {
 describe("estorno (spec 004, US5)", () => {
   it("estorno de compra devolve o saldo e a média; não estorna duas vezes", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "10", "kg", "30"));
     const wrong = unwrap(await buy(env, ctx, id, "60", "kg", "240"));
@@ -354,7 +354,7 @@ describe("estorno (spec 004, US5)", () => {
 
   it("estorno que deixaria saldo negativo é recusado; só gerente estorna", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const stockkeeper = await addMember(env, ctx, ["STOCKKEEPER"]);
     const id = await tomato(env, ctx);
     const p = unwrap(await buy(env, stockkeeper, id, "10", "kg", "30"));
@@ -392,7 +392,7 @@ describe("livro imutável e segurança (constituição III e V)", () => {
 
   it("movimentação não muda nem some, nem pela aplicação nem pelo dono", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     unwrap(await buy(env, ctx, id, "1", "kg", "5"));
     for (const stmt of ["update stock_movements set quantity = 2", "delete from stock_movements"]) {
@@ -406,8 +406,8 @@ describe("livro imutável e segurança (constituição III e V)", () => {
 
   it("administrativo não lança; restaurante B não vê nem lança no item de A", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const admin = await addMember(env, a, ["ADMINISTRATIVE"]);
     const id = await tomato(env, a);
     expect(code(await buy(env, admin, id, "1", "kg", "5"))).toBe("FORBIDDEN");
@@ -418,7 +418,7 @@ describe("livro imutável e segurança (constituição III e V)", () => {
 
   it("propriedade: depois de uma sequência qualquer de lançamentos, saldo = soma do livro", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const id = await tomato(env, ctx);
     let seed = 7;
     const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;

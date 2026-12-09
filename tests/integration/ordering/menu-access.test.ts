@@ -11,7 +11,7 @@ const origin = { ip: "203.0.113.7", userAgent: "Celular de teste" };
 describe("acesso ao cardápio de 20 minutos (spec 009, US3)", () => {
   it("cada leitura do QR code abre 20 minutos, com IP e navegador; usar não renova", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     await orderingKitchen(env, m);
     const { token, tableId } = await tableWithQr(env, m, "5");
     const opened = unwrap(await openMenuAccess(env.deps, { qrToken: token, previousCookie: null, origin }));
@@ -41,7 +41,7 @@ describe("acesso ao cardápio de 20 minutos (spec 009, US3)", () => {
 
   it("nova leitura no mesmo celular encerra o acesso anterior", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { token } = await tableWithQr(env, m, "5");
     const first = await scan(env, token);
     const second = await scan(env, token, first);
@@ -56,7 +56,7 @@ describe("acesso ao cardápio de 20 minutos (spec 009, US3)", () => {
 
   it("mesa inativa, chave desligada e token desconhecido não abrem acesso", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { token, tableId } = await tableWithQr(env, m, "5");
     expect(
       code(await openMenuAccess(env.deps, { qrToken: "nao-existe", previousCookie: null, origin })),

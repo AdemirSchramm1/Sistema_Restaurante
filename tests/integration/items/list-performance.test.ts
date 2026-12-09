@@ -13,7 +13,7 @@ const COLS = sql.raw(
 describe("lista de itens com 2.000 itens (SC-005)", () => {
   it("busca por trecho responde em até 1 s", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     const first = await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     if (!first.ok) throw new Error("createItem");

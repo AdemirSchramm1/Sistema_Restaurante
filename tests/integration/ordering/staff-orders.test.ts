@@ -137,7 +137,7 @@ describe("lançar pedido pela equipe (spec 015, US1, FR-001 a FR-007)", () => {
   it("mesa inativa, de outro restaurante ou inexistente", async () => {
     const env = testEnv();
     const t = await staffScenario(env);
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     const table = (await q("select version from dining_tables where id = $1", [t.tableId])).rows[0];
     unwrap(await setTableActive(env.deps, t.m, { id: t.tableId, active: false, version: table.version }));
     const r = await placeStaffOrder(env.deps, t.joao, t.input([t.juice()]));

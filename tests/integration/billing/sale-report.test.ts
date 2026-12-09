@@ -12,7 +12,7 @@ import { d } from "../../../src/domain/shared/decimal";
 describe("gráficos do estoque com as vendas (spec 011, US4)", () => {
   it("'Venda' aparece nas saídas por motivo, separada das famílias de perda", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
     unwrap(

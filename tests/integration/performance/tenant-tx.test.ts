@@ -22,7 +22,7 @@ describe("transação do restaurante com uma ida a menos (spec 020, FR-003)", ()
   });
 
   it("uma leitura dentro da transação faz 3 idas (begin com o restaurante, leitura, commit)", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     counting.take();
     const r = await counting.deps.tenant(m.restaurantId, async (repos) => ok(await repos.restaurants.get()));
     expect(r.ok && r.value?.id).toBe(m.restaurantId);
@@ -30,7 +30,7 @@ describe("transação do restaurante com uma ida a menos (spec 020, FR-003)", ()
   });
 
   it("erro no meio desfaz o que foi gravado e a conexão volta limpa para a próxima", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const audits = async () =>
       (
         await ownerTestDb().$client.query(
@@ -96,7 +96,7 @@ describe("transação do restaurante com uma ida a menos (spec 020, FR-003)", ()
   it.each(moments)(
     "conexão derrubada %s: a ação falha, o gravado é desfeito, nada de erro solto e o pool segue (validação 020, A2.3)",
     async (_name, moment) => {
-      const m = await newRestaurant(env);
+      const m = await newRestaurant(env, "TABLE");
       const db = createDb(inject("appUrl"), 1);
       const tag = `teste-a23-${crypto.randomUUID()}`;
       const loose: unknown[] = [];
@@ -142,7 +142,7 @@ describe("transação do restaurante com uma ida a menos (spec 020, FR-003)", ()
   );
 
   it("o ouvinte de erro da transação sai em todos os caminhos: sucesso, erro no fn, erro de SQL e queda (validação 020, A2.3)", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     // Uma conexão só: se o ouvinte ficasse, ela juntaria um por transação.
     const db = createDb(inject("appUrl"), 1);
     const listenersWhenBorrowed = async () => {

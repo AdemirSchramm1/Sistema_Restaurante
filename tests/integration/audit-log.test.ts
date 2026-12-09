@@ -6,7 +6,7 @@ import { withTenantTx } from "../../src/infra/db/db";
 describe("trilha de auditoria só de inserção (research R10)", () => {
   it("UPDATE e DELETE em audit_log falham para a aplicação", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const count = await withTenantTx(testDb(), ctx.restaurantId, async (tx) => {
       const r = await tx.execute(sql`select count(*)::int as n from audit_log`);
       return (r.rows[0] as { n: number }).n;

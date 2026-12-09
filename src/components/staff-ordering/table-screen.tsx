@@ -39,6 +39,7 @@ import {
   type PriceChanges,
   type Unavailable,
 } from "@/components/ordering/cart-state";
+import { messageFor } from "@/components/forms/error-messages";
 import { CardStep, type CardChoice, type PeekFn } from "./card-step";
 import { cartKey, deviceStorage, loadCart, removeCart, saveCart, type SendLock } from "./cart-storage";
 import { itemsText } from "./format";
@@ -224,6 +225,11 @@ function Screen({
     setMessages([]);
     if (isOffline()) {
       setMessages([OFFLINE_TEXT]);
+      return;
+    }
+    // Modo Comanda sem nenhuma comanda (validação B1.6): não há o que ler nem digitar.
+    if (menu.noCards) {
+      setMessages([messageFor({ code: "NO_CARDS" })]);
       return;
     }
     if (menu.cards) setChoosingCard(true);

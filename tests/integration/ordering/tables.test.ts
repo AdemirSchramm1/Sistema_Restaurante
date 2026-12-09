@@ -19,7 +19,7 @@ const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "OK" : r.
 describe("mesas e QR codes (spec 009, US1)", () => {
   it("cria mesa, recusa o mesmo nome sem diferenciar maiúsculas e acentos e lista em ordem natural", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     unwrap(await createTable(env.deps, m, { name: "10" }));
     unwrap(await createTable(env.deps, m, { name: "2" }));
     unwrap(await createTable(env.deps, m, { name: "Varanda" }));
@@ -34,7 +34,7 @@ describe("mesas e QR codes (spec 009, US1)", () => {
 
   it("cria uma faixa de mesas e pula as que já existem", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     unwrap(await createTable(env.deps, m, { name: "5" }));
     expect(unwrap(await createTablesInRange(env.deps, m, { from: 1, to: 20 }))).toEqual({
       created: 19,
@@ -47,7 +47,7 @@ describe("mesas e QR codes (spec 009, US1)", () => {
 
   it("renomeia e inativa com trava otimista; mesa inativa libera o nome", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { id } = unwrap(await createTable(env.deps, m, { name: "1" }));
     unwrap(await renameTable(env.deps, m, { id, name: "Balcão", version: 1 }));
     expect(code(await renameTable(env.deps, m, { id, name: "Outro", version: 1 }))).toBe("STALE_RECORD");
@@ -65,7 +65,7 @@ describe("mesas e QR codes (spec 009, US1)", () => {
 
   it("QR code com o link da mesa; trocar o QR code invalida o antigo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     const { id } = unwrap(await createTable(env.deps, m, { name: "12" }));
     const before = unwrap(await tableQrCodes(env.deps, m, {}));
     expect(before.restaurantName).toBe("Cantina da Nona");
@@ -93,7 +93,7 @@ describe("mesas e QR codes (spec 009, US1)", () => {
 
   it("só o gerente cuida das mesas; tentativa negada vai para a auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, m, ["CHEF"]);
     const waiter = await addMember(env, m, ["WAITER"]);
     expect(code(await createTable(env.deps, chef, { name: "1" }))).toBe("FORBIDDEN");

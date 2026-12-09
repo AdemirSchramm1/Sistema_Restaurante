@@ -8,7 +8,7 @@ const request = { cookie: null, ip: "203.0.113.7", userAgent: "Celular", secure:
 describe("rota pública GET /m/{token} (spec 009, contracts/public-routes.md)", () => {
   it("abre o acesso, grava o cookie e manda para o cardápio", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { token } = await tableWithQr(env, m, "5");
     const res = await qrScanResponse(env.deps, { ...request, token });
     expect(res.status).toBe(303);
@@ -28,7 +28,7 @@ describe("rota pública GET /m/{token} (spec 009, contracts/public-routes.md)", 
 
   it("sem HTTPS (só no desenvolvimento e nos testes, em localhost) o cookie vai sem Secure, senão o Safari o descarta", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { token } = await tableWithQr(env, m, "6");
     const res = await qrScanResponse(env.deps, { ...request, token, secure: false });
     const cookie = res.headers.get("set-cookie")!;
@@ -48,7 +48,7 @@ describe("rota pública GET /m/{token} (spec 009, contracts/public-routes.md)", 
 
   it("chave desligada: mostra a mensagem sem criar acesso", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { token } = await tableWithQr(env, m, "5");
     await ownerTestDb().$client.query("update restaurants set accepting_qr_orders = false where id = $1", [
       m.restaurantId,

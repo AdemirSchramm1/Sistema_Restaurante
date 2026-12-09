@@ -8,7 +8,7 @@ import { getAuditHistory } from "../../../src/application/audit/get-audit-histor
 describe("histórico do registro (FR-004, SC-007)", () => {
   it("mostra quem criou e quem alterou, com antes e depois, em ordem", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"], "Chef Bia");
     const sub = await subgroupId(env, manager, "01", "02");
     const created = await createItem(env.deps, manager, itemData({ subgroupId: sub }));
@@ -35,7 +35,7 @@ describe("histórico do registro (FR-004, SC-007)", () => {
 
   it("garçom e caixa não veem o histórico do cadastro, e a tentativa fica na trilha", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const waiter = await addMember(env, manager, ["WAITER"], "Garçom Leo");
     const sub = await subgroupId(env, manager, "01", "02");
     const created = await createItem(env.deps, manager, itemData({ subgroupId: sub }));

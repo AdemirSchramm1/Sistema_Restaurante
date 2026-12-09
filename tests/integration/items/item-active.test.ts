@@ -8,7 +8,7 @@ import { listItems } from "../../../src/application/inventory/list-items";
 describe("inativar e reativar item (FR-027)", () => {
   it("item inativo sai da lista de ativos e libera a descrição; reativar com duplicado ativo é recusado", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     const old = await createItem(env.deps, ctx, itemData({ subgroupId: sub }));
     if (!old.ok) throw new Error();

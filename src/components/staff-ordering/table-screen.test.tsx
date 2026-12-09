@@ -680,6 +680,23 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
     ).toBeTruthy();
   });
 
+  // Validação B1.6: restaurante no modo Comanda sem nenhuma comanda; nada para ler nem digitar.
+  it("sem nenhuma comanda no restaurante: Enviar diz o motivo, não abre a leitura e o carrinho fica", () => {
+    const peek = peeked();
+    screenWith(vi.fn(), { menu: { ...cardMenu, noCards: true }, peek });
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
+    toCart();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+    expect(
+      screen.getByText(
+        "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(peek).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Enviar pedido" })).toBeTruthy();
+  });
+
   it("sem rede: nem pede a comanda", () => {
     vi.stubGlobal("navigator", { onLine: false });
     screenWith(vi.fn(), { menu: cardMenu, peek: peeked() });

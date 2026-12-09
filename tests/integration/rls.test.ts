@@ -40,8 +40,8 @@ describe("isolamento entre restaurantes com RLS (ADR 0004, constituição V)", (
 
   it("restaurante A não lê nem grava linhas de B em nenhuma tabela", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const tables = await tenantTables();
 
     for (const t of tables) {
@@ -74,7 +74,7 @@ describe("isolamento entre restaurantes com RLS (ADR 0004, constituição V)", (
 
   it("sem restaurante definido, nenhuma linha volta", async () => {
     const env = testEnv();
-    await newRestaurant(env);
+    await newRestaurant(env, "TABLE");
     const r = await testDb().$client.query("select count(*)::int as n from item_groups");
     expect(r.rows[0].n).toBe(0);
   });

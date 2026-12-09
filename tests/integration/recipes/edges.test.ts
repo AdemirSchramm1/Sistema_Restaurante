@@ -39,7 +39,7 @@ const auditActions = async (id: string) =>
   ).rows.map((r) => r.action as string);
 
 async function setup(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const stockkeeper = await addMember(env, m, ["STOCKKEEPER"]);
   const waiter = await addMember(env, m, ["WAITER"]);
   const sub = await subgroupId(env, m, "01", "02");

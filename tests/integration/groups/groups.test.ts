@@ -15,7 +15,7 @@ import {
 describe("grupos e subgrupos (spec 001, US2)", () => {
   it("restaurante novo já tem a árvore padrão (cenário 2.1)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tree = await listGroupTree(env.deps, ctx);
     expect(tree.ok && tree.value.map((g) => g.code)).toEqual([
       "01",
@@ -37,7 +37,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("cria o subgrupo Cogumelos em Hortifrúti com o próximo código livre (cenário 2.3)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tree = await listGroupTree(env.deps, ctx);
     const flv = tree.ok ? tree.value[0]! : null;
     const r = await createSubgroup(env.deps, ctx, { groupId: flv!.id, name: "Cogumelos" });
@@ -48,7 +48,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("cria grupo novo com código 14 e recusa nome repetido entre ativos", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const r = await createGroup(env.deps, ctx, {
       name: "Gás",
       storageClass: "OTHER_NON_FOOD",
@@ -72,7 +72,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("não inativa grupo padrão (cenário 2.2)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const tree = await listGroupTree(env.deps, ctx);
     const bebidas = tree.ok ? tree.value.find((g) => g.name === "Bebidas")! : null;
     const r = await setGroupActive(env.deps, ctx, bebidas!.id, bebidas!.version, false);
@@ -81,7 +81,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("inativa grupo criado pelo restaurante só sem itens ativos", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const g = await createGroup(env.deps, ctx, {
       name: "Gás",
       storageClass: "OTHER_NON_FOOD",
@@ -109,7 +109,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("não inativa subgrupo com itens ativos (cenário 2.5)", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     expect((await createItem(env.deps, ctx, itemData({ subgroupId: sub }))).ok).toBe(true);
     const r = await setSubgroupActive(env.deps, ctx, sub, 1, false);
@@ -120,7 +120,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("renomear mantém o código", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     expect((await renameSubgroup(env.deps, ctx, sub, 1, "Legumes e raízes")).ok).toBe(true);
     const tree = await listGroupTree(env.deps, ctx);
@@ -132,7 +132,7 @@ describe("grupos e subgrupos (spec 001, US2)", () => {
 
   it("chef não mexe em grupos", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const tree = await listGroupTree(env.deps, chef);
     const r = await createSubgroup(env.deps, chef, {

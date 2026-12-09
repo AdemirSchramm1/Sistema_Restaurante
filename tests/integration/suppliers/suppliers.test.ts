@@ -59,7 +59,7 @@ const purchase = (
 describe("cadastro do fornecedor (spec 007, US1)", () => {
   it("cria só com o nome e depois completa com CNPJ, contato e entrega", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { id } = unwrap(await createSupplier(env.deps, ctx, supplierData()));
 
     const r = unwrap(
@@ -97,14 +97,14 @@ describe("cadastro do fornecedor (spec 007, US1)", () => {
 
   it("aceita CNPJ alfanumérico", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { id } = unwrap(await createSupplier(env.deps, ctx, supplierData({ cnpj: "12.ABC.345/01DE-35" })));
     expect(unwrap(await getSupplier(env.deps, ctx, id)).supplier.cnpj).toBe("12ABC34501DE35");
   });
 
   it("CNPJ repetido no restaurante é recusado e diz quem já usa; em outro restaurante pode", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     unwrap(await createSupplier(env.deps, ctx, supplierData({ cnpj: "11222333000181" })));
     const dup = await createSupplier(
       env.deps,
@@ -114,13 +114,13 @@ describe("cadastro do fornecedor (spec 007, US1)", () => {
     expect(code(dup)).toBe("CNPJ_IN_USE");
     expect(dup.ok ? null : dup.error.details?.existingName).toBe("Hortifruti do João");
 
-    const other = await newRestaurant(env, "Outro Restaurante");
+    const other = await newRestaurant(env, "TABLE", "Outro Restaurante");
     expect(code(await createSupplier(env.deps, other, supplierData({ cnpj: "11222333000181" })))).toBe("OK");
   });
 
   it("nome repetido entre ativos é recusado, ignorando acento e caixa", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     unwrap(await createSupplier(env.deps, ctx, supplierData()));
     expect(code(await createSupplier(env.deps, ctx, supplierData({ name: "HORTIFRUTI DO JOAO" })))).toBe(
       "NAME_IN_USE",
@@ -129,7 +129,7 @@ describe("cadastro do fornecedor (spec 007, US1)", () => {
 
   it("edição com versão antiga devolve STALE_RECORD", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const { id } = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     unwrap(await updateSupplier(env.deps, ctx, id, 1, supplierData({ phone: "1" })));
     expect(code(await updateSupplier(env.deps, ctx, id, 1, supplierData({ phone: "2" })))).toBe(
@@ -139,7 +139,7 @@ describe("cadastro do fornecedor (spec 007, US1)", () => {
 
   it("lista com busca por nome ou CNPJ e filtro de bloqueados", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     unwrap(await createSupplier(env.deps, ctx, supplierData()));
     const boi = unwrap(
       await createSupplier(env.deps, ctx, supplierData({ name: "Açougue Boi Bom", cnpj: "11444777000161" })),
@@ -158,7 +158,7 @@ describe("cadastro do fornecedor (spec 007, US1)", () => {
 describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
   it("adiciona item com caixa, mostra preço por medida e não repete o item", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     unwrap(await addSupplierItem(env.deps, ctx, s.id, supplierItemData(item)));
@@ -174,7 +174,7 @@ describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
 
   it("item inativo não entra na lista do fornecedor", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     unwrap(await setItemActive(env.deps, ctx, item, 1, false));
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
@@ -183,7 +183,7 @@ describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
 
   it("um preferido por item: marcar outro tira a marca do anterior", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const a = unwrap(await createSupplier(env.deps, ctx, supplierData({ name: "Fornecedor A" })));
     const b = unwrap(await createSupplier(env.deps, ctx, supplierData({ name: "Fornecedor B" })));
@@ -220,7 +220,7 @@ describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
 
   it("o banco não deixa dois preferidos para o mesmo item", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const a = unwrap(await createSupplier(env.deps, ctx, supplierData({ name: "Fornecedor A" })));
     const b = unwrap(await createSupplier(env.deps, ctx, supplierData({ name: "Fornecedor B" })));
@@ -233,7 +233,7 @@ describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
 
   it("edita preço e embalagem, remove o item e registra tudo na auditoria", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     const si = unwrap(await addSupplierItem(env.deps, ctx, s.id, supplierItemData(item)));
@@ -263,7 +263,7 @@ describe("o que cada fornecedor vende (spec 007, US2 e US3)", () => {
 describe("compra com fornecedor (spec 007, US4 e US5)", () => {
   it("compra de 2 caixas de 18 kg do fornecedor: entram 36 kg e a compra mostra o fornecedor", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     unwrap(await addSupplierItem(env.deps, ctx, s.id, supplierItemData(item)));
@@ -283,7 +283,7 @@ describe("compra com fornecedor (spec 007, US4 e US5)", () => {
 
   it("embalagem do fornecedor sem fornecedor ou sem embalagem cadastrada é recusada", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     expect(code(await purchase(env, ctx, { itemId: item, supplierId: null, unit: "SUPPLIER_PACKAGE" }))).toBe(
@@ -296,7 +296,7 @@ describe("compra com fornecedor (spec 007, US4 e US5)", () => {
 
   it("fornecedor bloqueado não recebe compra e some das opções; desbloqueado volta", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const item = await tomato(env, ctx);
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     unwrap(await addSupplierItem(env.deps, ctx, s.id, supplierItemData(item)));
@@ -314,8 +314,8 @@ describe("compra com fornecedor (spec 007, US4 e US5)", () => {
 
   it("fornecedor de outro restaurante não é encontrado", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env);
-    const b = await newRestaurant(env, "Outro Restaurante");
+    const a = await newRestaurant(env, "TABLE");
+    const b = await newRestaurant(env, "TABLE", "Outro Restaurante");
     const s = unwrap(await createSupplier(env.deps, a, supplierData()));
     const item = await tomato(env, b);
     expect(code(await getSupplier(env.deps, b, s.id))).toBe("NOT_FOUND");
@@ -333,7 +333,7 @@ describe("compra com fornecedor (spec 007, US4 e US5)", () => {
 describe("permissões e auditoria (spec 007, FR-006, FR-008)", () => {
   it("comprador cadastra; chef e estoquista só veem; negado vai para a auditoria", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const buyer = await addMember(env, manager, ["BUYER"]);
     const chef = await addMember(env, manager, ["CHEF"]);
     const stock = await addMember(env, manager, ["STOCKKEEPER"]);
@@ -353,7 +353,7 @@ describe("permissões e auditoria (spec 007, FR-006, FR-008)", () => {
 
   it("bloquear e desbloquear ficam no histórico", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const s = unwrap(await createSupplier(env.deps, ctx, supplierData()));
     unwrap(await setSupplierActive(env.deps, ctx, s.id, 1, false));
     unwrap(await setSupplierActive(env.deps, ctx, s.id, 2, true));
@@ -365,7 +365,7 @@ describe("permissões e auditoria (spec 007, FR-006, FR-008)", () => {
 describe("opções da tela de lançamento", () => {
   it("oferece todos os itens ativos, não só os 50 da primeira página da lista", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, ctx, "01", "02");
     for (let i = 1; i <= 51; i++)
       unwrap(await createItem(env.deps, ctx, itemData({ subgroupId: sub, description: `Item ${i}` })));

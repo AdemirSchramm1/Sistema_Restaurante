@@ -18,7 +18,7 @@ const base = process.env.BASE_URL ?? "http://localhost:3000";
 
 const seed = (extra) =>
   JSON.parse(
-    execFileSync("node_modules/.bin/tsx", ["tests/support/seed-menu.mts", "board", extra], {
+    execFileSync("node_modules/.bin/tsx", ["tests/support/seed-menu.mts", "board", ...extra], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "inherit"],
     })
@@ -104,8 +104,8 @@ async function prepare(name, s, cards) {
 }
 
 const out = {
-  mesa: await prepare("mesa", seed("comandas"), null),
-  comanda: await prepare("comanda", seed("modo-comanda"), ["45", "46"]),
+  mesa: await prepare("mesa", seed(["TABLE", "comandas"]), null),
+  comanda: await prepare("comanda", seed(["CARD", "comandas"]), ["45", "46"]),
 };
 writeFileSync(`${dir}/dados.json`, JSON.stringify(out, null, 2));
 console.log(JSON.stringify(out));

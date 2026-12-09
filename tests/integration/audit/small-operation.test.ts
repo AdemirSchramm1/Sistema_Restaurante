@@ -55,7 +55,7 @@ describe("modo operação pequena (spec 019, US2)", () => {
 
   beforeEach(async () => {
     env = testEnv();
-    m = await newRestaurant(env);
+    m = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, m, "01", "02");
     tomato = value(await createItem(env.deps, m, itemData({ subgroupId: sub }))).id;
     value(

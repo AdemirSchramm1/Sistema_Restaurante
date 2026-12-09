@@ -193,7 +193,7 @@ describe("tablet da mesa com a comanda (spec 021, US5)", () => {
     expect(inactive.ok ? null : messageFor(inactive.error)).toBe("Comanda 047 inativa. Use outra comanda.");
     expect(code(await t.send(UNKNOWN))).toBe("CARD_INVALID");
 
-    const other = await newRestaurant(env);
+    const other = await newRestaurant(env, "TABLE");
     unwrap(await createCards(env.deps, other, { from: 45, to: 45 }));
     const [theirs] = await inRepos(env, other, (repos) => repos.tabCards.codes(45, 45));
     expect(code(await t.send(theirs!.qrToken))).toBe("CARD_INVALID");

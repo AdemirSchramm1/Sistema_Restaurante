@@ -85,7 +85,7 @@ const closeFields = `closed_at = now(), closed_by = $1, closed_day = '2026-11-11
 describe("banco da conta da mesa (spec 011, data-model.md)", () => {
   it("uma conta aberta por mesa; fechada não conta", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const q = `insert into table_tabs (id, restaurant_id, created_at, updated_at, table_id, status, opened_at,
@@ -102,7 +102,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("fechada grava quem, quando, o dia e os valores; aberta não tem nada disso", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "update table_tabs set status = 'CLOSED'")).toBe("table_tabs_closed");
@@ -120,7 +120,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("taxa de 0 a 20%; restaurante começa com 10%", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const q = `insert into table_tabs (id, restaurant_id, created_at, updated_at, table_id, status, opened_at, service_rate,
@@ -150,7 +150,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("conta não some e não troca de mesa, abertura nem taxa; o resto muda pela trava otimista", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "delete from table_tabs")).toMatch(/APPEND_ONLY/);
@@ -163,7 +163,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("pedido pertence a uma conta e não troca de conta", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "update orders set tab_id = null")).toMatch(/APPEND_ONLY/);
@@ -173,7 +173,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("pagamento: valor > 0, troco só no dinheiro e recebido = valor + troco; toque duplo não duplica", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const q = `insert into tab_payments (id, restaurant_id, created_at, created_by, tab_id, method, amount, received, change, client_request_id, cash_session_id)
@@ -197,7 +197,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("pagamento, pagamento tirado e histórico são só inserção; um pagamento é tirado uma vez", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const removal = `insert into tab_payment_removals (id, restaurant_id, created_at, created_by, payment_id, cash_session_id)
@@ -219,7 +219,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("histórico: reabrir exige motivo de 1 a 140 letras; só a abertura pelo cliente fica sem pessoa", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const q = `insert into tab_events (id, restaurant_id, created_at, tab_id, kind, reason, user_id, at)
@@ -240,7 +240,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("acesso encerrado diz por quê: QR code lido de novo ou conta fechada", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       expect(await fails(c, "update menu_accesses set ended_at = now()")).toBe("menu_accesses_end_reason");
@@ -255,7 +255,7 @@ describe("banco da conta da mesa (spec 011, data-model.md)", () => {
 
   it("venda no livro: sai com o pedido, sem motivo, uma vez por pedido e item", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId, r.userId);
       const q = `insert into stock_movements (id, restaurant_id, created_at, created_by, type, item_id, quantity, entered_quantity,

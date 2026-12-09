@@ -20,7 +20,7 @@ const detergente = (subgroupId: string) =>
 describe("sobrescrever 'entra no CMV' no item (cenário 2.4, FR-024)", () => {
   it("gerente marca item de Higiene e limpeza como CMV, com auditoria, e depois volta a seguir o grupo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const created = await createItem(env.deps, ctx, detergente(await subgroupId(env, ctx, "12", "02")));
     if (!created.ok) throw new Error();
     const before = await getItem(env.deps, ctx, created.value.id);
@@ -42,7 +42,7 @@ describe("sobrescrever 'entra no CMV' no item (cenário 2.4, FR-024)", () => {
 
   it("chef não sobrescreve o CMV", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const created = await createItem(env.deps, chef, detergente(await subgroupId(env, manager, "12", "02")));
     if (!created.ok) throw new Error();

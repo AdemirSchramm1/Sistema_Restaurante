@@ -54,7 +54,7 @@ const order = (lines: unknown[], clientRequestId: string = crypto.randomUUID()) 
 describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
   it("grava o pedido, as linhas com a versão e as escolhas copiadas, e o evento", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     const r = unwrap(await submitOrder(env.deps, s.cookie, order([s.burgerLine(), s.juiceLine])));
     expect(r).toEqual({ orderId: expect.any(String), number: 1, total: "77.00", status: "RECEIVED" });
@@ -113,7 +113,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("o mesmo clientRequestId devolve o mesmo pedido (toque duplo)", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     const id = crypto.randomUUID();
     const a = unwrap(await submitOrder(env.deps, s.cookie, order([s.juiceLine], id)));
@@ -128,7 +128,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("número do dia 1, 2, 3; dois envios ao mesmo tempo não repetem; recomeça no dia seguinte", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     expect(unwrap(await submitOrder(env.deps, s.cookie, order([s.juiceLine]))).number).toBe(1);
     const [x, y] = await Promise.all([
@@ -143,7 +143,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("aceita até 15 s depois do prazo; depois disso pede para escanear de novo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     env.clock.advance(20 * MIN + 15_000);
     expect(code(await submitOrder(env.deps, s.cookie, order([s.juiceLine])))).toBe("OK");
@@ -154,7 +154,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("mesa inativa, chave desligada e limite de 10 pedidos por acesso", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     for (let i = 0; i < 10; i++) unwrap(await submitOrder(env.deps, s.cookie, order([s.juiceLine])));
     expect(code(await submitOrder(env.deps, s.cookie, order([s.juiceLine])))).toBe("ACCESS_ORDER_LIMIT");
@@ -170,7 +170,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("linhas inválidas: vazio, quantidade fora de 1 a 20, entrada malformada", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     expect(code(await submitOrder(env.deps, s.cookie, order([])))).toBe("EMPTY_ORDER");
     expect(code(await submitOrder(env.deps, s.cookie, order([{ ...s.juiceLine, quantity: 21 }])))).toBe(
@@ -186,7 +186,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("produto esgotado ou adicional inativo: nada é gravado e a resposta diz qual", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     await ownerTestDb().$client.query("update recipes set sold_out_on = '2026-10-31' where id = $1", [
       s.suco,
@@ -212,7 +212,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("preço mudado do produto ou do adicional: devolve os preços novos", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     unwrap(await setRecipeSalePrice(env.deps, m, s.suco, 2, d("10.00")));
     const r = await submitOrder(env.deps, s.cookie, order([s.juiceLine]));
@@ -241,7 +241,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("retirada que saiu do quadro: OPTION_UNAVAILABLE", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     unwrap(
       await setProductCustomization(env.deps, m, {
@@ -267,7 +267,7 @@ describe("enviar pedido (spec 009 US2 + spec 010 US3)", () => {
 
   it("pedido enviado não muda quando o adicional muda depois", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await setup(env, m);
     unwrap(await submitOrder(env.deps, s.cookie, order([s.burgerLine()])));
     unwrap(

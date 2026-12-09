@@ -20,7 +20,7 @@ describe("casco numa consulta (spec 020, FR-003)", () => {
   });
 
   it("gerente: nome, Repor, saldo negativo e revisão em no máximo 4 idas (begin, restaurante, consulta, commit)", async () => {
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     counting.take();
     const r = await getShellInfo(counting.deps, m);
     expect(r).toMatchObject({
@@ -31,7 +31,7 @@ describe("casco numa consulta (spec 020, FR-003)", () => {
   });
 
   it("garçom: só o nome, também numa consulta", async () => {
-    const m = await newRestaurant(env, "Cantina da Nona");
+    const m = await newRestaurant(env, "TABLE", "Cantina da Nona");
     const waiter = await addMember(env, m, ["WAITER"], "Garçom");
     counting.take();
     const r = await getShellInfo(counting.deps, waiter);

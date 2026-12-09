@@ -8,6 +8,7 @@ import { sharpProcessor } from "../../src/infra/photos/sharp-processor";
 import type { Clock, Deps } from "../../src/application/ports";
 import type { RequestContext } from "../../src/application/context";
 import type { Role } from "../../src/domain/access/permissions";
+import type { TabMode } from "../../src/domain/ordering/tab-mode";
 import { signUpRestaurant } from "../../src/application/access/sign-up-restaurant";
 
 let appDb: Db | undefined;
@@ -105,11 +106,16 @@ export function testEnv(): TestEnv {
 
 let seq = 0;
 /**
- * Cria restaurante com gerente e devolve o contexto do gerente. O restaurante fica no modo "Conta por
- * mesa", o dos cenários das specs 009 a 020: o cadastro de verdade nasce em Comanda (spec 021, revisão
- * de 2026-12-04), e os testes da comanda trocam o modo pelo caso de uso.
+ * Cria restaurante com gerente e devolve o contexto do gerente, no modo de conta que o teste declara.
+ * O teste nunca herda o padrão do cadastro (Comanda desde a revisão de 2026-12-04): os cenários das
+ * specs 009 a 020 pedem "Conta por mesa" e os da 021 escolhem o modo. O modo é gravado direto no
+ * banco, sem passar pela troca (que vai para a auditoria e encerra acessos).
  */
-export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): Promise<RequestContext> {
+export async function newRestaurant(
+  env: TestEnv,
+  tabMode: TabMode,
+  name = "Restaurante Teste",
+): Promise<RequestContext> {
   seq += 1;
   const email = `gerente${seq}-${Date.now()}@teste.com.br`;
   const r = await signUpRestaurant(
@@ -121,7 +127,7 @@ export async function newRestaurant(env: TestEnv, name = "Restaurante Teste"): P
   // Atalho de teste: o restaurante já está em uso, o dono confirmou o e-mail pelo link (spec 025).
   await env.deps.auth.markEmailVerified(r.value.userId);
   await ownerTestDb().execute(
-    sql`update restaurants set tab_mode = 'TABLE' where id = ${r.value.restaurantId}`,
+    sql`update restaurants set tab_mode = ${tabMode} where id = ${r.value.restaurantId}`,
   );
   return contextFor(r.value, ["MANAGER"]);
 }

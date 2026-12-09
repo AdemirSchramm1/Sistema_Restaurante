@@ -141,7 +141,7 @@ describe("carimbo das telas que se atualizam sozinhas (spec 020, US4)", () => {
     expect((await screenStamp(env.deps, b.chef, "caixa")).ok).toBe(false);
     expect((await screenStamp(env.deps, b.cashier, "conta", "nao-e-id")).ok).toBe(false);
 
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     await b.s.place([b.s.juice()]);
     const tabId = await b.tabId();
     const r = await screenStamp(env.deps, other, "conta", tabId);

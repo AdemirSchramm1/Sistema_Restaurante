@@ -24,7 +24,7 @@ test("tablet da mesa: ligar, pedir sem prazo, voltar ao começo, liberar e troca
   browser,
 }) => {
   test.setTimeout(240_000);
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.manager, s.password);
 
   // SC-003: do Criar link ao cardápio no tablet em menos de 1 minuto.

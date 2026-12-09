@@ -71,8 +71,8 @@ const TABLES = [
 describe("isolamento dos pedidos entre restaurantes (spec 009)", () => {
   it("A não lê nem muda mesas, acessos e pedidos de B, com ou sem filtro da aplicação", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const seeded = await seedOrders(b.restaurantId, `iso-${b.restaurantId}`);
 
     for (const t of TABLES) {
@@ -104,8 +104,8 @@ describe("isolamento dos pedidos entre restaurantes (spec 009)", () => {
 
   it("as funções do QR code devolvem só o mínimo e o token de B leva só a B", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const seeded = await seedOrders(b.restaurantId, `fn-${b.restaurantId}`);
 
     const byToken = await testDb().$client.query("select * from app_table_by_qr_token($1)", [seeded.token]);

@@ -418,7 +418,7 @@ describe("celular pela comanda (spec 021, US6)", () => {
 
   it("restaurante sem comandas: a leitura de um código qualquer é 'Comanda inválida'", async () => {
     const env = testEnv();
-    await newRestaurant(env);
+    await newRestaurant(env, "TABLE");
     const res = await cardScanResponse(env.deps, { ...phone, code: UNKNOWN, cookie: null });
     expect(res.status).toBe(404);
     expect(await res.text()).toContain("Comanda inválida. Chame um garçom.");

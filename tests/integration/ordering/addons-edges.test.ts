@@ -34,7 +34,7 @@ const auditOf = async (entity: string, id: string) =>
 
 async function setup() {
   const env = testEnv();
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const k = await orderingKitchen(env, m);
   const waiter = await addMember(env, m, ["WAITER"]);
   const chef = await addMember(env, m, ["CHEF"]);
@@ -45,7 +45,7 @@ async function setup() {
 describe("adicionais: recusas (spec 010, US1)", () => {
   it("restaurante sem adicionais nem preparos: lista vazia", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     expect(unwrap(await listAddons(env.deps, m, {}))).toEqual([]);
   });
 

@@ -44,8 +44,9 @@ menos 44 px, axe sem falha grave); sem imagem de referência, porque horários m
 ### Telas da comanda (spec 021)
 
 `comandas.spec.ts` roda com `test.use({ comandas: true })`: o processo de teste ganha um restaurante
-só dele, já no modo Comanda e com as Comandas 045 a 048 (`seedMenu(cenário, "modo-comanda")`), e os
-outros arquivos continuam na Conta por mesa. As mesmas asserções de layout da operação, sem imagem
+só dele, já no modo Comanda e com as Comandas 045 a 048
+(`seedMenu(cenário, { tabMode: "CARD", cards: true })`), e os outros arquivos declaram a Conta por
+mesa (`{ tabMode: "TABLE" }`). As mesmas asserções de layout da operação, sem imagem
 de referência (os códigos dos cartões mudam a cada preparo). A câmera aparece ligando, sem imagem
 (`navigator.mediaDevices.getUserMedia` que não responde): o quadro do vídeo fica no lugar, como no
 aparelho, também no WebKit, que não tem câmera falsa. Roda na parte `operacoes` da CI.
