@@ -354,7 +354,11 @@ describe("desconto e cortesia na conta (spec 024)", () => {
   it("desconto em R$ não repete a porcentagem; sem cortesia nem desconto, as linhas somem", () => {
     render(
       <TabDetail
-        tab={withReductions({ courtesy: "0.00", courtesies: [], discountRule: { kind: "AMOUNT", value: "6.80", reason: "x" } })}
+        tab={withReductions({
+          courtesy: "0.00",
+          courtesies: [],
+          discountRule: { kind: "AMOUNT", value: "6.80", reason: "x" },
+        })}
         timezone="America/Sao_Paulo"
       />,
     );
@@ -394,17 +398,50 @@ describe("desconto e cortesia na conta (spec 024)", () => {
       <TabDetail
         tab={tab({
           events: [
-            { kind: "COURTESY_GIVEN", reason: "Demora", details: { product: "Suco", quantity: 1, amount: "9.00" }, userName: "Carla", at },
-            { kind: "COURTESY_REMOVED", reason: null, details: { product: "Suco", quantity: 1, amount: "9.00" }, userName: "Carla", at },
-            { kind: "DISCOUNT_SET", reason: "Casa", details: { kind: "PERCENT", value: "10.00", amount: "7.70" }, userName: "Ana", at },
-            { kind: "DISCOUNT_SET", reason: "Combinado", details: { kind: "AMOUNT", value: "5.00", amount: "5.00" }, userName: "Ana", at },
-            { kind: "DISCOUNT_REMOVED", reason: null, details: { kind: "AMOUNT", value: "5.00" }, userName: "Ana", at },
+            {
+              kind: "COURTESY_GIVEN",
+              reason: "Demora",
+              details: { product: "Suco", quantity: 1, amount: "9.00" },
+              userName: "Carla",
+              at,
+            },
+            {
+              kind: "COURTESY_REMOVED",
+              reason: null,
+              details: { product: "Suco", quantity: 1, amount: "9.00" },
+              userName: "Carla",
+              at,
+            },
+            {
+              kind: "DISCOUNT_SET",
+              reason: "Casa",
+              details: { kind: "PERCENT", value: "10.00", amount: "7.70" },
+              userName: "Ana",
+              at,
+            },
+            {
+              kind: "DISCOUNT_SET",
+              reason: "Combinado",
+              details: { kind: "AMOUNT", value: "5.00", amount: "5.00" },
+              userName: "Ana",
+              at,
+            },
+            {
+              kind: "DISCOUNT_REMOVED",
+              reason: null,
+              details: { kind: "AMOUNT", value: "5.00" },
+              userName: "Ana",
+              at,
+            },
           ],
         })}
         timezone="America/Sao_Paulo"
       />,
     );
-    const history = screen.getAllByRole("listitem").map((li) => li.textContent).filter((t) => t?.startsWith("18:00"));
+    const history = screen
+      .getAllByRole("listitem")
+      .map((li) => li.textContent)
+      .filter((t) => t?.startsWith("18:00"));
     expect(history).toEqual([
       "18:00 · Cortesia: 1 × Suco (R$ 9,00). Motivo: Demora · Carla",
       "18:00 · Cortesia tirada: 1 × Suco (R$ 9,00) · Carla",

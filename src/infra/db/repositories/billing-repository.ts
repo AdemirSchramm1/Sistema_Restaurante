@@ -196,7 +196,9 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
       payments: row.payments.map((p) => ({ amount: d(p.amount), removed: p.removed })),
       courtesy: d(row.courtesy),
       discount:
-        row.discount_kind && row.discount_value ? { kind: row.discount_kind, value: d(row.discount_value) } : null,
+        row.discount_kind && row.discount_value
+          ? { kind: row.discount_kind, value: d(row.discount_value) }
+          : null,
     }));
   }
 
@@ -378,18 +380,16 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         .leftJoin(giver, eq(giver.id, tabCourtesies.createdBy))
         .where(and(eq(tabCourtesies.tabId, tabId), isNull(tabCourtesies.removedAt)))
         .orderBy(asc(orders.submittedAt), asc(orders.number), asc(orderLines.position));
-      return rows.map(
-        (r): CourtesyRecord => ({
-          id: r.c.id,
-          orderId: r.orderId,
-          line: r.line,
-          quantity: r.c.quantity,
-          amount: d(r.unitPrice).times(r.c.quantity),
-          reason: r.c.reason,
-          byName: r.byName,
-          at: r.c.createdAt,
-        }),
-      );
+      return rows.map((r): CourtesyRecord => ({
+        id: r.c.id,
+        orderId: r.orderId,
+        line: r.line,
+        quantity: r.c.quantity,
+        amount: d(r.unitPrice).times(r.c.quantity),
+        reason: r.c.reason,
+        byName: r.byName,
+        at: r.c.createdAt,
+      }));
     },
 
     async courtesyLine(tabId, orderId, line) {

@@ -98,17 +98,29 @@ describe("cortesia e desconto no total (spec 024, FR-003)", () => {
 
   it("desconto de 10%: −6,80, serviço sobre 61,20 = 6,12, total 67,32", () => {
     const t = totals({ discount: { kind: "PERCENT", value: d("10") } });
-    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["6.80", "6.12", "67.32"]);
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual([
+      "6.80",
+      "6.12",
+      "67.32",
+    ]);
   });
 
   it("desconto de R$ 5,00: serviço 6,30, total 69,30", () => {
     const t = totals({ discount: { kind: "AMOUNT", value: d("5") } });
-    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["5.00", "6.30", "69.30"]);
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual([
+      "5.00",
+      "6.30",
+      "69.30",
+    ]);
   });
 
   it("desconto em % vale sobre o subtotal menos as cortesias", () => {
     const t = totals({ courtesy: d("6.00"), discount: { kind: "PERCENT", value: d("50") } });
-    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual(["31.00", "3.10", "34.10"]);
+    expect([t.discount, t.serviceCharge, t.total].map((v) => v.toFixed(2))).toEqual([
+      "31.00",
+      "3.10",
+      "34.10",
+    ]);
   });
 
   it("desconto em R$ maior que a base (pedido cancelado depois) fica igual à base", () => {

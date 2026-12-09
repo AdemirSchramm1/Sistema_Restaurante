@@ -76,8 +76,8 @@ Turno fechado não muda mais. Depois de fechar, a tela mostra o relatório do tu
 
 Menu **Turnos** (gerente e caixa): a lista por período, com o selo Bateu, Sobra ou Falta. Cada
 turno mostra quem abriu e fechou, o troco inicial, o recebido por forma de pagamento, a taxa de
-serviço das contas fechadas no turno, as sangrias e os reforços e a conta do dinheiro passo a
-passo:
+serviço das contas fechadas no turno, os **descontos e as cortesias** das contas fechadas no turno
+(só se houve; spec 024), as sangrias e os reforços e a conta do dinheiro passo a passo:
 
 ```text
 Troco inicial                                      R$ 150,00
@@ -89,6 +89,8 @@ Troco inicial                                      R$ 150,00
 Contado                                            R$ 125,00
 Diferença                                          Falta R$ 2,00
 ```
+
+Desconto e cortesia não são pagamento: o dinheiro esperado na gaveta não muda com eles.
 
 Com o caixa aberto, o relatório é parcial (sem contado e diferença) e o caixa não vê o esperado
 antes de contar. A versão para imprimir diz "Não é documento fiscal".

@@ -46,7 +46,14 @@ export type TabDetailView = {
   /** Cortesias e desconto (spec 024): só vêm quando a conta tem. */
   courtesy?: string;
   discount?: string;
-  courtesies?: { id: string; orderId: string; line: number; quantity: number; amount: string; reason: string }[];
+  courtesies?: {
+    id: string;
+    orderId: string;
+    line: number;
+    quantity: number;
+    amount: string;
+    reason: string;
+  }[];
   discountRule?: { kind: "AMOUNT" | "PERCENT"; value: string; reason: string } | null;
   serviceRate: string | null;
   serviceWaived: boolean;
@@ -131,10 +138,12 @@ function eventText(e: TabEvent): string {
 /** Linhas de cortesias e desconto entre o subtotal e o serviço (spec 024), na tela e na impressão. */
 export function reductionRows(tab: TabDetailView): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
-  if (tab.courtesy && !d(tab.courtesy).isZero()) rows.push({ label: "Cortesias", value: `−${brl(d(tab.courtesy))}` });
+  if (tab.courtesy && !d(tab.courtesy).isZero())
+    rows.push({ label: "Cortesias", value: `−${brl(d(tab.courtesy))}` });
   if (tab.discount && !d(tab.discount).isZero())
     rows.push({
-      label: tab.discountRule?.kind === "PERCENT" ? `Desconto ${percent(tab.discountRule.value)}` : "Desconto",
+      label:
+        tab.discountRule?.kind === "PERCENT" ? `Desconto ${percent(tab.discountRule.value)}` : "Desconto",
       value: `−${brl(d(tab.discount))}`,
     });
   return rows;

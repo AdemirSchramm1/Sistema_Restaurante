@@ -39,7 +39,7 @@ no histórico + auditoria + versão da conta.
 3. **Limite do caixa**: `tab.discount_any` (só gerente) dispensa. Para o caixa, `courtesy + discount`
    depois da mudança ≤ `subtotal × limite ÷ 100` (centavos, meio para cima). Limite 0 = nada.
 4. **Pago a mais**: dar cortesia ou desconto que deixe `remaining < 0` é recusado com
-   `PAYMENT_EXCEEDS_REMAINING`, como tirar a taxa. Tirar cortesia ou desconto sempre pode.
+   `PAID_ABOVE_TOTAL`, como tirar a taxa. Tirar cortesia ou desconto sempre pode.
 5. **Retrato**: `table_tabs.discount` e `table_tabs.courtesy` (`not null default 0`); a checagem
    `table_tabs_total` passa a `total = subtotal − courtesy − discount + service_charge`. Contas
    antigas ficam com zero e continuam válidas.
@@ -52,7 +52,7 @@ no histórico + auditoria + versão da conta.
 
 | Caso | Entrada | Erros |
 |---|---|---|
-| `giveCourtesy` | `tabId`, `orderId`, `line` (posição), `quantity`, `reason`, `version` | `NOT_FOUND`, `TAB_CLOSED`, `STALE_RECORD`, `ORDER_CANCELLED`, `COURTESY_EXISTS`, `INVALID_QUANTITY`, `REASON_REQUIRED`, `NOTE_TOO_LONG`, `DISCOUNT_LIMIT`, `PAYMENT_EXCEEDS_REMAINING` |
+| `giveCourtesy` | `tabId`, `orderId`, `line` (posição), `quantity`, `reason`, `version` | `NOT_FOUND`, `TAB_CLOSED`, `STALE_RECORD`, `ORDER_CANCELLED`, `COURTESY_EXISTS`, `INVALID_QUANTITY`, `REASON_REQUIRED`, `NOTE_TOO_LONG`, `DISCOUNT_LIMIT`, `PAID_ABOVE_TOTAL` |
 | `removeCourtesy` | `tabId`, `courtesyId`, `version` | `NOT_FOUND`, `TAB_CLOSED`, `STALE_RECORD` |
 | `setDiscount` | `tabId`, `kind`, `value`, `reason`, `version` | `INVALID_DISCOUNT`, `DISCOUNT_ABOVE_BASE`, mais os de cima |
 | `removeDiscount` | `tabId`, `version` | `NOT_FOUND`, `TAB_CLOSED`, `STALE_RECORD`, `NO_DISCOUNT` |

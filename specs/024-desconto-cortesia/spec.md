@@ -102,7 +102,7 @@ Como gerente, quero ver quanto saiu em desconto e cortesia, separado do que foi 
 ## Casos-limite
 
 - Desconto ou cortesia que deixaria a conta com **pago a mais** é recusado: "Já foram pagos R$ 60,00
-  e, com o desconto, a conta fica em R$ 55,00. Tire um pagamento antes." (como tirar a taxa).
+  e a conta ficaria em R$ 55,00. Tire um pagamento antes." (como tirar a taxa).
 - Duas telas mexendo na mesma conta: a segunda recebe "A conta mudou. Confira de novo." (versão da
   conta).
 - Conta fechada não aceita desconto nem cortesia; reaberta, aceita de novo.
@@ -123,7 +123,7 @@ Como gerente, quero ver quanto saiu em desconto e cortesia, separado do que foi 
   arredondado em centavos só no desconto em % e no serviço, meio centavo para cima.
 - **FR-004** Permissão nova `tab.discount`: gerente e caixa. Caixa limitado pelo "Desconto máximo
   do caixa" do restaurante (padrão 10%), sobre cortesias + desconto ÷ subtotal.
-- **FR-005** Recusa se o pago passar do novo total (`PAYMENT_EXCEEDS_REMAINING`).
+- **FR-005** Recusa se o pago passar do novo total (`PAID_ABOVE_TOTAL`).
 - **FR-006** Histórico da conta e auditoria para dar e tirar cortesia, dar, trocar e tirar
   desconto, e mudar o limite do caixa.
 - **FR-007** O fechamento guarda no retrato da conta o desconto e as cortesias; o banco confere

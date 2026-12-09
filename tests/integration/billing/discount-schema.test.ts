@@ -55,9 +55,9 @@ describe("banco do desconto e da cortesia (spec 024, data-model.md)", () => {
       expect(await fails(c, courtesy, [ID(2), ...base, 21, "Demora"])).toBe("tab_courtesies_quantity");
       expect(await fails(c, courtesy, [ID(3), ...base, 1, ""])).toBe("tab_courtesies_reason");
       expect(await fails(c, courtesy, [ID(4), ...base, 1, "x".repeat(141)])).toBe("tab_courtesies_reason");
-      expect(
-        await fails(c, courtesy, [ID(5), s.restaurantId, null, s.tabId, s.lineId, 1, "Demora"]),
-      ).toBe("tab_courtesies_by");
+      expect(await fails(c, courtesy, [ID(5), s.restaurantId, null, s.tabId, s.lineId, 1, "Demora"])).toBe(
+        "tab_courtesies_by",
+      );
       expect(await fails(c, courtesy, [ID(6), ...base, 1, "Demora"])).toBe("OK");
     });
   });
@@ -104,12 +104,11 @@ describe("banco do desconto e da cortesia (spec 024, data-model.md)", () => {
     const s = await scenario();
     await inTx(async (c) => {
       const set = (kind: string | null, value: number | null, reason: string | null) =>
-        fails(c, "update table_tabs set discount_kind = $1, discount_value = $2, discount_reason = $3 where id = $4", [
-          kind,
-          value,
-          reason,
-          s.tabId,
-        ]);
+        fails(
+          c,
+          "update table_tabs set discount_kind = $1, discount_value = $2, discount_reason = $3 where id = $4",
+          [kind, value, reason, s.tabId],
+        );
       expect(await set("AMOUNT", 5, null)).toBe("table_tabs_discount");
       expect(await set(null, 5, "x")).toBe("table_tabs_discount");
       expect(await set("AMOUNT", 0, "Cliente da casa")).toBe("table_tabs_discount_value");
@@ -169,10 +168,16 @@ describe("banco do desconto e da cortesia (spec 024, data-model.md)", () => {
       const q = `insert into tab_events (id, restaurant_id, created_at, tab_id, kind, reason, user_id, at)
         values ($1, $2, now(), $3, $4, $5, $6, now())`;
       const base = [s.restaurantId, s.tabId];
-      expect(await fails(c, q, [ID(30), ...base, "COURTESY_GIVEN", null, s.userId])).toBe("tab_events_reason");
+      expect(await fails(c, q, [ID(30), ...base, "COURTESY_GIVEN", null, s.userId])).toBe(
+        "tab_events_reason",
+      );
       expect(await fails(c, q, [ID(31), ...base, "DISCOUNT_SET", null, s.userId])).toBe("tab_events_reason");
-      expect(await fails(c, q, [ID(32), ...base, "COURTESY_REMOVED", "x", s.userId])).toBe("tab_events_reason");
-      expect(await fails(c, q, [ID(33), ...base, "DISCOUNT_REMOVED", "x", s.userId])).toBe("tab_events_reason");
+      expect(await fails(c, q, [ID(32), ...base, "COURTESY_REMOVED", "x", s.userId])).toBe(
+        "tab_events_reason",
+      );
+      expect(await fails(c, q, [ID(33), ...base, "DISCOUNT_REMOVED", "x", s.userId])).toBe(
+        "tab_events_reason",
+      );
       expect(await fails(c, q, [ID(34), ...base, "COURTESY_GIVEN", "Demora", s.userId])).toBe("OK");
       expect(await fails(c, q, [ID(35), ...base, "DISCOUNT_SET", "Cliente da casa", s.userId])).toBe("OK");
       expect(await fails(c, q, [ID(36), ...base, "COURTESY_REMOVED", null, s.userId])).toBe("OK");

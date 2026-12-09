@@ -129,7 +129,12 @@ describe("limite do caixa (spec 024, US3)", () => {
   });
 
   it("limite com casas aparece como digitado", () => {
-    const r = checkCashierLimit({ subtotal: d("100"), courtesy: d("0"), discount: d("13"), limit: d("12.5") });
+    const r = checkCashierLimit({
+      subtotal: d("100"),
+      courtesy: d("0"),
+      discount: d("13"),
+      limit: d("12.5"),
+    });
     if (!r.ok) expect(r.error.details).toEqual({ limit: "12.5", max: "12.50" });
   });
 });

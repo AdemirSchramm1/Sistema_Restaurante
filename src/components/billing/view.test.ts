@@ -184,7 +184,9 @@ describe("cortesia e desconto para a tela (spec 024)", () => {
     });
     expect(v.courtesy).toBe("28.00");
     expect(v.discount).toBe("2.80");
-    expect(v.courtesies).toEqual([{ id: "c1", orderId: "o1", line: 0, quantity: 1, amount: "28.00", reason: "Demora" }]);
+    expect(v.courtesies).toEqual([
+      { id: "c1", orderId: "o1", line: 0, quantity: 1, amount: "28.00", reason: "Demora" },
+    ]);
     expect(v.discountRule).toEqual({ kind: "PERCENT", value: "10", reason: "Casa" });
   });
 });

@@ -159,7 +159,12 @@ export async function setDiscountAction(_prev: ActionState, form: FormData): Pro
   const tabId = text(form, "tabId");
   const kind = text(form, "kind");
   if (!isDiscountKind(kind)) return toState(err("VALIDATION", "kind"));
-  const value = parseBrDecimal(text(form, "value").replace(/^R\$\s*/, "").replace("%", "").trim());
+  const value = parseBrDecimal(
+    text(form, "value")
+      .replace(/^R\$\s*/, "")
+      .replace("%", "")
+      .trim(),
+  );
   if (!value.ok) return toState(err("INVALID_DISCOUNT", "value"));
   return run(tabId, (ctx) =>
     setDiscount(serverDeps(), ctx, {
@@ -178,7 +183,10 @@ export async function removeDiscountAction(_prev: ActionState, form: FormData): 
 }
 
 /** Limite do caixa para desconto e cortesia, em % da conta (spec 024). */
-export async function setCashierDiscountLimitAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+export async function setCashierDiscountLimitAction(
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
   const limit = parseBrDecimal(text(form, "limit").replace("%", "").trim());
   if (!limit.ok) return toState(err("INVALID_LIMIT", "limit"));
   const version = int(form, "version");

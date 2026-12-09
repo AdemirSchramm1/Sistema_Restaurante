@@ -258,3 +258,26 @@ fecha (`REMAINING_NOT_ZERO`) até tirar o pagamento a mais.
 - Origem do pedido (`order-origin.ts`): `orderPlace` e `tabOwnerLabel` montam "Mesa 12 · Comanda
   045", "Mesa 12 · tablet · Comanda 045" e "Comanda 045 · celular" para a Cozinha, o Garçom, a
   conta, Pedidos e os lançamentos do estoque.
+
+## Desconto e cortesia (024) — `src/domain/billing/discount.ts` e `src/application/billing/discounts.ts`
+
+- `tabTotals(subtotal, rate, waived, paid, courtesy, discount)`: base = subtotal − cortesias;
+  desconto = `discountAmount(base, regra)` (`AMOUNT` até a base, `PERCENT` em centavos, meio
+  centavo para cima); serviço sobre base − desconto; total = base − desconto + serviço.
+- `checkDiscount` (`INVALID_DISCOUNT`: zero, mais de 2 casas, % acima de 100), `checkDiscountFits`
+  (`DISCOUNT_ABOVE_BASE { base }`), `checkCourtesyQuantity` (`INVALID_QUANTITY`),
+  `checkDiscountLimit` (`INVALID_LIMIT`, 0 a 100) e `checkCashierLimit`
+  (`DISCOUNT_LIMIT { limit, max }`: cortesias + desconto ≤ subtotal × limite).
+- `giveCourtesy`, `removeCourtesy`, `setDiscount`, `removeDiscount` pedem `tab.discount`, travam a
+  conta (`lock`), recusam conta fechada (`TAB_CLOSED`) e versão velha (`STALE_RECORD`), e sobem a
+  versão. O caixa passa pelo limite; quem tem `tab.discount_any` (gerente) não. Pago acima do novo
+  total: `PAID_ABOVE_TOTAL { paid, total }`. Cortesia em pedido cancelado: `ORDER_CANCELLED`; linha
+  que já tem: `COURTESY_EXISTS`; tirar desconto que não há: `NO_DISCOUNT`.
+- Histórico: `COURTESY_GIVEN`/`COURTESY_REMOVED` com `{ product, quantity, amount }`,
+  `DISCOUNT_SET` com `{ kind, value, amount }`, `DISCOUNT_REMOVED` com `{ kind, value }`.
+  Auditoria: `{ courtesy: [antes, depois] }`, `{ discount: [antes, depois] }` e
+  `{ cashierDiscountLimit: [antes, depois] }` (`setCashierDiscountLimit`, `tab.settings`).
+- `closeTab` grava `courtesy` e `discount` no retrato; o evento `CLOSED` e o `previous` do
+  `REOPENED` só levam esses campos quando não são zero, para as contas sem desconto ficarem iguais.
+- Relatório do turno: `closedTabReductions(sessionId)` soma desconto e cortesia das contas fechadas
+  no turno. O esperado na gaveta não muda.

@@ -96,7 +96,12 @@ export async function giveCourtesy(
       audit,
     );
     await repos.tabs.touch(tab.id, audit);
-    const given = { orderId: input.orderId, line: input.line, quantity: quantity.value, amount: amount.toFixed(2) };
+    const given = {
+      orderId: input.orderId,
+      line: input.line,
+      quantity: quantity.value,
+      amount: amount.toFixed(2),
+    };
     await repos.tabs.addEvent({
       id: deps.ids.next(),
       tabId: tab.id,

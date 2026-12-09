@@ -10,10 +10,7 @@ import {
   removeDiscount,
   setDiscount,
 } from "../../../src/application/billing/discounts";
-import {
-  getServiceChargeSettings,
-  setCashierDiscountLimit,
-} from "../../../src/application/billing/settings";
+import { getServiceChargeSettings, setCashierDiscountLimit } from "../../../src/application/billing/settings";
 import { cancelOrder } from "../../../src/application/ordering/kitchen";
 import { listTableOrders } from "../../../src/application/ordering/staff-orders";
 import { d } from "../../../src/domain/shared/decimal";
@@ -193,7 +190,12 @@ describe("cortesia por linha (spec 024, US1)", () => {
 
     const v = (await db().query("select version from orders where id = $1", [t.juice])).rows[0].version;
     unwrap(
-      await cancelOrder(env.deps, t.chef, { id: t.juice, reason: "CUSTOMER_GAVE_UP", note: null, version: v }),
+      await cancelOrder(env.deps, t.chef, {
+        id: t.juice,
+        reason: "CUSTOMER_GAVE_UP",
+        note: null,
+        version: v,
+      }),
     );
     expect(await give({ orderId: t.juice })).toBe("ORDER_CANCELLED");
   });
@@ -213,7 +215,12 @@ describe("cortesia por linha (spec 024, US1)", () => {
     );
     const v = (await db().query("select version from orders where id = $1", [t.juice])).rows[0].version;
     unwrap(
-      await cancelOrder(env.deps, t.chef, { id: t.juice, reason: "CUSTOMER_GAVE_UP", note: null, version: v }),
+      await cancelOrder(env.deps, t.chef, {
+        id: t.juice,
+        reason: "CUSTOMER_GAVE_UP",
+        note: null,
+        version: v,
+      }),
     );
     const tab = unwrap(await getTab(env.deps, t.m, t.tabId));
     expect(totals(tab)).toEqual(["68.00", "0.00", "0.00", "6.80", "74.80"]);
@@ -426,14 +433,25 @@ describe("casos-limite (spec 024)", () => {
     expect(code(await setDiscount(env.deps, t.m, input))).toBe("STALE_RECORD");
     expect(code(await removeDiscount(env.deps, t.m, { tabId: t.tabId, version: old }))).toBe("STALE_RECORD");
     expect(
-      code(await removeCourtesy(env.deps, t.m, { tabId: t.tabId, courtesyId: crypto.randomUUID(), version: old })),
+      code(
+        await removeCourtesy(env.deps, t.m, {
+          tabId: t.tabId,
+          courtesyId: crypto.randomUUID(),
+          version: old,
+        }),
+      ),
     ).toBe("STALE_RECORD");
-    await db().query("update table_tabs set status = 'CLOSED', closed_at = now(), closed_by = $1, closed_day = '2026-11-11', subtotal = 86, service_charge = 0, total = 86 where id = $2", [t.m.userId, t.tabId]);
+    await db().query(
+      "update table_tabs set status = 'CLOSED', closed_at = now(), closed_by = $1, closed_day = '2026-11-11', subtotal = 86, service_charge = 0, total = 86 where id = $2",
+      [t.m.userId, t.tabId],
+    );
     const v = await t.version();
     expect(code(await setDiscount(env.deps, t.m, { ...input, version: v }))).toBe("TAB_CLOSED");
     expect(code(await removeDiscount(env.deps, t.m, { tabId: t.tabId, version: v }))).toBe("TAB_CLOSED");
     expect(
-      code(await removeCourtesy(env.deps, t.m, { tabId: t.tabId, courtesyId: crypto.randomUUID(), version: v })),
+      code(
+        await removeCourtesy(env.deps, t.m, { tabId: t.tabId, courtesyId: crypto.randomUUID(), version: v }),
+      ),
     ).toBe("TAB_CLOSED");
     expect(
       code(
@@ -451,7 +469,9 @@ describe("casos-limite (spec 024)", () => {
     expect(code(await removeDiscount(env.deps, t.m, { tabId: crypto.randomUUID(), version: v }))).toBe(
       "NOT_FOUND",
     );
-    expect(code(await setDiscount(env.deps, t.m, { ...input, tabId: crypto.randomUUID() }))).toBe("NOT_FOUND");
+    expect(code(await setDiscount(env.deps, t.m, { ...input, tabId: crypto.randomUUID() }))).toBe(
+      "NOT_FOUND",
+    );
     expect(code(await setDiscount(env.deps, t.m, { ...input, tabId: "x" }))).toBe("NOT_FOUND");
     expect(code(await removeCourtesy(env.deps, t.m, { tabId: "x", courtesyId: "y", version: v }))).toBe(
       "NOT_FOUND",
@@ -459,7 +479,13 @@ describe("casos-limite (spec 024)", () => {
     expect(code(await setDiscount(env.deps, t.waiter, input))).toBe("FORBIDDEN");
     expect(code(await removeDiscount(env.deps, t.waiter, { tabId: t.tabId, version: v }))).toBe("FORBIDDEN");
     expect(
-      code(await removeCourtesy(env.deps, t.waiter, { tabId: t.tabId, courtesyId: crypto.randomUUID(), version: v })),
+      code(
+        await removeCourtesy(env.deps, t.waiter, {
+          tabId: t.tabId,
+          courtesyId: crypto.randomUUID(),
+          version: v,
+        }),
+      ),
     ).toBe("FORBIDDEN");
     expect(
       code(
@@ -495,7 +521,10 @@ describe("casos-limite (spec 024)", () => {
     await t.deliver(t.burgers);
     await t.deliver(t.juice);
     unwrap(await closeTab(env.deps, t.cashier, { tabId: t.tabId, version: await t.version() }));
-    const closed = await db().query("select subtotal, courtesy, discount, service_charge, total from table_tabs where id = $1", [t.tabId]);
+    const closed = await db().query(
+      "select subtotal, courtesy, discount, service_charge, total from table_tabs where id = $1",
+      [t.tabId],
+    );
     expect(closed.rows[0]).toEqual({
       subtotal: "77.00",
       courtesy: "77.00",
@@ -561,7 +590,13 @@ describe("fechar, consultar e reabrir (spec 024, US4)", () => {
     unwrap(await reopenTab(env.deps, t.m, { tabId: t.tabId, reason: "Pix errado", version: closed.version }));
     const reopened = unwrap(await getTab(env.deps, t.m, t.tabId));
     expect(reopened.events.at(-1)?.details).toMatchObject({
-      previous: { subtotal: "77.00", courtesy: "9.00", discount: "8.00", serviceCharge: "6.00", total: "66.00" },
+      previous: {
+        subtotal: "77.00",
+        courtesy: "9.00",
+        discount: "8.00",
+        serviceCharge: "6.00",
+        total: "66.00",
+      },
     });
     expect(totals(reopened)).toEqual(["77.00", "9.00", "8.00", "6.00", "66.00"]);
     const row = await db().query("select courtesy, discount from table_tabs where id = $1", [t.tabId]);

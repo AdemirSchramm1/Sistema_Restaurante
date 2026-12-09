@@ -132,6 +132,23 @@ for (const mode of COLOR_MODES) {
         await checkLayout(page);
       });
 
+      test("Conta da mesa com a cortesia e o desconto abertos (spec 024)", async ({ asStaff: page }) => {
+        await sendOrder(page);
+        await page.goto("/caixa");
+        await page
+          .locator("main")
+          .getByRole("link", { name: /Mesa 12/ })
+          .first()
+          .click();
+        await expect(page.getByRole("heading", { level: 1, name: /^Mesa 12 · conta aberta/ })).toBeVisible();
+        // Só abre os formulários, sem gravar: a conta da Mesa 12 é a mesma dos outros testes.
+        await page.getByRole("button", { name: "Cortesia: Água" }).last().click();
+        await expect(page.getByLabel("Motivo da cortesia")).toBeVisible();
+        await page.getByRole("button", { name: /^(Dar|Trocar) desconto$/ }).click();
+        await expect(page.getByLabel("Motivo do desconto")).toBeVisible();
+        await checkLayout(page);
+      });
+
       test("Lançamentos com o formulário de compra", async ({ asStaff: page }) => {
         await page.goto("/estoque/lancamentos");
         await expect(page.getByRole("heading", { level: 1, name: "Lançamentos" })).toBeVisible();

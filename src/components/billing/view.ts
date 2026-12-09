@@ -42,7 +42,11 @@ export function tabDetailView(t: TabView): TabDetailView {
       })),
     }),
     ...(t.discountRule && {
-      discountRule: { kind: t.discountRule.kind, value: t.discountRule.value.toString(), reason: t.discountRule.reason },
+      discountRule: {
+        kind: t.discountRule.kind,
+        value: t.discountRule.value.toString(),
+        reason: t.discountRule.reason,
+      },
     }),
     serviceRate: t.serviceRate?.toString() ?? null,
     serviceWaived: t.serviceWaived,

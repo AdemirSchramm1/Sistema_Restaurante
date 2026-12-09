@@ -44,7 +44,9 @@ export const restaurants = pgTable(
     /** Taxa de serviço em % (spec 011, FR-014); nula = desligada. */
     serviceChargeRate: numeric("service_charge_rate", { precision: 5, scale: 2 }).default("10.00"),
     /** Quanto o caixa dá de desconto + cortesia sem o gerente, em % do subtotal (spec 024). */
-    cashierDiscountLimit: numeric("cashier_discount_limit", { precision: 5, scale: 2 }).notNull().default("10.00"),
+    cashierDiscountLimit: numeric("cashier_discount_limit", { precision: 5, scale: 2 })
+      .notNull()
+      .default("10.00"),
     nextGroupCode: integer("next_group_code").notNull(),
     /** Logo e capa do cardápio (spec 016): base do endereço e larguras gravadas, como a foto do prato. */
     logoBase: text("logo_base"),

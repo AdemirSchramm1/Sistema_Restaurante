@@ -169,14 +169,20 @@ describe("desconto da conta (spec 024, US2)", () => {
     await click("Trocar desconto");
     expect((screen.getByLabelText("Em %") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText("Desconto") as HTMLInputElement).value).toBe("10");
-    expect((screen.getByLabelText("Motivo do desconto") as HTMLTextAreaElement).value).toBe("Cliente da casa");
+    expect((screen.getByLabelText("Motivo do desconto") as HTMLTextAreaElement).value).toBe(
+      "Cliente da casa",
+    );
   });
 
   it("desconto em R$ aparece em reais; voltar da confirmação não tira", async () => {
     const remove = spy();
     render(
       <DiscountPanel
-        tab={{ ...tab, discount: "5.00", discountRule: { kind: "AMOUNT", value: "5.00", reason: "Combinado" } }}
+        tab={{
+          ...tab,
+          discount: "5.00",
+          discountRule: { kind: "AMOUNT", value: "5.00", reason: "Combinado" },
+        }}
         set={spy().action}
         remove={remove.action}
       />,
@@ -192,7 +198,10 @@ describe("desconto da conta (spec 024, US2)", () => {
   it("recusa do servidor aparece", async () => {
     const set = spy({
       ok: false,
-      error: { code: "DISCOUNT_LIMIT", message: "O caixa pode dar até 10% desta conta (R$ 7,70). Chame o gerente." },
+      error: {
+        code: "DISCOUNT_LIMIT",
+        message: "O caixa pode dar até 10% desta conta (R$ 7,70). Chame o gerente.",
+      },
       at: 1,
     });
     render(<DiscountPanel tab={tab} set={set.action} remove={spy().action} />);
@@ -213,7 +222,9 @@ describe("limite do caixa (spec 024, US3)", () => {
     const input = screen.getByLabelText("Desconto máximo do caixa (%)") as HTMLInputElement;
     expect(input.value).toBe("10");
     expect(
-      screen.getByText("Cortesias e desconto somados, em % da conta. 0 = o caixa não dá desconto nem cortesia."),
+      screen.getByText(
+        "Cortesias e desconto somados, em % da conta. 0 = o caixa não dá desconto nem cortesia.",
+      ),
     ).toBeTruthy();
     fireEvent.change(input, { target: { value: "12,5" } });
     await click("Salvar limite");
@@ -231,7 +242,9 @@ describe("formulário fecha quando a conta muda (spec 024)", () => {
     expect(screen.queryByLabelText("Motivo da cortesia")).toBeNull();
     cleanup();
     const tab = { id: "t12", subtotal: "77.00", paid: "0.00", serviceRate: null, serviceWaived: false };
-    const panel = render(<DiscountPanel tab={{ ...tab, version: 4 }} set={spy().action} remove={spy().action} />);
+    const panel = render(
+      <DiscountPanel tab={{ ...tab, version: 4 }} set={spy().action} remove={spy().action} />,
+    );
     await click("Dar desconto");
     expect(screen.getByLabelText("Motivo do desconto")).toBeTruthy();
     panel.rerender(<DiscountPanel tab={{ ...tab, version: 5 }} set={spy().action} remove={spy().action} />);
@@ -241,7 +254,14 @@ describe("formulário fecha quando a conta muda (spec 024)", () => {
 
 describe("desconto que arredonda para zero (spec 024)", () => {
   it("regra sem valor em reais ainda aparece, com R$ 0,00", () => {
-    const tab = { id: "t1", version: 1, subtotal: "0.50", paid: "0.00", serviceRate: null, serviceWaived: false };
+    const tab = {
+      id: "t1",
+      version: 1,
+      subtotal: "0.50",
+      paid: "0.00",
+      serviceRate: null,
+      serviceWaived: false,
+    };
     render(
       <DiscountPanel
         tab={{ ...tab, discountRule: { kind: "PERCENT", value: "0.5", reason: "Teste" } }}

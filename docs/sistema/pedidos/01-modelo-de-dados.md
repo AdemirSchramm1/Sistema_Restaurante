@@ -310,3 +310,29 @@ pagamentos pelo turno e não olham o dono da conta.
 `EXECUTE` só para `app_user`. Na aplicação ficam atrás da porta `GlobalLookups`
 (`tableByQrToken`, `menuAccessByTokenHash`, `tabCardByQrToken`); depois disso tudo roda em
 `withTenantTx`.
+
+## Desconto e cortesia (feature 024)
+
+Migração `0023_discounts`.
+
+### Colunas novas em tabelas existentes
+
+| Tabela | Mudança |
+|---|---|
+| `restaurants` | `cashier_discount_limit numeric(5,2) not null default 10.00`, check `restaurants_cashier_discount_limit` (0 a 100). Muda pela `version` do restaurante (trava otimista, como a taxa) |
+| `table_tabs` | Regra do desconto: `discount_kind` (enum `tab_discount_kind`: `AMOUNT`, `PERCENT`), `discount_value`, `discount_reason`, os três juntos ou nenhum (`table_tabs_discount`); valor > 0 e % até 100; motivo de 1 a 140. Retrato do fechamento: `discount` e `courtesy` (`numeric(12,2) not null default 0`, check `table_tabs_reductions` ≥ 0), gravados ao fechar e zerados ao reabrir. Check `table_tabs_total` passa a ser `total = subtotal - courtesy - discount + service_charge`: as contas fechadas antes ficam com 0 e o mesmo total |
+| `tab_events` | `kind` ganha `COURTESY_GIVEN`, `COURTESY_REMOVED`, `DISCOUNT_SET`, `DISCOUNT_REMOVED`. Check `tab_events_reason`: motivo só e sempre em `REOPENED`, `COURTESY_GIVEN` e `DISCOUNT_SET` |
+
+### `tab_courtesies` (cortesia) — inserção e marca de tirada
+
+| Coluna | Regra |
+|---|---|
+| `tab_id`, `order_line_id` | A conta e a linha do pedido. Índice `tab_courtesies_tab`; único parcial `tab_courtesies_one_active (order_line_id) where removed_at is null` |
+| `quantity` | 1 a 20 (o máximo da linha); a aplicação confere com a quantidade da linha |
+| `reason` | 1 a 140 letras |
+| `created_by` | Sempre preenchido (`tab_courtesies_by`) |
+| `removed_at`, `removed_by` | Os dois ou nenhum (`tab_courtesies_removed`) |
+
+RLS `tenant_isolation`. `app_user` tem `SELECT, INSERT` e `UPDATE` só em `removed_at, removed_by`:
+o que foi dado nunca muda nem some. A conta aberta soma as cortesias ativas de pedidos não
+cancelados na hora (`readOpenTabs` faz a soma numa subconsulta, sem varrer a tabela).

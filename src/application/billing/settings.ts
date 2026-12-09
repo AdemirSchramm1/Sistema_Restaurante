@@ -16,7 +16,11 @@ export async function getServiceChargeSettings(
   if (!allowed.ok) return allowed;
   return deps.tenant(ctx.restaurantId, async (repos) => {
     const s = await repos.billingSettings.get();
-    return ok({ rate: s.serviceChargeRate, cashierDiscountLimit: s.cashierDiscountLimit, version: s.version });
+    return ok({
+      rate: s.serviceChargeRate,
+      cashierDiscountLimit: s.cashierDiscountLimit,
+      version: s.version,
+    });
   });
 }
 

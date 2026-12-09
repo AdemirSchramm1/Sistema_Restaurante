@@ -106,10 +106,7 @@ export const tableTabs = pgTable(
     ),
     check("table_tabs_total", sql`total = subtotal - courtesy - discount + service_charge`),
     check("table_tabs_reductions", sql`discount >= 0 and courtesy >= 0`),
-    check(
-      "table_tabs_discount",
-      sql`num_nonnulls(discount_kind, discount_value, discount_reason) in (0, 3)`,
-    ),
+    check("table_tabs_discount", sql`num_nonnulls(discount_kind, discount_value, discount_reason) in (0, 3)`),
     check(
       "table_tabs_discount_value",
       sql`discount_value > 0 and (discount_kind <> 'PERCENT' or discount_value <= 100)`,
@@ -214,7 +211,9 @@ export const tabCourtesies = pgTable(
   },
   (t) => [
     index("tab_courtesies_tab").on(t.tabId),
-    uniqueIndex("tab_courtesies_one_active").on(t.orderLineId).where(sql`removed_at is null`),
+    uniqueIndex("tab_courtesies_one_active")
+      .on(t.orderLineId)
+      .where(sql`removed_at is null`),
     check("tab_courtesies_quantity", sql`quantity between 1 and 20`),
     check("tab_courtesies_reason", sql`char_length(reason) between 1 and 140`),
     check("tab_courtesies_by", sql`created_by is not null`),

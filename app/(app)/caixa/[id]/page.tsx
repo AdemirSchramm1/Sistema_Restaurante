@@ -93,7 +93,9 @@ export default async function Page({ params }: PageProps<"/caixa/[id]">) {
         tab={view}
         timezone={t.timezone}
         courtesyActions={
-          canDiscount ? { give: giveCourtesyAction, remove: removeCourtesyAction, version: t.version } : undefined
+          canDiscount
+            ? { give: giveCourtesyAction, remove: removeCourtesyAction, version: t.version }
+            : undefined
         }
       >
         {canPay && owing && (

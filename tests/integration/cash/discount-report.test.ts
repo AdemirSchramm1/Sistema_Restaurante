@@ -32,7 +32,13 @@ describe("relatório do turno com desconto e cortesia (spec 024)", () => {
       }),
     );
     unwrap(
-      await setDiscount(env.deps, b.m, { tabId, kind: "AMOUNT", value: d("8"), reason: "Casa", version: await version() }),
+      await setDiscount(env.deps, b.m, {
+        tabId,
+        kind: "AMOUNT",
+        value: d("8"),
+        reason: "Casa",
+        version: await version(),
+      }),
     );
     // Conta aberta ainda não entra no turno.
     const open = unwrap(await getCashSessionReport(env.deps, b.m, b.cashSessionId));
@@ -52,12 +58,8 @@ describe("relatório do turno com desconto e cortesia (spec 024)", () => {
     unwrap(await closeTab(env.deps, b.cashier, { tabId, version: await version() }));
 
     const r = unwrap(await getCashSessionReport(env.deps, b.m, b.cashSessionId));
-    expect([r.discount, r.courtesy, r.serviceCharge, r.received, r.expected!].map((v) => v.toFixed(2))).toEqual([
-      "8.00",
-      "9.00",
-      "6.00",
-      "66.00",
-      "66.00",
-    ]);
+    expect(
+      [r.discount, r.courtesy, r.serviceCharge, r.received, r.expected!].map((v) => v.toFixed(2)),
+    ).toEqual(["8.00", "9.00", "6.00", "66.00", "66.00"]);
   });
 });

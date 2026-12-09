@@ -9,7 +9,12 @@ import { Input, Textarea } from "@/components/ui/input";
 import { brl } from "@/components/ordering/format";
 import { REOPEN_REASON_MAX } from "@/domain/billing/tab";
 import { serviceCharge } from "@/domain/billing/service-charge";
-import { checkDiscount, checkDiscountFits, discountAmount, type DiscountKind } from "@/domain/billing/discount";
+import {
+  checkDiscount,
+  checkDiscountFits,
+  discountAmount,
+  type DiscountKind,
+} from "@/domain/billing/discount";
 import { d, formatBrDecimal, parseBrDecimal } from "@/domain/shared/decimal";
 import { percent } from "./format";
 
@@ -28,7 +33,14 @@ function useConfirm(version: number) {
 function ReasonField({ id, label, defaultValue }: { id: string; label: string; defaultValue?: string }) {
   return (
     <Field label={label} htmlFor={id}>
-      <Textarea id={id} name="reason" required maxLength={REOPEN_REASON_MAX} rows={2} defaultValue={defaultValue} />
+      <Textarea
+        id={id}
+        name="reason"
+        required
+        maxLength={REOPEN_REASON_MAX}
+        rows={2}
+        defaultValue={defaultValue}
+      />
     </Field>
   );
 }
@@ -183,15 +195,7 @@ export function discountPreview(tab: DiscountTab, kind: DiscountKind, raw: strin
 const valueText = (kind: DiscountKind, value: string) =>
   formatBrDecimal(d(value), { minPlaces: kind === "AMOUNT" ? 2 : 0, maxPlaces: 2 });
 
-function DiscountForm({
-  tab,
-  set,
-  onBack,
-}: {
-  tab: DiscountTab;
-  set: Action;
-  onBack: () => void;
-}) {
+function DiscountForm({ tab, set, onBack }: { tab: DiscountTab; set: Action; onBack: () => void }) {
   const rule = tab.discountRule;
   const [kind, setKind] = useState<DiscountKind>(rule?.kind ?? "AMOUNT");
   const [value, setValue] = useState(rule ? valueText(rule.kind, rule.value) : "");
@@ -256,7 +260,13 @@ export function DiscountPanel({ tab, set, remove }: { tab: DiscountTab; set: Act
   if (open) return <DiscountForm tab={tab} set={set} onBack={() => setOpen(false)} />;
   if (!rule)
     return (
-      <Button type="button" size="lg" variant="outline" className="justify-self-start" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        size="lg"
+        variant="outline"
+        className="justify-self-start"
+        onClick={() => setOpen(true)}
+      >
         Dar desconto
       </Button>
     );
@@ -298,7 +308,15 @@ export function DiscountPanel({ tab, set, remove }: { tab: DiscountTab; set: Act
 }
 
 /** Desconto máximo do caixa (spec 024, US3), só para o gerente, junto da taxa de serviço. */
-export function CashierLimitForm({ limit, version, action }: { limit: string; version: number; action: Action }) {
+export function CashierLimitForm({
+  limit,
+  version,
+  action,
+}: {
+  limit: string;
+  version: number;
+  action: Action;
+}) {
   return (
     <ActionForm
       action={action}

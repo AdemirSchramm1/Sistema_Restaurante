@@ -160,24 +160,21 @@ describe("contas fechadas: o que faltava provar (spec 018, US1)", () => {
 
 describe("contas fechadas com cortesia e desconto (spec 024, US4-1)", () => {
   const withReductions = {
-    tabs: [{ ...report.tabs[1]!, courtesy: "9.00", discount: "6.80", serviceCharge: "6.12", total: "67.32" }, report.tabs[0]!],
+    tabs: [
+      { ...report.tabs[1]!, courtesy: "9.00", discount: "6.80", serviceCharge: "6.12", total: "67.32" },
+      report.tabs[0]!,
+    ],
     summary: { ...report.summary, courtesy: "9.00", discount: "6.80" },
   };
 
   it("colunas Cortesias e Desconto só quando alguma conta do período tem", () => {
     render(<TabsReport {...withReductions} timezone="America/Sao_Paulo" />);
     const table = screen.getByRole("table", { name: "Contas fechadas" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "Dia",
-      "Mesa",
-      "Abriu",
-      "Fechou",
-      "Quem fechou",
-      "Cortesias",
-      "Desconto",
-      "Taxa",
-      "Total",
-    ]);
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Dia", "Mesa", "Abriu", "Fechou", "Quem fechou", "Cortesias", "Desconto", "Taxa", "Total"]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((r) => [...r.querySelectorAll("td")].slice(5).map((c) => c.textContent))).toEqual([
       ["−R$ 9,00", "−R$ 6,80", "R$ 6,12", "R$ 67,32"],
