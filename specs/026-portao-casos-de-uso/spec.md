@@ -54,7 +54,7 @@ A medição na `main` 82c04cd mostrou que:
 
 - **FR-001**: portão `access` com 100/100/100 sobre `src/application/access/**`,
   `src/application/{shared,shell,screen-stamp}.ts` e os repositórios
-  `{access-repositories,shell-repository,screen-stamp-repository,util}`.
+  `{access-repositories,email-send-log,shell-repository,screen-stamp-repository,util}`.
   `exception-review-repository` entra no portão `audit`.
 - **FR-002**: `src/application/coverage-gates.test.ts` confere que todo arquivo `.ts` (fora testes)
   de `src/application` e `src/infra/db/repositories` casa com o `include` de algum portão.

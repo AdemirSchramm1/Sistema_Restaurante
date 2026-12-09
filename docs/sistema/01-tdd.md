@@ -112,7 +112,8 @@ Convenção: o `describe` cita o documento de produto de onde a regra vem.
   tiver tipo de operação no relatório.
 - **Acesso e base dos casos de uso (feature 026): 100%, e nada sem portão.** `pnpm test:access`
   exige 100% de linhas, desvios, funções e instruções em `src/application/access/**`, em
-  `shared.ts`, `shell.ts` e `screen-stamp.ts` e nos repositórios de acesso, do casco, do carimbo e
+  `shared.ts`, `shell.ts` e `screen-stamp.ts` e nos repositórios de acesso, dos e-mails enviados, do
+  casco, do carimbo e
   `util.ts`. `src/application/coverage-gates.test.ts` falha se um arquivo de `src/application` ou de
   `src/infra/db/repositories` não entrar no `include` de nenhum portão: caso de uso novo nasce com
   portão. Falha no meio (escrita que lança erro, linha que some, transação recusada) se testa contra
