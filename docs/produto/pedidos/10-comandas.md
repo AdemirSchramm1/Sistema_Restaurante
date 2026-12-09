@@ -138,6 +138,12 @@ os pedidos feitos neste celular.
 | 20 minutos acabaram | "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar." |
 | QR code da **mesa** no modo Comanda | "Use o QR code da sua comanda para pedir." |
 
+Quem não tem o código certo recebe sempre a mesma resposta, "Comanda inválida. Chame um garçom.":
+código desconhecido, trocado, de outro restaurante ou o número da comanda no lugar do código. A
+comanda inativa e o modo Conta por mesa são a exceção: como só quem tem o cartão chega a elas, o
+celular mostra o motivo, para o cliente e o garçom saberem o que fazer. Nenhuma das duas mostra o
+número da comanda. Decisão do dono em 2026-12-09 ([ADR 0007](../../sistema/adr/0007-qr-code-da-comanda.md)).
+
 ## Caixa
 
 Tela **Caixa** no modo Comanda: o campo **Ler comanda** fica com o foco e recebe o leitor USB (ele

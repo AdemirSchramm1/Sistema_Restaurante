@@ -202,6 +202,13 @@ um pedido; a cozinha mostra "Comanda 045 · celular" e a conta da comanda tem o 
 5. Comanda inativa: "Esta comanda não está recebendo pedidos. Chame um garçom." Código desconhecido
    ou trocado: "Comanda inválida. Chame um garçom." No modo "Conta por mesa": "O restaurante não usa
    comandas agora. Chame um garçom."
+6. **A mesma resposta** (404, "Comanda inválida. Chame um garçom.", página igual byte a byte) vale
+   para quem não tem o código certo: código desconhecido, trocado, de outro restaurante ou o número
+   da comanda digitado no endereço. A comanda inativa e o modo "Conta por mesa" são a **exceção**
+   aprovada pelo dono em 2026-12-09 (item B6.1 da validação): respondem 200 com o motivo, porque só
+   quem tem o cartão (código de 256 bits) chega a elas, e o que aprende (a comanda existe e está
+   inativa, ou o restaurante não usa comandas) vale pouco e ajuda o cliente e o garçom. Nenhuma das
+   duas diz o número nem abre acesso. Ver [ADR 0007](../../docs/sistema/adr/0007-qr-code-da-comanda.md).
 
 ## Fluxo e origem do pedido
 
@@ -278,7 +285,9 @@ pedido e fecha no caixa. O cartão do pedido (cozinha, garçom, consulta, conta)
   segue `order.place`; receber segue as permissões da 011.
 - **FR-013** Auditoria de toda escrita nova; o código do QR code nunca aparece.
 - **FR-014** Isolamento: comanda de outro restaurante responde "Comanda inválida" em todos os
-  canais (RLS e filtro da aplicação).
+  canais (RLS e filtro da aplicação). No QR code do celular, a resposta é a mesma de código
+  desconhecido, trocado ou número; a exceção (inativa e modo mesa, US6-6) só aparece para o código
+  certo.
 - **FR-015** Desempenho: abrir a conta pela leitura numa transação com número fixo de consultas,
   coberta por índice; Caixa, Lançar pedido, Cozinha e Garçom sem mais idas ao banco por
   carregamento do que hoje; a leitura de QR code fora do JS inicial das telas.
