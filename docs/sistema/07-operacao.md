@@ -51,10 +51,9 @@ Ajuste depois de criar o projeto (feito uma vez, por quem é Admin):
    API: `PATCH /projects/{project_id}` com `"history_retention_seconds": 604800`.
 2. **Branches** > branch de produção > **Set as protected**. Branch protegida não pode ser apagada
    nem resetada ([Branches](https://neon.com/docs/manage/branches)).
-3. Integração com a Vercel: prefira a **gerenciada pelo Neon** (conta e cobrança no Neon). Na
-   gerenciada pela Vercel, as branches de preview só somem quando a Vercel apaga o deploy, o que
-   pode levar meses ([Vercel overview](https://neon.com/docs/guides/vercel-overview)), e cada branch
-   além de 10 custa US$ 1,50/mês.
+3. Sem integração do Neon com a Vercel e sem banco por PR ([08 — Deploy](08-deploy.md)): os ramos
+   fixos são `production` e `homologacao`. As branches deste documento (conferência, recuperação,
+   simulado) são temporárias e contam no limite de 10 do plano enquanto existem; apague no fim.
 
 ## 2. Restaurar o banco inteiro a um minuto antes de um erro
 
