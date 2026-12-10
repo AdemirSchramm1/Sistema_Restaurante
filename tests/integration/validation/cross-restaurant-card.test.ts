@@ -49,8 +49,8 @@ const order = `insert into orders (id, restaurant_id, created_at, table_id, card
 
 async function scenario() {
   const env = testEnv();
-  const a = await newRestaurant(env, "Restaurante A");
-  const b = await newRestaurant(env, "Restaurante B");
+  const a = await newRestaurant(env, "CARD", "Restaurante A");
+  const b = await newRestaurant(env, "CARD", "Restaurante B");
   unwrap(await createCards(env.deps, a, { from: 45, to: 47 }));
   unwrap(await createCards(env.deps, b, { from: 45, to: 45 }));
   const card = async (restaurantId: string, n: number) =>
