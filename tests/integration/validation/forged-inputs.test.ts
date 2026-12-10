@@ -19,7 +19,7 @@ import { openCardTab } from "../../../src/application/billing/tabs";
 
 /** O restaurante B, com a Comanda 045 e a Mesa 12: o código e os ids que um atacante de A teria. */
 async function otherRestaurant(env: TestEnv) {
-  const b = await newRestaurant(env, "Restaurante B");
+  const b = await newRestaurant(env, "CARD", "Restaurante B");
   unwrap(await createCards(env.deps, b, { from: 45, to: 45 }));
   const [card] = await inRepos(env, b, (repos) => repos.tabCards.codes(45, 45));
   const table = await tableWithQr(env, b, "12");
