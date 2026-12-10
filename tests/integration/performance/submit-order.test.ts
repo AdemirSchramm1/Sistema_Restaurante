@@ -21,7 +21,7 @@ describe("envio do pedido em lote (spec 012, FR-009)", () => {
   });
 
   it("pedido de 1 linha e de 3 linhas (com adicionais e retiradas) fazem o mesmo número de consultas", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     await s.place([s.juice()]); // abre a conta da mesa: os dois envios medidos acham a conta aberta
     const send = async (lines: unknown[]) => {

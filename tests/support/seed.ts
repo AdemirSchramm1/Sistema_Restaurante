@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, type Page } from "@playwright/test";
+import type { TabMode } from "../../src/domain/ordering/tab-mode";
 
 export type Seeded = {
   restaurant: string;
@@ -20,12 +21,16 @@ export type Seeded = {
 export type SeedScenario = "plain" | "board" | "sections8" | "weight40";
 
 /**
- * Restaurante de teste criado pelos casos de uso (tests/support/seed-menu.mts). Com `comandas`, também
- * as Comandas 045 a 048 (spec 021), na Conta por mesa; com `modo-comanda`, as mesmas comandas e o
- * restaurante já no modo Comanda.
+ * Restaurante de teste criado pelos casos de uso (tests/support/seed-menu.mts), sempre no modo de
+ * conta que o teste declara (`TABLE` ou `CARD`, spec 021). Com `cards`, também as Comandas 045 a 048.
  */
-export function seedMenu(scenario: SeedScenario, extra?: "comandas" | "modo-comanda"): Seeded {
-  const args = ["tests/support/seed-menu.mts", scenario, ...(extra ? [extra] : [])];
+export function seedMenu(scenario: SeedScenario, options: { tabMode: TabMode; cards?: boolean }): Seeded {
+  const args = [
+    "tests/support/seed-menu.mts",
+    scenario,
+    options.tabMode,
+    ...(options.cards ? ["comandas"] : []),
+  ];
   const out = execFileSync("node_modules/.bin/tsx", args, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],

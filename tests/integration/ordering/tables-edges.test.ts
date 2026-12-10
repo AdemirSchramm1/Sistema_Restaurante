@@ -23,7 +23,7 @@ const auditOf = async (id: string) =>
 
 async function setup() {
   const env = testEnv();
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const chef = await addMember(env, m, ["CHEF"]);
   const { id } = unwrap(await createTable(env.deps, m, { name: "Varanda" }));
   return { env, m, chef, id };

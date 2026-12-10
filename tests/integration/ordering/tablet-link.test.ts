@@ -46,7 +46,7 @@ const bind = async (env: ReturnType<typeof testEnv>, token: string, cookie: stri
 describe("link do tablet da mesa (spec 016, US4)", () => {
   it("criar link: token de 43 caracteres, diferente do QR code, e auditoria sem o token", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     expect(code(await createTabletLink(env.deps, m, { tableId: t.tableId, version: 1 }))).toBe("OK");
     const row = await tableRow(t.tableId);
@@ -61,8 +61,8 @@ describe("link do tablet da mesa (spec 016, US4)", () => {
 
   it("versão velha: STALE_RECORD; mesa de outro restaurante: NOT_FOUND", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
-    const other = await newRestaurant(env, "Outro");
+    const m = await newRestaurant(env, "TABLE");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     const t = await tableWithQr(env, m, "12");
     const elsewhere = await tableWithQr(env, other, "1");
     await ownerTestDb().execute(sql`update dining_tables set version = 3 where id = ${t.tableId}`);
@@ -76,7 +76,7 @@ describe("link do tablet da mesa (spec 016, US4)", () => {
 
   it("liberar encerra o tablet ligado com RELEASED; sem tablet, NO_CHANGE", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     expect(code(await releaseTablet(env.deps, m, { tableId: t.tableId }))).toBe("NO_CHANGE");
     unwrap(await createTabletLink(env.deps, m, { tableId: t.tableId, version: 1 }));
@@ -95,7 +95,7 @@ describe("link do tablet da mesa (spec 016, US4)", () => {
 
   it("trocar o link: token novo e o tablet ligado encerrado com LINK_ROTATED", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     expect(code(await rotateTabletLink(env.deps, m, { tableId: t.tableId, version: 1 }))).toBe("NOT_FOUND");
     unwrap(await createTabletLink(env.deps, m, { tableId: t.tableId, version: 1 }));
@@ -113,7 +113,7 @@ describe("link do tablet da mesa (spec 016, US4)", () => {
 
   it("situação: link, ligado desde, visto há e o total de ligados, numa consulta só", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t12 = await tableWithQr(env, m, "12");
     const t4 = await tableWithQr(env, m, "4");
     unwrap(await createTabletLink(env.deps, m, { tableId: t12.tableId, version: 1 }));
@@ -147,7 +147,7 @@ describe("link do tablet da mesa (spec 016, US4)", () => {
 
   it("chef e caixa: FORBIDDEN com DENIED", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     for (const roles of [["CHEF"], ["CASHIER"]] as const) {
       const who = await addMember(env, m, [...roles], roles[0]);

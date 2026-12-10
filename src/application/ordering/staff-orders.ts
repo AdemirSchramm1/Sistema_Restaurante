@@ -50,6 +50,8 @@ export type StaffMenuView = {
   tab: { id: string; total: string } | null;
   /** Só no modo Comanda (spec 021): as comandas abertas que pediram nesta mesa, para o envio. */
   cards?: StaffCardView[];
+  /** Modo Comanda sem nenhuma comanda (validação B1.6): o envio diz o motivo em vez de pedir a leitura. */
+  noCards?: true;
   qrOrdersOff: boolean;
 } & CustomerMenu<StaffMenuProduct>;
 
@@ -229,6 +231,7 @@ export async function getStaffMenu(
       table: { id: table.value.id, name: table.value.name },
       tab: tab ? { id: tab.id, total: tabTotals(tab).total.toFixed(2) } : null,
       ...(cards && { cards }),
+      ...(settings.noCards && { noCards: settings.noCards }),
       qrOrdersOff: !settings.acceptingQrOrders,
       ...menu,
     });

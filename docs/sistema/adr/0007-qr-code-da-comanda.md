@@ -14,8 +14,16 @@
   **Trocar QR code** gera outro código, grava a hora em `qr_rotated_at` e encerra na mesma transação
   os acessos de celular abertos pelo cartão antigo (`CARD_ROTATED`). O código nunca vai para a
   auditoria (só a hora da troca), para os logs do sistema nem para a resposta de outra tela; um
-  teste de integração varre o `audit_log` atrás de qualquer código. Código desconhecido, trocado ou
-  de outro restaurante tem a mesma resposta ("Comanda inválida."), sem dizer se existe.
+  teste de integração varre o `audit_log` atrás de qualquer código. Código desconhecido, trocado,
+  de outro restaurante ou o número da comanda no lugar do código têm a mesma resposta ("Comanda
+  inválida.", no celular 404 com a mesma página), sem dizer se existe.
+  **Exceção (2026-12-09, item B6.1 da validação):** com o código certo, a comanda inativa ("Esta
+  comanda não está recebendo pedidos. Chame um garçom.") e o restaurante no modo Conta por mesa ("O
+  restaurante não usa comandas agora. Chame um garçom.") respondem 200 com o motivo. Quem vê isso já
+  tem o cartão ou a foto dele; aprende só que a comanda existe e está inativa, ou o modo do
+  restaurante, e o tempo de resposta já mostraria a diferença (cerca de 8 ms contra 5 ms). Em troca,
+  o cliente e o garçom sabem o que fazer. Nenhuma das duas respostas diz o número nem abre acesso.
+  Aprovado pelo dono em 2026-12-09, contra a alternativa de unificar tudo em "Comanda inválida".
 - **Consequências**: **Imprimir** e **Baixar imagem** redesenham o QR code a qualquer hora sem
   invalidar os cartões impressos. Quem lê o banco lê os códigos, como já lê os QR codes das mesas e
   os links dos tablets. A foto de um cartão permite pedir naquela comanda até a troca do código: o

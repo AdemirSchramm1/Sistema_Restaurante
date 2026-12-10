@@ -67,7 +67,7 @@ const code = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? "OK" : r.
 describe("cadastrar produto (spec 003, US1)", () => {
   it("salva o X-Burger com três linhas e mostra 'sem custo' até haver custo médio", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const { id } = unwrap(await createRecipe(env.deps, ctx, withIds(dishData(), ids)));
 
@@ -96,7 +96,7 @@ describe("cadastrar produto (spec 003, US1)", () => {
 
   it("recusa nome repetido entre ativos, sem diferenciar maiúsculas e acentos", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const first = unwrap(await createRecipe(env.deps, ctx, withIds(dishData({ name: "Pão na chapa" }), ids)));
     const dup = await createRecipe(env.deps, ctx, withIds(dishData({ name: "PAO NA  CHAPA" }), ids));
@@ -110,7 +110,7 @@ describe("cadastrar produto (spec 003, US1)", () => {
 
   it("item inativo não entra em produto novo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     unwrap(await setItemActive(env.deps, ctx, ids.queijo, 1, false));
     const r = await createRecipe(env.deps, ctx, withIds(dishData(), ids));
@@ -125,7 +125,7 @@ describe("cadastrar produto (spec 003, US1)", () => {
 describe("editar produto e versões (spec 003, US2, FR-004)", () => {
   it("editar as linhas cria a versão 2; o pedido de antes continua vendo a versão 1", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const { id } = unwrap(await createRecipe(env.deps, ctx, withIds(dishData(), ids)));
     const before = env.clock.now();
@@ -148,7 +148,7 @@ describe("editar produto e versões (spec 003, US2, FR-004)", () => {
 
   it("mudar só o nome não cria versão; registro desatualizado dá STALE_RECORD", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const { id } = unwrap(await createRecipe(env.deps, ctx, withIds(dishData(), ids)));
     const r = unwrap(
@@ -161,7 +161,7 @@ describe("editar produto e versões (spec 003, US2, FR-004)", () => {
 
   it("guarda o histórico de criar e editar", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const { id } = unwrap(await createRecipe(env.deps, ctx, withIds(dishData(), ids)));
     unwrap(
@@ -183,7 +183,7 @@ describe("editar produto e versões (spec 003, US2, FR-004)", () => {
 
   it("versões e linhas gravadas não mudam nem somem", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     unwrap(await createRecipe(env.deps, ctx, withIds(dishData(), ids)));
     for (const stmt of [
@@ -204,7 +204,7 @@ describe("editar produto e versões (spec 003, US2, FR-004)", () => {
 describe("preparos (spec 003, US4)", () => {
   async function setup() {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const molho = unwrap(await createRecipe(env.deps, ctx, withIds(prepData(), ids)));
     const all = { ...ids, molho: molho.id };
@@ -275,7 +275,7 @@ describe("preparos (spec 003, US4)", () => {
 describe("segurança (FR-006, FR-007)", () => {
   it("chef cadastra produto; estoquista não, e a tentativa fica registrada", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, manager);
     const chef = await addMember(env, manager, ["CHEF"]);
     const stockkeeper = await addMember(env, manager, ["STOCKKEEPER"]);
@@ -292,8 +292,8 @@ describe("segurança (FR-006, FR-007)", () => {
 
   it("restaurante B não vê o produto de A nem usa os itens de A", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const ids = await kitchen(env, a);
     const { id } = unwrap(await createRecipe(env.deps, a, withIds(dishData(), ids)));
     expect(code(await getRecipe(env.deps, b, id))).toBe("NOT_FOUND");

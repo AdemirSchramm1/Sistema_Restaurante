@@ -51,8 +51,8 @@ const recipe = (c: PoolClient, id: string, restaurantId: string, name: string, k
 describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
   it("seção: nome de 1 a 40 caracteres, único no restaurante, posição maior que zero", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await inTx(async (c) => {
       expect(await section(c, ID(1), a.restaurantId, "Lanches", 1)).toBe("OK");
       expect(await section(c, ID(2), a.restaurantId, "LANCHES", 2)).toBe("menu_sections_name");
@@ -66,7 +66,7 @@ describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
 
   it("seção: duas não ficam na mesma posição, mas trocar vizinhas cabe numa transação", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env);
+    const a = await newRestaurant(env, "TABLE");
     const c = await ownerTestDb().$client.connect();
     try {
       await c.query("begin");
@@ -96,8 +96,8 @@ describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
 
   it("produto: descrição até 300, foto com base e larguras juntas, seção só do mesmo restaurante", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await inTx(async (c) => {
       await recipe(c, ID(10), a.restaurantId, "X-Burger");
       await section(c, ID(1), a.restaurantId, "Lanches", 1);
@@ -131,7 +131,7 @@ describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
 
   it("preparo não tem descrição, seção, foto nem posição no cardápio", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env);
+    const a = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await recipe(c, ID(11), a.restaurantId, "Molho", "SUB_RECIPE");
       await section(c, ID(1), a.restaurantId, "Lanches", 1);
@@ -146,8 +146,8 @@ describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
 
   it("a aplicação só lê e grava seções do próprio restaurante (RLS)", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     await ownerTestDb().$client.query(
       `insert into menu_sections (id, restaurant_id, created_at, updated_at, name, name_normalized, position)
        values ($1, $2, $3, $3, 'Lanches', 'lanches', 1)`,
@@ -178,7 +178,7 @@ describe("banco da edição do cardápio (spec 013, data-model.md)", () => {
 
   it("a migração deixa os produtos vendidos em Outros, na ordem alfabética de hoje", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env);
+    const a = await newRestaurant(env, "TABLE");
     const c = await ownerTestDb().$client.connect();
     try {
       await c.query("begin");

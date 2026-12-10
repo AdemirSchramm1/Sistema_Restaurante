@@ -1,0 +1,23 @@
+import { tab, browser, db, q, sleep, cookie, base } from "./common.mjs";
+const PUDIM = "01a252d0-839e-772a-90b9-25c4e66c1f37";
+const st = async (s) => (await (await fetch(`${base}/api/tela/carimbo?tela=${s}`, { headers: { cookie } })).json()).stamp;
+const A = await tab(`/estoque/produtos/${PUDIM}`);
+const K = await tab("/pedidos/cozinha");
+const inList = () => document.body.innerText.includes("Pudim da vovó");
+console.log("cozinha lista Pudim no Esgotado hoje?", await K.evaluate(inList));
+let b = await st("cozinha");
+await A.getByRole("button", { name: "Inativar" }).click(); await sleep(300);
+const d = A.getByRole("dialog"); if (await d.count()) await d.getByRole("button", { name: /Inativar/ }).click();
+for (let i = 0; i < 50 && (await q("select active from recipes where id=$1", [PUDIM]))[0].active; i++) await sleep(100);
+console.log("inativar prato: carimbo da cozinha mudou?", b !== (await st("cozinha")));
+const t0 = Date.now();
+const gone = await K.waitForFunction(() => { const g = [...document.querySelectorAll("fieldset,[role=group],details")].find((e) => e.innerText.includes("Esgotado hoje")); return g && !g.innerText.includes("Pudim da vovó"); }, null, { timeout: 90000, polling: 200 }).then(() => ((Date.now() - t0) / 1000).toFixed(1)).catch(() => "não sumiu em 90 s");
+console.log("cozinha tira o prato da lista em", gone, "s; telas inteiras:", K.ev.filter((e) => e.k === "POST" && e.t > t0).map((e) => ((e.t - t0) / 1000).toFixed(1)).join(","));
+await A.reload(); await A.getByRole("button", { name: /Reativar/ }).first().click(); await sleep(300);
+const d2 = A.getByRole("dialog"); if (await d2.count()) await d2.getByRole("button", { name: /Reativar/ }).first().click();
+await sleep(1500);
+// nome do produto de volta
+const f = A.getByRole("form", { name: "Cadastro do produto" });
+await A.reload(); await f.getByLabel("Nome do produto").fill("Pudim de leite"); await f.getByRole("button", { name: "Salvar alterações" }).click(); await sleep(1500);
+console.log("final:", JSON.stringify(await q("select name, active from recipes where id=$1", [PUDIM])));
+await browser.close(); await db.end();

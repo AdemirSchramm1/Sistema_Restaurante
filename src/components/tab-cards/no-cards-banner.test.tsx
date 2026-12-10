@@ -14,7 +14,7 @@ afterEach(cleanup);
 describe("aviso de modo Comanda sem comandas", () => {
   it("diz que nenhum pedido entra e leva para Comandas, onde dá para criar ou trocar de modo", () => {
     nav.path = "/estoque/itens";
-    render(<NoCardsBanner />);
+    render(<NoCardsBanner canManage />);
     expect(screen.getByRole("status").textContent).toBe(
       "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. " +
         "Crie as comandas ou troque para Conta por mesa. Ir para Comandas",
@@ -26,7 +26,18 @@ describe("aviso de modo Comanda sem comandas", () => {
 
   it("na própria tela Comandas não aparece: ela já mostra que não há comandas", () => {
     nav.path = "/pedidos/comandas";
-    const { container } = render(<NoCardsBanner />);
+    const { container } = render(<NoCardsBanner canManage />);
     expect(container.textContent).toBe("");
+  });
+
+  // Validação B1.6: caixa e garçom também ficam sem pedir; só o gerente cria as comandas.
+  it("para quem não cria comandas (caixa, garçom): o mesmo motivo, sem o link, pedindo para chamar o gerente", () => {
+    nav.path = "/pedidos/lancar";
+    render(<NoCardsBanner canManage={false} />);
+    expect(screen.getByRole("status").textContent).toBe(
+      "O restaurante está no modo Comanda e ainda não tem comandas: sem elas, nenhum pedido entra. " +
+        "Chame o gerente para criar as comandas.",
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

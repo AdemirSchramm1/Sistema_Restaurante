@@ -27,7 +27,7 @@ export async function recipeVersion(recipeId: string) {
 
 /** Restaurante com cardápio (o suco e a versão dele) e o gerente. */
 export async function cardScenario(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const s = await orderingScenario(env, m);
   return { m, s: { ...s, sucoVersion: await recipeVersion(s.suco) } };
 }

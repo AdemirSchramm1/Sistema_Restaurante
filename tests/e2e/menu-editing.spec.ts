@@ -9,7 +9,7 @@ test("chef organiza o cardápio em seções; estoquista não entra (spec 013, US
   page,
   browser,
 }) => {
-  const s = seedMenu("plain");
+  const s = seedMenu("plain", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.getByRole("link", { name: "Cardápio", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cardápio" })).toBeVisible();
@@ -56,7 +56,7 @@ test("chef organiza o cardápio em seções; estoquista não entra (spec 013, US
 });
 
 test("chef escolhe a ordem dos produtos da seção (spec 013, US3)", async ({ page }) => {
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cardapio");
   const lanches = page.getByRole("region", { name: "Lanches" });
@@ -83,7 +83,7 @@ test("chef escolhe a ordem dos produtos da seção (spec 013, US3)", async ({ pa
 });
 
 test("chef põe foto, descrição e seção no produto (spec 013, US1)", async ({ page }) => {
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cardapio");
   await page.getByRole("link", { name: "Água", exact: true }).click();
@@ -156,7 +156,7 @@ test("chef cria produto pela tela Cardápio e muda o preço com um carrinho aber
   page,
   browser,
 }) => {
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cardapio");
   await page.getByRole("link", { name: "Novo produto" }).click();
@@ -217,7 +217,7 @@ test("chef cria produto pela tela Cardápio e muda o preço com um carrinho aber
 });
 
 test("produto criado sem a foto chegar avisa e deixa tentar de novo (spec 013, US4)", async ({ page }) => {
-  const s = seedMenu("plain");
+  const s = seedMenu("plain", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cardapio/novo");
   const form = page.getByRole("form", { name: "Produto novo" });
@@ -243,7 +243,7 @@ test("Ver como o cliente mostra o cardápio em celular e tablet (spec 013, US5)"
   page,
   browser,
 }) => {
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cardapio");
   await page.getByRole("link", { name: "Ver como o cliente" }).click();

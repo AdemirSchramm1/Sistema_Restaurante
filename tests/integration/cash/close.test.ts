@@ -156,6 +156,23 @@ describe("contar e fechar o caixa (spec 014, US4)", () => {
     });
   });
 
+  it("Ana abriu o turno e perdeu o papel de caixa: não vê o fechamento, não conta e não fecha (spec 026, US1)", async () => {
+    const env = testEnv();
+    const s = await cashScenario(env);
+    const sessionId = await s.openSession();
+    // O gerente tira o papel de caixa de Ana; o contexto dela já vem com os papéis novos.
+    const ana = { ...s.ana, roles: ["WAITER" as const] };
+    expect(code(await getCashClosing(env.deps, ana))).toBe("FORBIDDEN");
+    expect(
+      code(await countCash(env.deps, ana, { sessionId, counted: d("150.00"), denominations: null })),
+    ).toBe("FORBIDDEN");
+    expect(code(await closeCashSession(env.deps, ana, { sessionId, kept: null, note: null }))).toBe(
+      "FORBIDDEN",
+    );
+    expect((await db().query("select count(*)::int as n from cash_counts")).rows[0].n).toBe(0);
+    expect((await s.sessionRow(sessionId)).closed_at).toBeNull();
+  });
+
   it("Bruno não conta nem fecha o turno de Ana; o gerente fecha e o relatório mostra quem abriu e quem fechou", async () => {
     const env = testEnv();
     const s = await cashScenario(env);

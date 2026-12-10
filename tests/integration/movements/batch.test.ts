@@ -19,7 +19,7 @@ describe("gravação do estoque em lote: listas vazias e item de fora", () => {
   });
 
   it("nada a gravar: só begin e commit", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     counting.take();
     const r = await counting.deps.tenant(m.restaurantId, async (repos) => {
       const locked = await repos.movements.lockItems([]);
@@ -34,7 +34,7 @@ describe("gravação do estoque em lote: listas vazias e item de fora", () => {
   });
 
   it("item que não existe (ou é de outro restaurante) não volta travado", async () => {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const r = await env.deps.tenant(m.restaurantId, async (repos) =>
       ok((await repos.movements.lockItems([crypto.randomUUID()])).size),
     );

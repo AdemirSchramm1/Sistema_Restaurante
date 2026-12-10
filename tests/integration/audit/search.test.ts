@@ -36,7 +36,7 @@ describe("relatório de auditoria (spec 019, US1)", () => {
   beforeEach(async () => {
     env = testEnv();
     // 31/10 às 12h em UTC = 9h em São Paulo.
-    manager = await newRestaurant(env);
+    manager = await newRestaurant(env, "TABLE");
   });
 
   it("mostra o que a equipe fez hoje, do mais novo para o mais antigo, com o nome de quem fez", async () => {
@@ -151,7 +151,7 @@ describe("relatório de auditoria (spec 019, US1)", () => {
   });
 
   it("nunca mostra dado de outro restaurante", async () => {
-    const other = await newRestaurant(env, "Outro");
+    const other = await newRestaurant(env, "TABLE", "Outro");
     await record(env, other, { entity: "supplier" });
     const r = unwrap(await searchAudit(env.deps, manager, { tipo: "SUPPLIERS" }));
     expect(r).toMatchObject({ total: 0, rows: [] });

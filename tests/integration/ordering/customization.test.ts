@@ -39,7 +39,7 @@ const item = (id: string) => ({ kind: "ITEM" as const, id });
 describe("quadro 'Adicionar e tirar' do produto (spec 010, US2)", () => {
   it("liga adicionais e retiradas, com texto padrão 'Sem …', sem criar versão nova", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await setup(env, m);
 
     const before = unwrap(await getProductCustomization(env.deps, m, k.burger));
@@ -91,7 +91,7 @@ describe("quadro 'Adicionar e tirar' do produto (spec 010, US2)", () => {
 
   it("troca as listas inteiras e aceita esvaziar", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await setup(env, m);
     unwrap(
       await setProductCustomization(env.deps, m, {
@@ -115,7 +115,7 @@ describe("quadro 'Adicionar e tirar' do produto (spec 010, US2)", () => {
 
   it("retirada fica 'órfã' quando a versão nova do produto tira o ingrediente", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await setup(env, m);
     unwrap(
       await setProductCustomization(env.deps, m, {
@@ -141,7 +141,7 @@ describe("quadro 'Adicionar e tirar' do produto (spec 010, US2)", () => {
 
   it("recusa o que não pode", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await setup(env, m);
     const set = (over: Partial<Parameters<typeof setProductCustomization>[2]>) =>
       setProductCustomization(env.deps, m, {
@@ -184,7 +184,7 @@ describe("quadro 'Adicionar e tirar' do produto (spec 010, US2)", () => {
 
   it("chef vê o quadro mas não muda", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await setup(env, m);
     const chef = await addMember(env, m, ["CHEF"]);
     expect(code(await getProductCustomization(env.deps, chef, k.burger))).toBe("OK");

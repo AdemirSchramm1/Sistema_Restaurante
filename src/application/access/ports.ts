@@ -37,10 +37,8 @@ export interface RestaurantRepo {
 export interface MemberRepo {
   create(m: { id: string; userId: string; roles: Role[] }, audit: Audit): Promise<void>;
   list(): Promise<MemberRecord[]>;
-  get(membershipId: string): Promise<MemberRecord | null>;
   setRoles(membershipId: string, roles: Role[], version: number, audit: Audit): Promise<boolean>;
   setActive(membershipId: string, active: boolean, version: number, audit: Audit): Promise<boolean>;
-  isActiveMember(userId: string): Promise<boolean>;
 }
 
 export interface InvitationRepo {

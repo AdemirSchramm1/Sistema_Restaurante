@@ -75,7 +75,7 @@ const line = `insert into order_lines (id, restaurant_id, created_at, order_id, 
 describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
   it("pedidos que já existiam viram QR code, sem quem lançou", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const { rows } = await c.query("select source, placed_by from orders where id = $1", [ID(5)]);
@@ -85,7 +85,7 @@ describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
 
   it("orders_source_shape: equipe sempre com quem lançou e sem acesso; QR code o contrário", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const args = (n: number, access: string | null, placedBy: string | null, source: string) => [
@@ -109,7 +109,7 @@ describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
 
   it("o mesmo envio da mesma pessoa não grava dois pedidos (orders_staff_client_request)", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const args = (id: number, number: number) => [
@@ -130,7 +130,7 @@ describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
 
   it("origem, quem lançou e acesso nunca mudam depois do envio", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       await c.query(staffOrder, [ID(11), r.restaurantId, NOW, ID(1), null, r.userId, ID(31), 11, "STAFF"]);
@@ -159,7 +159,7 @@ describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
 
   it("observação para a cozinha: de 1 a 140 letras ou nenhuma; a linha continua só inserção", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const args = (n: number, note: string | null) => [
@@ -184,7 +184,7 @@ describe("banco do pedido da equipe (spec 015, data-model.md)", () => {
 
   it("motivo novo Lançado errado", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       expect(

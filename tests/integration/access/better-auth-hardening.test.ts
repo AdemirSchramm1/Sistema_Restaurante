@@ -77,7 +77,7 @@ describe("rota /api/auth (spec 023, US4)", () => {
 describe("redefinir a senha (spec 023, US2)", () => {
   it("encerra as sessões abertas da pessoa", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { rows } = await ownerTestDb().$client.query("select email from users where id = $1", [m.userId]);
     const auth = (env.deps as unknown as ReturnType<typeof instance>).betterAuth;
     const signed = await auth.api.signInEmail({
@@ -110,7 +110,7 @@ describe("redefinir a senha (spec 023, US2)", () => {
     };
     const background: Promise<unknown>[] = [];
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { rows } = await ownerTestDb().$client.query("select email from users where id = $1", [m.userId]);
     const deps = instance(testDb(), { mailer: slowMailer, background: (p) => background.push(p) });
 

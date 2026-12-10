@@ -35,7 +35,7 @@ async function setup(env: TestEnv) {
 
 /** Mesa 12 com um Suco, mas o caixa do dia nunca foi aberto. */
 async function withoutCash(env: TestEnv) {
-  const m = await newRestaurant(env, "Restaurante Sem Caixa");
+  const m = await newRestaurant(env, "TABLE", "Restaurante Sem Caixa");
   const s = await orderingScenario(env, m);
   const cashier = await addMember(env, m, ["CASHIER"], "Caixa Carla");
   const chef = await addMember(env, m, ["CHEF"], "Chef Ana");

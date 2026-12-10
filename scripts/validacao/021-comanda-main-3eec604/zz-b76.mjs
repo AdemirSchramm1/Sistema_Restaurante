@@ -1,0 +1,15 @@
+import { chromium } from "@playwright/test"; import { readFileSync } from "node:fs";
+const B = "http://localhost:3000"; const ck = readFileSync("/tmp/val/A-CASHIER.cookie", "utf8").trim(); const n = ck.split("=")[0];
+const b = await chromium.launch(); const ctx = await b.newContext({ baseURL: B, locale: "pt-BR" });
+await ctx.addCookies([{ name: n, value: ck.slice(n.length + 1), url: B }]); const p = await ctx.newPage();
+await p.goto("/caixa"); await p.waitForLoadState("networkidle");
+const list = async () => (await p.locator("main a[href*='/caixa/'][href*='-']").allInnerTexts()).map((t) => t.split("\n")[0]);
+const before = await list(); console.log("antes:", before.length, "links; com 45:", before.filter((t) => /45/.test(t)));
+const f = p.getByLabel("Ler comanda"); await f.click(); await p.keyboard.type("45", { delay: 120 }); await p.waitForTimeout(800);
+console.log("digitou 45:", await list(), "| msg:", (await p.locator("main p.text-sm").allInnerTexts()).slice(0, 3));
+await f.fill(""); await p.keyboard.type("145", { delay: 120 }); await p.waitForTimeout(800);
+console.log("digitou 145:", await list(), "|", (await p.locator("main").innerText()).match(/Nenhuma comanda[^\n]*/)?.[0]);
+await f.fill(""); await p.keyboard.type("2045", { delay: 120 }); await p.waitForTimeout(800); console.log("digitou 2045:", await list()); await f.fill(""); await p.keyboard.type("1045", { delay: 120 }); await p.waitForTimeout(800); console.log("digitou 1045:", await list(), (await p.locator("main").innerText()).match(/Nenhuma comanda[^\n]*/)?.[0]);
+await f.fill(""); await p.keyboard.type("45", { delay: 120 }); await p.keyboard.press("Enter"); await p.waitForURL(/\/caixa\/0/, { timeout: 5000 }).catch(() => {});
+await p.waitForLoadState("networkidle"); console.log("Enter em 45 →", p.url().replace(B, ""), "| title:", JSON.stringify(await p.title()), "| h1:", await p.locator("h1").first().innerText());
+await b.close();

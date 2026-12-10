@@ -81,9 +81,9 @@ async function snapshot(restaurantId: string): Promise<Record<string, string>> {
 describe("restaurante A não vê nem muda nada de B trocando ids (constituição V)", () => {
   it("todo id de B usado por A dá não encontrado, B continua igual e nenhuma linha cruza restaurantes", async () => {
     const env = testEnv();
-    const A = await newRestaurant(env, "Restaurante A");
+    const A = await newRestaurant(env, "TABLE", "Restaurante A");
     const a = await orderingScenario(env, A);
-    const B = await newRestaurant(env, "Restaurante B");
+    const B = await newRestaurant(env, "TABLE", "Restaurante B");
     const b = await orderingScenario(env, B);
     const bOrder = await b.place([b.juice()]);
     const bTab = (await db().query("select id from table_tabs where restaurant_id = $1", [B.restaurantId]))
@@ -210,8 +210,8 @@ describe("restaurante A não vê nem muda nada de B trocando ids (constituição
 
   it("a conferência de referências cruzadas acha uma linha que aponta para outro restaurante", async () => {
     const env = testEnv();
-    const A = await newRestaurant(env, "Restaurante A");
-    const B = await newRestaurant(env, "Restaurante B");
+    const A = await newRestaurant(env, "TABLE", "Restaurante A");
+    const B = await newRestaurant(env, "TABLE", "Restaurante B");
     const sub = await subgroupId(env, B, "01", "02");
     const item = code(
       await createItem(env.deps, A, itemData({ subgroupId: await subgroupId(env, A, "01", "02") })),

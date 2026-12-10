@@ -33,7 +33,7 @@ async function staffOrder(
 
 async function setup() {
   const env = testEnv();
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const s = await orderingScenario(env, m);
   const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
   const waiter = await addMember(env, m, ["WAITER"], "Garçom Beto");

@@ -45,7 +45,7 @@ async function watchFor(page: Page, selector: string) {
 }
 
 test("clique no menu com o servidor lento mostra o carregando em menos de 100 ms", async ({ page }) => {
-  const s = seedMenu("plain");
+  const s = seedMenu("plain", { tabMode: "TABLE" });
   await login(page, s.manager, s.password);
   await page.goto("/pedidos/cozinha");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

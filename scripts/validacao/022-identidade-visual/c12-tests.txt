@@ -1,0 +1,84 @@
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > garçom vê Lançar pedido (spec 015), Garçom, Caixa (só para ver a conta, spec 011) e Pedidos
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > caixa vê só Caixa, Contas, Turnos e Pedidos e entra direto no Caixa (specs 011 e 014)
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > chef vê a cozinha, os adicionais e o estoque, mas não mesas nem equipe
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > gerente vê tudo
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > só o gerente vê a Auditoria, depois da Equipe (spec 019)
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > estoquista não vê nada dos pedidos
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > primeira tela depende do papel
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > um item para repor fica no singular
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > tela do garçom (spec 009 US4) > mostra a mesa em destaque e o botão 'Entregue'
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > tela do garçom (spec 009 US4) > mostra quem lançou e a observação (spec 015, US5)
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > tela do garçom (spec 009 US4) > pedido do tablet: 'Mesa 12 · tablet' (spec 016, FR-008)
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > tela do garçom (spec 009 US4) > sem pedidos prontos diz que não há nada para levar
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > tela do garçom (spec 009 US4) > 'Entregue' é o botão verde, grande para o toque (spec 012)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > mostra mesa, número, há quanto tempo e as mudanças embaixo do produto
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > quem lançou embaixo da mesa e a observação em destaque (spec 015, US2)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > pedido do tablet: 'Mesa 12 · tablet' (spec 016, FR-008)
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > garçom responde no toque (spec 020, US1) > 'Entregue' tira o pedido da lista antes de o servidor responder; recusado, ele volta com o aviso
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > garçom responde no toque (spec 020, US1) > sem conexão, 'Entregue' devolve o pedido à lista com o aviso de que ele não mudou (validação 020, A4.1)
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > garçom responde no toque (spec 020, US1) > recusado e fora da lista, o aviso fica no topo com o número do pedido (validação 020, A4.1)
+ ✓ |unit| src/components/ordering/ready-list.test.tsx > garçom com comanda (spec 021, FR-006) > mostra a mesa e a comanda; o pedido do celular diz a comanda e celular
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > botão de cada situação
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > 'Atrasado' em texto, não só em cor
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > pedido que chega depois aparece como 'Novo'
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > itens com saldo negativo aparecem no link Itens, em texto (spec 011, FR-007)
+ ✓ |unit| src/components/layout/nav.test.tsx > menu por permissão (spec 009, T022) > mostra os links do papel e a contagem do Repor
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > gerente vê Estoque, Operação e Configuração, sem mudar a ordem dos links
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > área sem tela para o papel não aparece
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > toda tela do menu tem área e ícone
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > a tela atual é o link mais específico que casa com o endereço
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > cancelar pede o motivo; 'Outro' pede o texto
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > destaca só a tela atual, com aria-current
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > a tela atual fica em pêssego com texto vermelho escuro (manual OrderMenu, spec 022)
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > os links ficam em listas com o nome da área; o texto do link é só o nome da tela
+ ✓ |unit| src/components/layout/nav.test.tsx > menu lateral por área (spec 012, US2) > escolher uma tela avisa quem abriu o menu
+ ✓ |unit| src/components/layout/nav.test.tsx > entrada Cardápio no menu (spec 013, US2) > aparece em Operação para gerente e chef, e para mais ninguém
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > cancelar pedido em preparo ou pronto pergunta se os ingredientes já foram usados (padrão Sim)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > pedido só recebido não pergunta pelos ingredientes
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > Voltar fecha o cancelamento sem cancelar
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > cada etapa tem a cor de status do manual: Recebido azul, Em preparo âmbar, Pronto verde (spec 022)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > quadro da cozinha (spec 009 US4) > os botões da cozinha são grandes para o toque e 'Pronto' é verde manjericão (spec 012)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > 'Começar preparo' leva o cartão para Em preparo antes de o servidor responder
+ ✓ |unit| src/components/layout/nav.test.tsx > entrada Cardápio no menu (spec 013, US2) > em /pedidos/cardapio (e nas telas de dentro) só Cardápio fica marcado, não Pedidos
+ ✓ |unit| src/components/layout/nav.test.tsx > entrada Turnos no menu (spec 014, US5) > aparece em Operação para quem vê os turnos (gerente e caixa); o garçom não vê
+ ✓ |unit| src/components/layout/nav.test.tsx > entrada Turnos no menu (spec 014, US5) > fica ativo na lista e no relatório de um turno, no lugar de Caixa
+ ✓ |unit| src/components/layout/nav.test.tsx > entrada Vendas no menu (spec 014, US6) > só o gerente vê, em Operação
+ ✓ |unit| src/components/layout/nav.test.tsx > menu no modo Comanda (spec 021, US1 e US2) > o gerente vê Comandas depois de Mesas; no modo mesa o menu não muda
+ ✓ |unit| src/components/layout/nav.test.tsx > menu no modo Comanda (spec 021, US1 e US2) > só o gerente vê Comandas
+ ✓ |unit| src/components/layout/nav.test.tsx > menu no modo Comanda (spec 021, US1 e US2) > o link vai para a tela das comandas e fica marcado nela
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > 'Pronto' leva o cartão para Prontos na hora
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > se o servidor recusa, o cartão volta e o aviso aparece
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > sem conexão (a ação nem chega ao servidor), o cartão volta e o aviso diz que o pedido não mudou (validação 020, A4.1)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > resposta sem estado (erro no servidor), o cartão volta com o mesmo aviso (validação 020, A4.1)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha responde no toque (spec 020, US1) > recusado e fora da lista (cancelado em outra tela), o aviso fica acima das colunas com o número do pedido (validação 020, A4.1)
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha: o próximo botão espera o servidor (spec 020, US1) > logo depois de 'Começar preparo', o 'Pronto' do mesmo pedido fica desligado até a resposta
+ ✓ |unit| src/components/ordering/kitchen-board.test.tsx > cozinha com comanda (spec 021, FR-006) > mostra a mesa, o canal e a comanda; o pedido do celular não tem mesa
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > tem o link para pular o menu e o conteúdo no main
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > mostra o restaurante, quem está logado com os papéis e o botão Sair
+ ✓ |unit| src/components/layout/brand.test.tsx > marca OrderMenu (spec 022, US1) > o produto se chama OrderMenu
+ ✓ |unit| src/components/layout/brand.test.tsx > marca OrderMenu (spec 022, US1) > o símbolo é o cloche em SVG, decorativo e só na cor de quem o usa
+ ✓ |unit| src/components/layout/brand.test.tsx > marca OrderMenu (spec 022, US1) > dois símbolos na mesma tela não dividem a máscara
+ ✓ |unit| src/components/layout/brand.test.tsx > marca OrderMenu (spec 022, US1) > a logo tem o nome OrderMenu, com Menu na cor da marca e o título em Space Grotesk
+ ✓ |unit| src/components/layout/brand.test.tsx > marca OrderMenu (spec 022, US1) > com o nome do restaurante, mostra a logo e o restaurante embaixo
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > Sair apaga do aparelho os carrinhos não enviados do garçom (spec 015, FR-022)
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > o menu destaca a tela do endereço atual e mostra a contagem do Repor
+ ✓ |unit| src/components/layout/page-header.test.tsx > cabeçalho da tela (spec 012, US3) > o título é o h1 da tela, na fonte de títulos
+ ✓ |unit| src/components/layout/page-header.test.tsx > cabeçalho da tela (spec 012, US3) > mostra a descrição e as ações
+ ✓ |unit| src/components/layout/page-header.test.tsx > cabeçalho da tela (spec 012, US3) > o link de voltar vem antes do título, com o texto dado
+ ✓ |unit| src/components/layout/page-header.test.tsx > cabeçalho da tela (spec 012, US3) > etiquetas ficam ao lado do título, fora do h1
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > no celular, o botão Menu abre e fecha a lista
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > escolher uma tela fecha o menu
+ ✓ |unit| src/domain/ordering/order-origin.test.ts > de onde veio o pedido, nas telas da equipe (spec 021, FR-006) > modo mesa: igual às specs 009 a 016
+ ✓ |unit| src/domain/ordering/order-origin.test.ts > de onde veio o pedido, nas telas da equipe (spec 021, FR-006) > modo Comanda: a mesa, o canal e a comanda
+ ✓ |unit| src/domain/ordering/order-origin.test.ts > de onde veio o pedido, nas telas da equipe (spec 021, FR-006) > a conta é da mesa ou da comanda
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > Esc fecha o menu e devolve o foco ao botão
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > outra tecla, ou Esc com o menu fechado, não mexe no menu
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > a marca é a logo OrderMenu, com o restaurante embaixo (spec 022)
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco da tela (spec 012, US2) > sem restaurante ainda, a marca é só a logo do produto
+ ✓ |unit| src/components/layout/app-shell.test.tsx > casco no modo Comanda (spec 021) > o menu do gerente ganha Comandas
+ ✓ |unit| src/components/layout/nav-icon.test.tsx > ícone do item do menu > parado, mostra o ícone da tela
+ ✓ |unit| src/components/layout/nav-icon.test.tsx > ícone do item do menu > com a navegação no ar, vira o indicador de carregando, escondido do leitor de tela
+ ✓ |unit| src/components/layout/no-access.test.tsx > tela sem acesso (spec 009) > diz o que aconteceu e o que fazer, com o título que os testes de ponta a ponta procuram
+ ✓ |unit| src/components/layout/not-found-message.test.tsx > página não encontrada > fala português e leva de volta aos itens
+ Test Files  10 passed (10)
+      Tests  82 passed (82)

@@ -70,7 +70,7 @@ async function scenario(c: PoolClient, restaurantId: string) {
 describe("banco dos pedidos (spec 009, data-model.md)", () => {
   it("mesas: nome único entre as ativas; inativa libera o nome", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const dup = `insert into dining_tables (id, restaurant_id, created_at, updated_at, name, name_normalized, qr_token, qr_rotated_at, active)
@@ -87,7 +87,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("acesso fecha exatamente 20 minutos depois da leitura", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const q = `insert into menu_accesses (id, restaurant_id, created_at, table_id, token_hash, opened_at, expires_at)
@@ -100,7 +100,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("linhas e eventos do pedido são só inserção; pedido só muda a situação e não é apagado", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       expect(await fails(c, "update order_lines set quantity = 3")).toMatch(/APPEND_ONLY/);
@@ -116,7 +116,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("cancelado exige motivo; 'Outro' exige texto de até 140", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       expect(await fails(c, "update orders set status = 'CANCELLED'")).toBe("orders_cancel_reason");
@@ -136,7 +136,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("linha: quantidade de 1 a 20 e preço da linha ≥ preço do produto", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const q = `insert into order_lines (id, restaurant_id, created_at, order_id, position, recipe_id, recipe_version_id, quantity, base_price, unit_price)
@@ -150,7 +150,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("número do pedido é único por restaurante e dia", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const q = `insert into orders (id, restaurant_id, created_at, table_id, menu_access_id, client_request_id, business_day, number,
@@ -164,7 +164,7 @@ describe("banco dos pedidos (spec 009, data-model.md)", () => {
 
   it("esgotado só em produto vendido; restaurante começa recebendo pedidos", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       const q = `insert into recipes (id, restaurant_id, created_at, updated_at, name, name_normalized, kind, sold_out_on)
         values ($1, $2, $3, $3, 'Molho', 'molho', 'SUB_RECIPE', '2026-11-08')`;
@@ -187,7 +187,7 @@ describe("banco dos adicionais (spec 010, data-model.md)", () => {
 
   it("adicional: item ou preparo, preço ≥ 0, nome único entre ativos", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const g = await unitId(c, "g");
@@ -208,7 +208,7 @@ describe("banco dos adicionais (spec 010, data-model.md)", () => {
 
   it("máximo de vezes de 1 a 5; escolhas do pedido são só inserção", async () => {
     const env = testEnv();
-    const r = await newRestaurant(env);
+    const r = await newRestaurant(env, "TABLE");
     await inTx(async (c) => {
       await scenario(c, r.restaurantId);
       const g = await unitId(c, "g");

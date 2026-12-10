@@ -13,7 +13,7 @@ import { openMenuAccess } from "../../../src/application/ordering/menu-access";
 describe("chave de pedidos e consulta (spec 009, US6)", () => {
   it("gerente desliga e liga a chave, com trava e auditoria", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"]);
     const settings = unwrap(await getOrderingSettings(env.deps, m));
@@ -43,7 +43,7 @@ describe("chave de pedidos e consulta (spec 009, US6)", () => {
 
   it("lista pedidos do período, por mesa e situação, e mostra um pedido com os eventos", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const waiter = await addMember(env, m, ["WAITER"], "Garçom Beto");
     const a = await s.place([s.burger(2)]);

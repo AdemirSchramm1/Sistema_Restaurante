@@ -22,7 +22,7 @@ describe("baixa e estorno do pedido em lote (spec 020, FR-001)", () => {
   });
 
   async function scenario() {
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const chef = await addMember(env, m, ["CHEF"], "Chef Ana");
     // Suco: 1 item (laranja). X-Burger e suco: pão, carne, queijo, cebola e laranja.

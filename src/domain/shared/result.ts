@@ -143,6 +143,9 @@ export type ErrorCode =
   | "CARD_QR_INVALID"
   | "CARD_QR_INACTIVE"
   | "CARD_QR_EXPIRED"
+  // Modo Comanda sem nenhuma comanda (validação B1.6): a equipe e o cliente ouvem o motivo.
+  | "NO_CARDS"
+  | "NO_CARDS_CUSTOMER"
   | "INVALID_DISCOUNT"
   | "DISCOUNT_ABOVE_BASE"
   | "DISCOUNT_LIMIT"

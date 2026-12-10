@@ -31,7 +31,7 @@ async function cards(env: TestEnv, m: RequestContext, numbers: number[]) {
 describe("repositório das comandas (spec 021, data-model.md)", () => {
   it("cria só as comandas que faltam e devolve os números criados", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     expect((await cards(env, m, [45, 46, 47])).created).toEqual([45, 46, 47]);
     expect((await cards(env, m, [46, 47, 48, 49])).created).toEqual([48, 49]);
     const rows = await db().query(
@@ -72,7 +72,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
   it("acha pelo código ou pelo número, com a conta aberta; comanda de outro restaurante não aparece", async () => {
     const env = testEnv();
     const { m, s } = await scenario(env);
-    const other = await newRestaurant(env, "Outro Restaurante");
+    const other = await newRestaurant(env, "TABLE", "Outro Restaurante");
     const c = await cards(env, m, [45, 46]);
     await cards(env, other, [47]);
     const tab = await inRepos(env, m, (repos) =>
@@ -96,7 +96,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("inativa, reativa e troca o código com trava otimista", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const c = await cards(env, m, [45]);
     const audit = { at: env.clock.now(), by: m.userId };
     await inRepos(env, m, async (repos) => {
@@ -124,7 +124,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("a conta da comanda: abrir de novo devolve a mesma; dois primeiros pedidos ao mesmo tempo abrem uma só", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const c = await cards(env, m, [45, 46]);
     const first = await inRepos(env, m, (repos) =>
       repos.tabs.openForCardOrder(c.id(45), env.clock.now(), d("10")),
@@ -349,7 +349,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("modo de conta: lido com as configurações, travado para trocar e gravado com trava otimista", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const audit = { at: env.clock.now(), by: m.userId };
     await inRepos(env, m, async (repos) => {
       expect((await repos.orderingSettings.get()).tabMode).toBe("TABLE");
@@ -369,7 +369,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("rota pública: a comanda pelo código do QR code, de qualquer restaurante", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const c = await cards(env, m, [45]);
     expect(await env.deps.global.tabCardByQrToken(`codigo-45-${m.restaurantId}`)).toEqual({
       restaurantId: m.restaurantId,
@@ -423,7 +423,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("reabrir a conta da comanda que já tem outra aberta: CARD_HAS_OPEN_TAB", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const c = await cards(env, m, [45]);
     const old = await inRepos(env, m, (repos) =>
       repos.tabs.openForCardOrder(c.id(45), env.clock.now(), null),
@@ -442,7 +442,7 @@ describe("repositório das comandas (spec 021, data-model.md)", () => {
 
   it("nada disto mexe no restaurante de fora: o carimbo da tela do caixa vê a conta da comanda", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const c = await cards(env, m, [45]);
     const before = await inRepos(env, m, (repos) => repos.stamps.read({ kind: "cash" }));
     await inRepos(env, m, (repos) => repos.tabs.openForCardOrder(c.id(45), env.clock.now(), null));

@@ -1,0 +1,11 @@
+banco restaurante | código new | usuário app_login | jit off | pedidos visíveis 128504
+=== cozinha: execução mediana 0.29 ms (mín 0.28, máx 0.52, n=15) | consulta sem explain mediana 0.78 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on recipes r; Seq Scan on dining_tables d
+    índices: Index Scan using orders_active on orders
+=== garçom: execução mediana 0.28 ms (mín 0.24, máx 0.41, n=15) | consulta sem explain mediana 0.62 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on dining_tables d
+    índices: Index Scan using orders_active on orders
+=== lancar: execução mediana 2.03 ms (mín 1.96, máx 2.22, n=15) | consulta sem explain mediana 2.69 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on recipes r; Seq Scan on restaurants r_1; Seq Scan on dining_tables d; Seq Scan on recipes r_2; Seq Scan on menu_sections s; Seq Scan on addons a
+    índices: Index Scan using orders_active on orders; Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab
+=== caixa: execução mediana 2.22 ms (mín 2.16, máx 2.36, n=15) | consulta sem explain mediana 2.81 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on tab_payment_removals x; Seq Scan on cash_sessions s; Seq Scan on cash_entries e; Seq Scan on cash_entry_removals x_1; Seq Scan on cash_entries e_1; Seq Scan on restaurants r; Seq Scan on dining_tables d
+    índices: Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab; Index Scan using tab_payments_client_request on tab_payments
+=== conta: execução mediana 0.14 ms (mín 0.14, máx 0.21, n=15) | consulta sem explain mediana 0.86 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on tab_payment_removals x; Seq Scan on restaurants r; Seq Scan on cash_sessions s; Seq Scan on dining_tables d
+    índices: Index Scan using table_tabs_pkey on table_tabs; Bitmap Index Scan on orders_tab; Index Scan using tab_payments_client_request on tab_payments

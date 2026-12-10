@@ -2,6 +2,7 @@ import type { Deps, Repos } from "../ports";
 import type { OrderRecord } from "./ports";
 import {
   accessFromCookie,
+  cardModeError,
   closedAccessError,
   inactiveOwnerError,
   loadAccess,
@@ -50,7 +51,8 @@ export async function submitOrder(
      * prazo do QR code, com a tolerância de quem tocou em Confirmar no último segundo (009).
      */
     const closed = closedAccessError(access, now, canSubmitWith);
-    if (closed) return err(closed);
+    // Sem nenhuma comanda no restaurante, "use a sua comanda" não ajuda: diz o motivo (validação B1.6).
+    if (closed) return err(closed === "CARD_MODE" ? cardModeError(settings) : closed);
     // Só o tablet lê a comanda; o celular nunca manda uma (spec 021, research R9).
     const { cardCode } = input.value;
     if (cardCode !== undefined && access.kind !== "TABLET") return err("VALIDATION");

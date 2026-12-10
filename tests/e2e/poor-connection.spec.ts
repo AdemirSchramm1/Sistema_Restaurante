@@ -26,7 +26,7 @@ test("celular e cozinha com a internet caindo: a tela fica, avisa e volta; a res
   browser,
 }) => {
   test.setTimeout(180_000);
-  const s = seedMenu("plain");
+  const s = seedMenu("plain", { tabMode: "TABLE" });
   await page.clock.install();
   await login(page, s.chef, s.password);
   await page.goto("/pedidos/cozinha");
@@ -108,7 +108,7 @@ test("cozinha com a internet ruim: o toque que falha avisa, o que fica sem respo
   browser,
 }) => {
   test.setTimeout(180_000);
-  const s = seedMenu("plain");
+  const s = seedMenu("plain", { tabMode: "TABLE" });
   const phoneContext = await browser.newContext({ ...phoneDevice, locale: "pt-BR" });
   const phone = await phoneContext.newPage();
   await phone.goto(s.qrPath);

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
 import { lastMailTo, PASSWORD, signUp, uniqueEmail } from "./helpers";
-import { createTables, newDish, newItem, openCash, qrPath, useTableTabs } from "./ordering-helpers";
+import { createTables, newDish, newItem, openCash, qrPath, useTabMode } from "./ordering-helpers";
 
 /** Violações sérias de acessibilidade (WCAG 2.1 AA), como em cash.spec.ts. */
 async function seriousViolations(page: Page) {
@@ -40,7 +40,7 @@ test("desconto e cortesia: caixa dentro do limite, gerente dá a cortesia, conta
 }) => {
   test.setTimeout(300_000);
   await signUp(page, `Restaurante Desconto ${Date.now()}`);
-  await useTableTabs(page);
+  await useTabMode(page, "TABLE");
   await newItem(page, "Carne", "kg");
   await newItem(page, "Laranja", "kg");
   await newDish(page, "X-Burger", [{ component: "Carne (kg)", quantity: "150", unit: "g" }], "30,00");

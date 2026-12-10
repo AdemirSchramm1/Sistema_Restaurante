@@ -20,7 +20,7 @@ const version = async (tableId: string) =>
 describe("enviar pedido pelo tablet: recusas (spec 016, US4)", () => {
   it("tablet liberado é TABLET_RELEASED; tablet com o link trocado é TABLET_LINK_INVALID", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const send = (cookie: string) =>
       submitOrder(
@@ -45,7 +45,7 @@ describe("enviar pedido pelo tablet: recusas (spec 016, US4)", () => {
 
   it("acesso que a busca acha mas o restaurante não tem: ACCESS_EXPIRED", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const deps = {
       ...env.deps,
@@ -67,7 +67,7 @@ describe("enviar pedido pelo tablet: recusas (spec 016, US4)", () => {
 describe("enviar pedido: toque repetido e produto que não existe (spec 009, US3)", () => {
   it("o outro toque gravou entre a conferência e a gravação: devolve o pedido dele", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const clientRequestId = crypto.randomUUID();
     const first = unwrap(await submitOrder(env.deps, s.cookie, { clientRequestId, lines: [s.juice()] }));
@@ -102,7 +102,7 @@ describe("enviar pedido: toque repetido e produto que não existe (spec 009, US3
 
   it("produto que não existe é PRODUCT_UNAVAILABLE", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const ghost = { ...s.juice(), recipeId: crypto.randomUUID() };
     expect(
@@ -112,7 +112,7 @@ describe("enviar pedido: toque repetido e produto que não existe (spec 009, US3
 
   it("erro do banco que não é toque repetido sobe como erro", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     await expect(
       env.deps.tenant(m.restaurantId, async (repos) =>
@@ -137,7 +137,7 @@ describe("enviar pedido: toque repetido e produto que não existe (spec 009, US3
 describe("trocar o link do tablet (spec 016, US2)", () => {
   it("sem tablet ligado, troca só o link", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "7");
     unwrap(await createTabletLink(env.deps, m, { tableId: t.tableId, version: await version(t.tableId) }));
     const before = (

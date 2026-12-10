@@ -32,7 +32,7 @@ const lastSeen = async (id: string) =>
 describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
   it("link do tablet: grava o token, soma 1 na versão e recusa versão velha", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     const audit = { at: env.clock.now(), by: m.userId };
     await inRepos(env, m, async (repos) => {
@@ -49,7 +49,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("um tablet aberto por mesa: o segundo perde; depois de encerrar, liga de novo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t12 = await tableWithQr(env, m, "12");
     const t4 = await tableWithQr(env, m, "4");
     await inRepos(env, m, async (repos) => {
@@ -73,7 +73,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("sinal de vida na checagem: grava no máximo uma vez por minuto e nunca no acesso encerrado", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     const a = tablet(env, t.tableId, "h1");
     await inRepos(env, m, (repos) => repos.menuAccesses.insertTablet(a));
@@ -100,7 +100,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("checagem e carimbo da mesa leem o mesmo carimbo e a mesma conta", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const a = tablet(env, s.table.tableId, "h1");
     await inRepos(env, m, (repos) => repos.menuAccesses.insertTablet(a));
@@ -119,7 +119,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("fechar a conta encerra só os acessos do QR code (R6)", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     await scan(env, t.token);
     const a = tablet(env, t.tableId, "h1");
@@ -132,7 +132,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("situação dos tablets: mesas ativas com link, ligado desde e visto há, numa consulta", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t12 = await tableWithQr(env, m, "12");
     const t4 = await tableWithQr(env, m, "4");
     const audit = { at: env.clock.now(), by: m.userId };
@@ -157,7 +157,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("carimbo do tablet: muda com nome da mesa, pedido, situação do pedido e aparência", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const stamp = () => inRepos(env, m, (repos) => repos.orders.tabletStamp(s.table.tableId));
     const empty = await stamp();
@@ -190,7 +190,7 @@ describe("repositórios do tablet da mesa (spec 016, data-model.md)", () => {
 
   it("rota pública: mesa pelo link do tablet e o tipo do acesso pelo hash", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     const audit = { at: env.clock.now(), by: m.userId };
     await inRepos(env, m, async (repos) => {

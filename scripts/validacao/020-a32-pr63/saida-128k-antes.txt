@@ -1,0 +1,11 @@
+banco restaurante_antes | código old | usuário app_login | jit on | pedidos visíveis 128504
+=== cozinha: execução mediana 15.15 ms (mín 14.38, máx 20.36, n=15) | consulta sem explain mediana 16.09 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: Seq Scan on recipes r
+    índices: 
+=== garçom: execução mediana 15.68 ms (mín 14.47, máx 29.04, n=15) | consulta sem explain mediana 17.58 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: nenhum
+    índices: 
+=== lancar: execução mediana 34.31 ms (mín 32.29, máx 40.63, n=15) | consulta sem explain mediana 37.21 ms | JIT no plano: sim | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on orders o | outros Seq Scan: Seq Scan on recipes r; Seq Scan on restaurants r_1
+    índices: Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab
+=== caixa: execução mediana 29.90 ms (mín 26.64, máx 51.27, n=15) | consulta sem explain mediana 31.40 ms | JIT no plano: sim | Seq Scan em orders/table_tabs/tab_payments: Seq Scan on tab_payments p | outros Seq Scan: Seq Scan on tab_payment_removals x; Seq Scan on cash_sessions s; Seq Scan on cash_entries e; Seq Scan on cash_entry_removals x_1; Seq Scan on cash_entries e_1; Seq Scan on restaurants r
+    índices: Bitmap Index Scan on table_tabs_one_open; Bitmap Index Scan on orders_tab
+=== conta: execução mediana 0.08 ms (mín 0.07, máx 0.10, n=15) | consulta sem explain mediana 0.80 ms | JIT no plano: não | Seq Scan em orders/table_tabs/tab_payments: nenhum | outros Seq Scan: Seq Scan on tab_payment_removals x
+    índices: Index Scan using table_tabs_pkey on table_tabs; Bitmap Index Scan on orders_tab; Index Scan using tab_payments_client_request on tab_payments

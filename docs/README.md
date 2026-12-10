@@ -45,6 +45,7 @@ E se liga ao fluxo **Spec Kit**:
 - [04 — Desempenho (regras e como medir)](sistema/04-desempenho.md)
 - [06 — CI/CD e pull requests (um PR por feature, CI em jobs paralelos)](sistema/06-ci-cd.md)
 - [Glossário PT → código](sistema/glossario.md)
+- [Validações (relatórios, commit validado e como repetir)](validacao/README.md)
 - [ADRs (decisões de arquitetura)](sistema/adr/)
 - Módulo de Estoque
   - [01 — Modelo de dados](sistema/estoque/01-modelo-de-dados.md)

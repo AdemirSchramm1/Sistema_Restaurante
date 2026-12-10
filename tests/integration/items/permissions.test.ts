@@ -7,7 +7,7 @@ import { createItem } from "../../../src/application/inventory/create-item";
 describe("permissões no cadastro de item (FR-003)", () => {
   it("estoquista não cadastra item e a tentativa fica registrada", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const stockkeeper = await addMember(env, manager, ["STOCKKEEPER"]);
     const r = await createItem(
       env.deps,
@@ -24,7 +24,7 @@ describe("permissões no cadastro de item (FR-003)", () => {
 
   it("chef cadastra item", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const chef = await addMember(env, manager, ["CHEF"]);
     const r = await createItem(
       env.deps,

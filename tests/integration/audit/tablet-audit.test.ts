@@ -15,7 +15,7 @@ const tokenOf = async (tableId: string) =>
 describe("auditoria do tablet sem o token (spec 016)", () => {
   it("criar link, ligar, liberar e trocar link: nenhuma linha contém o token antigo nem o novo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const t = await tableWithQr(env, m, "12");
     const cookie = await tablet(env, m, t.tableId);
     const old = await tokenOf(t.tableId);

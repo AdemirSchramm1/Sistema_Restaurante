@@ -10,7 +10,7 @@ import {
   openCash,
   qrPath,
   tapAndSave,
-  useTableTabs,
+  useTabMode,
 } from "./ordering-helpers";
 import { login, seedMenu } from "../support/seed";
 import { openTabletMenu } from "../support/tablet";
@@ -168,7 +168,7 @@ test("cardápio do celular, tela do prato, cozinha, garçom e telas de pedidos s
 }) => {
   test.setTimeout(180_000);
   await signUp(page, `Pedidos Acessíveis ${Date.now()}`);
-  await useTableTabs(page);
+  await useTabMode(page, "TABLE");
   await newItem(page, "Pão", "un");
   await newItem(page, "Queijo", "kg");
   await newItem(page, "Cebola", "kg");
@@ -265,7 +265,7 @@ test("caixa, conta da mesa, conta impressa, contas fechadas e cancelar depois do
 }) => {
   test.setTimeout(180_000);
   await signUp(page, `Caixa Acessível ${Date.now()}`);
-  await useTableTabs(page);
+  await useTabMode(page, "TABLE");
   await newItem(page, "Laranja", "kg");
   await newDish(page, "Suco", [{ component: "Laranja (kg)", quantity: "300", unit: "g" }], "9,00");
   await createTables(page, 1, 1);
@@ -388,7 +388,7 @@ test("cardápio com seções e fotos, tela do prato e tela Cardápio sem falhas 
   browser,
 }) => {
   test.setTimeout(120_000);
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   for (const device of ["iPhone 13", "iPad (gen 7)"] as const) {
     const context = await browser.newContext({ ...devices[device], locale: "pt-BR" });
     const cell = await context.newPage();
@@ -424,7 +424,7 @@ test("boas-vindas e cardápio do tablet, Ainda está aí?, Tablet da mesa e Apar
   browser,
 }) => {
   test.setTimeout(120_000);
-  const s = seedMenu("board");
+  const s = seedMenu("board", { tabMode: "TABLE" });
   await login(page, s.manager, s.password);
   await page.goto("/pedidos/cardapio");
   await expect(page.getByRole("region", { name: "Aparência" })).toBeVisible();

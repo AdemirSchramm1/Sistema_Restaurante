@@ -7,7 +7,7 @@ import type { Auth } from "../../../src/infra/auth/auth";
 describe("limite do login com o Better Auth (spec 023, US1)", () => {
   async function scenario() {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const { rows } = await (
       await import("../harness")
     )

@@ -68,7 +68,7 @@ async function kitchen(env: TestEnv, ctx: RequestContext) {
 describe("preço de venda do produto (spec 008, US1)", () => {
   it("salva R$ 28,00 no X-Burger, sem criar versão, e registra no histórico", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
 
     const r = unwrap(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 1, d("28.00")));
@@ -87,7 +87,7 @@ describe("preço de venda do produto (spec 008, US1)", () => {
 
   it("recusa preço inválido, registro desatualizado e preço em preparo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     expect(code(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 1, d(0)))).toBe("INVALID_PRICE");
     expect(code(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 9, d(28)))).toBe("STALE_RECORD");
@@ -96,7 +96,7 @@ describe("preço de venda do produto (spec 008, US1)", () => {
 
   it("o banco recusa preço em preparo e preço zero", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     const db = ownerTestDb().$client;
     await expect(db.query(`update recipes set sale_price = 10 where id = '${ids.molho}'`)).rejects.toThrow(
@@ -109,7 +109,7 @@ describe("preço de venda do produto (spec 008, US1)", () => {
 
   it("chef define o preço; estoquista não, e a tentativa fica registrada", async () => {
     const env = testEnv();
-    const manager = await newRestaurant(env);
+    const manager = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, manager);
     const chef = await addMember(env, manager, ["CHEF"]);
     const stockkeeper = await addMember(env, manager, ["STOCKKEEPER"]);
@@ -125,7 +125,7 @@ describe("preço de venda do produto (spec 008, US1)", () => {
 describe("painel de custo dos produtos (spec 008, US2)", () => {
   it("mostra custo, custo no preço, faixa, sobra e o que mais pesa, na ordem do painel", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     unwrap(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 1, d("28.00")));
 
@@ -196,7 +196,7 @@ describe("painel de custo dos produtos (spec 008, US2)", () => {
 
   it("o custo acompanha o custo médio atual do item", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     unwrap(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 1, d("20.00")));
     await setCost(ids.carne!, "60"); // 150 g → R$ 9,00; total R$ 11,50 = 57,5%
@@ -207,8 +207,8 @@ describe("painel de custo dos produtos (spec 008, US2)", () => {
 
   it("restaurante B não vê os produtos de A", async () => {
     const env = testEnv();
-    const a = await newRestaurant(env, "Restaurante A");
-    const b = await newRestaurant(env, "Restaurante B");
+    const a = await newRestaurant(env, "TABLE", "Restaurante A");
+    const b = await newRestaurant(env, "TABLE", "Restaurante B");
     const ids = await kitchen(env, a);
     expect(unwrap(await listProductCosts(env.deps, a)).rows).toHaveLength(1);
     expect(unwrap(await listProductCosts(env.deps, b)).rows).toEqual([]);
@@ -219,7 +219,7 @@ describe("painel de custo dos produtos (spec 008, US2)", () => {
 describe("em quais produtos o item entra (spec 008, US3)", () => {
   it("lista os produtos ativos que usam o item direto ou dentro de um preparo", async () => {
     const env = testEnv();
-    const ctx = await newRestaurant(env);
+    const ctx = await newRestaurant(env, "TABLE");
     const ids = await kitchen(env, ctx);
     unwrap(await setRecipeSalePrice(env.deps, ctx, ids.burger!, 1, d("28.00")));
     const pizza = unwrap(

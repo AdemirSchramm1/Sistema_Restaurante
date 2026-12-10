@@ -32,7 +32,7 @@ const auditOf = async (entityId: string) =>
   ).rows;
 
 async function setup(env: TestEnv) {
-  const m = await newRestaurant(env);
+  const m = await newRestaurant(env, "TABLE");
   const chef = await addMember(env, m, ["CHEF"]);
   const gas = value(
     await createGroup(env.deps, m, { name: "Gás", storageClass: "OTHER_NON_FOOD", inCogs: false }),

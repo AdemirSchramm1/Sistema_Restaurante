@@ -19,7 +19,7 @@ const tabOfOrder = async (orderId: string) =>
 describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
   it("primeiro pedido abre a conta com a taxa do restaurante; o histórico diz que o cliente abriu", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     expect(await tabsOf(s.table.tableId)).toEqual([]);
 
@@ -41,7 +41,7 @@ describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
 
   it("os pedidos seguintes da mesa, de qualquer celular, entram na mesma conta e mudam a versão", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const first = await s.place([s.burger(2)]);
     const otherPhone = await scan(env, s.table.token);
@@ -57,7 +57,7 @@ describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
 
   it("dois envios ao mesmo tempo numa mesa sem conta abrem uma conta só", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const phones = [s.cookie, await scan(env, s.table.token), await scan(env, s.table.token)];
     const sent = await Promise.all(
@@ -76,7 +76,7 @@ describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
 
   it("toque duplo no envio não abre conta nem soma versão de novo", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     const input = { clientRequestId: crypto.randomUUID(), lines: [s.juice()] };
     unwrap(await submitOrder(env.deps, s.cookie, input));
@@ -86,7 +86,7 @@ describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
 
   it("mudar a taxa do restaurante não muda a conta aberta; vale para a próxima conta", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     await s.place([s.juice()]);
     await db().query("update restaurants set service_charge_rate = 12.5 where id = $1", [m.restaurantId]);
@@ -107,7 +107,7 @@ describe("conta da mesa abre com o pedido (spec 011, US1)", () => {
 
   it("cada mesa tem a sua conta", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const s = await orderingScenario(env, m);
     await s.place([s.juice()]);
     const other = await tableWithQr(env, m, "13");

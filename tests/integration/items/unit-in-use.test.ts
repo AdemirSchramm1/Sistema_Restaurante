@@ -21,7 +21,7 @@ const fail = (r: Result<unknown>) => (r.ok ? "OK" : [r.error.code, r.error.field
 describe("medida de item usado em produto (spec 018, decisão de 2026-11-28)", () => {
   it("item num produto não vira un nem l; a recusa diz em quais produtos ele está", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const sub = await subgroupId(env, m, "01", "02");
     const carne = {
@@ -43,7 +43,7 @@ describe("medida de item usado em produto (spec 018, decisão de 2026-11-28)", (
 
   it("vale para item dentro de preparo e para item de adicional", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const k = await orderingKitchen(env, m);
     const sub = await subgroupId(env, m, "01", "02");
     const bacon = { subgroupId: sub, description: "Bacon", purchaseUnitLabel: null, purchaseFactor: null };
@@ -80,7 +80,7 @@ describe("medida de item usado em produto (spec 018, decisão de 2026-11-28)", (
 
   it("produto que tirou o item numa versão nova ainda segura a troca: pedidos antigos usam a versão velha", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, m, "01", "02");
     const make = async (description: string) =>
       unwrap(await createItem(env.deps, m, itemData({ subgroupId: sub, description, stockUnit: "kg" }))).id;
@@ -119,7 +119,7 @@ describe("medida de item usado em produto (spec 018, decisão de 2026-11-28)", (
 
   it("item que nenhum produto nem adicional usa troca de família à vontade", async () => {
     const env = testEnv();
-    const m = await newRestaurant(env);
+    const m = await newRestaurant(env, "TABLE");
     const sub = await subgroupId(env, m, "01", "02");
     const id = unwrap(
       await createItem(
