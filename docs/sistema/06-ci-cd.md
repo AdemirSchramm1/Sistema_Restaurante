@@ -46,6 +46,10 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   repositório novo fora das pastas já cobertas entra num portão existente ou ganha um novo.
 - **Filtro de caminho:** PR só de documentação (`*.md`, `docs/`, `specs/`, `.specify/`) roda só o
   `estatico`, em cerca de 1 minuto.
+- **Backup não é CI:** `.github/workflows/backup.yml` (pg_dump diário e simulado de restauração,
+  `07-operacao.md`) só roda agendado ou pelo botão, nunca em PR. Mudança nos scripts dele
+  (`scripts/operacao/`) é testada pelos testes de `tests/integration/operations/`, nas partes
+  `todos-N`.
 - **Commit novo cancela a rodada anterior** do mesmo PR (`concurrency`).
 - Dependências vêm do cache do pnpm; fila e instalação levam segundos. O build do Next **não** usa
   cache de outro commit: o cache velho já fez a CI testar telas com CSS antigo. Se um job ficar lento,
