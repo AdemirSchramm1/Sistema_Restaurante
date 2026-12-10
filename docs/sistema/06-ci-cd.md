@@ -77,6 +77,12 @@ Rode localmente o que o PR mexeu, do mais rápido para o mais lento:
 - Rodar de novo vale uma vez só, para confirmar se a falha é de fora do PR. Se também falha na
   `main`, diga isso no PR e corrija em PR próprio.
 - Nunca pule, desligue ou enfraqueça um teste para ficar verde.
+- O banco dos jobs com servidor (`e2e`, `carga`, `telas`) roda `pnpm db:ci-settings`: não espera o
+  disco confirmar cada gravação (o banco morre com o job) e registra consulta ou espera por trava
+  acima de 1 s. O log do PostgreSQL sai no fim de cada job; no `telas`, o log do servidor do Next
+  também sai no log do job e no artefato quando algo falha. Comece a investigação por eles: em
+  2026-12-10 (PR #88) dois logins ficaram mais de 5 s sem resposta e só o trace do navegador
+  existia para ler.
 
 ## 5. Descrição do PR
 

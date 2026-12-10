@@ -201,6 +201,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       - run: pnpm db:dev-login
+      # Banco descartável sem esperar o disco e com registro de consultas e travas lentas.
+      - run: pnpm db:ci-settings
       - run: pnpm exec playwright install --with-deps chromium
       # Sem cache do build do Next entre commits: em 2026-11-22, com o cache da main anterior à 016, a
       # CI desenhou o cardápio em 1 coluna; com build limpo desenha certo. Build limpo leva ~1 minuto.
@@ -248,6 +250,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       - run: pnpm db:dev-login
+      # Banco descartável sem esperar o disco e com registro de consultas e travas lentas.
+      - run: pnpm db:ci-settings
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
       - name: Sobe o app de produção
@@ -325,12 +329,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
       - run: pnpm db:dev-login
+      # Banco descartável sem esperar o disco e com registro de consultas e travas lentas.
+      - run: pnpm db:ci-settings
       # Build limpo, sem o cache do Next de outro commit (veja o job e2e).
       - run: pnpm build
       - run: scripts/screens.sh ${{ matrix.args }}
+      # O log do servidor vai para o log do job (sem baixar nada) e para o artefato.
+      - if: failure()
+        run: tail -n 200 .next/screens-server.log || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: telas-diferencas-${{ matrix.motor }}-${{ matrix.parte }}
-          path: test-results/
+          path: |
+            test-results/
+            .next/screens-server.log
           retention-days: 7

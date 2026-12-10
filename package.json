@@ -30,6 +30,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db-migrate.mts",
     "db:dev-login": "tsx scripts/db-dev-login.mts",
+    "db:ci-settings": "tsx scripts/db-ci-settings.mts",
     "ops:simulado": "tsx scripts/operacao/simulado-restauracao.mts",
     "ops:conferir-backup": "tsx scripts/operacao/conferir-backup.mts"
   },
