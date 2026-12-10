@@ -10,6 +10,7 @@ import type { Mailer } from "@/application/ports";
 import { del, put } from "@vercel/blob";
 import { photoStorageFromEnv, type ChosenPhotoStorage } from "./photos/from-env";
 import { sharpProcessor } from "./photos/sharp-processor";
+import { assertProductionEnv } from "./production-env";
 
 function env(name: string): string {
   const v = process.env[name];
@@ -33,6 +34,7 @@ export function serverPhotos(): ChosenPhotoStorage {
 
 /** Dependências do servidor (uma instância por processo). */
 export function serverDeps(): ServerDeps {
+  if (!g.__deps) assertProductionEnv(process.env);
   return (g.__deps ??= makeDeps({
     db: createDb(env("DATABASE_URL")),
     mailer: mailer(),

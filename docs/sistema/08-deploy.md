@@ -239,13 +239,22 @@ marque **Development**. As secretas vão como **Sensitive**. Variável nova ou a
 | `BLOB_READ_WRITE_TOKEN`  | Acesso à loja Blob, se não for por OIDC                                          | Só se a loja pedir (passo 7)                                   | Só se a loja pedir (passo 7)                                 |
 | `TEST_DATABASE_URL`      | Só testes de integração                                                          | Não criar                                                      | Não criar                                                    |
 
-Cuidados que o código impõe (`src/infra/server.ts`):
+**Trava na Vercel** (`src/infra/production-env.ts`): na produção e na homologação (`VERCEL_ENV` é
+`production` ou `preview`), o app se recusa a subir e o log da Vercel mostra "Configuração da Vercel
+recusada" com a lista do que está errado (só o nome da variável, nunca o valor) quando:
 
-- **`MAILER` sem valor vira `memory`**: o e-mail não sai e o texto, com o link, vai para o log da
-  Vercel. O dono não conseguiria confirmar o e-mail (ADR 0008) e um link de redefinição de senha
-  ficaria no log. Em produção, sempre `resend`.
-- **`MENU_PHOTOS` sem valor vira `memory`**: a foto some quando a instância acaba. Sempre
-  `vercel-blob`.
+- `MAILER` não é `resend`. Sem valor, o código cai em `memory`: o e-mail não sai e o texto, com o
+  link de redefinição de senha, iria para o log;
+- `MENU_PHOTOS` não é `vercel-blob`. Sem valor, a foto ficaria na memória e sumiria;
+- `BETTER_AUTH_SECRET` tem menos de 32 caracteres ou é o do `.env.example`;
+- `BETTER_AUTH_URL` não começa com `https://` ou termina com `/`;
+- `DATABASE_URL` usa o dono do banco (papel terminado em `_owner`, que passa por cima do RLS) ou a
+  senha de desenvolvimento `app_login`;
+- `DATABASE_MIGRATION_URL` existe na Vercel.
+
+No notebook, nos testes e na CI a trava não confere nada.
+
+Outros cuidados:
 - Faltando `DATABASE_URL`, `BETTER_AUTH_URL` ou `BETTER_AUTH_SECRET`, a tela mostra erro com
   "Defina ... (veja .env.example)": confira o nome e o ambiente marcado.
 - **`BETTER_AUTH_URL` sem barra no fim** e com `https://`. Com ele em `https`, os cookies de sessão
@@ -348,6 +357,51 @@ Conferir na produção, depois do deploy:
 Lembrete: a equipe de um restaurante costuma sair pelo mesmo IP (o Wi-Fi da casa). O limite é de 10
 senhas **erradas** em 5 minutos por IP; senha certa não conta.
 
+### 8.2 Cabeçalhos de segurança
+
+Toda resposta sai com estes cabeçalhos (`src/infra/security-headers.ts`, ligados em
+`next.config.ts`), e o servidor não anuncia o framework (`poweredByHeader: false`). O teste
+`tests/e2e/security-headers.spec.ts` confere no servidor de verdade.
+
+| Cabeçalho                   | Valor                                                          | Protege contra                                                     |
+| --------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `X-Frame-Options`           | `SAMEORIGIN`                                                   | outro site pôr o caixa numa moldura e enganar o clique             |
+| `Content-Security-Policy`   | `frame-ancestors 'self'`                                       | o mesmo, na regra nova (a pré-visualização do cardápio usa moldura do próprio site) |
+| `Permissions-Policy`        | `camera=(self), microphone=(), geolocation=(), payment=(), usb=()` | página de fora pedir câmera; nada usa microfone ou localização |
+| `X-Content-Type-Options`    | `nosniff`                                                      | o navegador tratar um arquivo como outro tipo                      |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin`                              | o endereço inteiro (com código de mesa) ir para outro site         |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains`                          | alguém forçar `http` depois da primeira visita                     |
+
+Conferir na produção: DevTools → Rede → a primeira resposta da página → Cabeçalhos de resposta.
+
+### 8.3 Contas e acessos
+
+O repositório é **público**: tudo o que entra num commit fica visível para sempre, mesmo apagado
+depois. Em 2026-12-10 o histórico inteiro foi varrido e não tem segredo real (só as senhas de
+desenvolvimento `postgres` e `app_login`, que não valem fora do notebook e da CI). O que mais protege
+a produção são as contas:
+
+1. **Verificação em duas etapas** em GitHub, Vercel, Neon, Resend, no registro do domínio
+   (Registro.br) e no provedor de DNS. Quem entra numa delas lê o banco ou troca o domínio.
+2. **GitHub → Settings → Code security:** ligue **Secret scanning** e **Push protection** (de graça
+   em repositório público): o GitHub recusa o push que tiver chave do Resend, da Vercel ou do Neon.
+   Ligue também **Dependabot security updates**.
+3. **GitHub → Settings → Branches:** proteja a `main` (merge só por PR, com a CI verde). A produção
+   publica tudo o que entra na `main`.
+4. **Vercel:** variáveis secretas como **Sensitive** (ninguém lê o valor depois de salvo); no time,
+   só você como dono.
+5. **Neon:** o banco aceita conexão de qualquer lugar da internet, com senha. As senhas são longas e
+   aleatórias (passo 1.2); a do `neondb_owner` só fica no notebook, na hora de migrar. Restringir por
+   IP (IP Allow) só existe no plano Scale.
+6. **Vazou uma senha ou chave?** Troque na hora: senha do papel no Neon (`ALTER ROLE ... PASSWORD`),
+   chave no Resend, token no Blob; atualize a variável na Vercel e faça **Redeploy**. Trocar o
+   `BETTER_AUTH_SECRET` derruba todas as sessões.
+
+O que é público de propósito: o cardápio do cliente (pelo QR), as fotos do cardápio (endereço
+aleatório no Blob, sem nome do restaurante) e as telas de entrar, criar conta e recuperar senha
+(com limite de tentativas, spec 023). Todas as telas da equipe e as rotas `/api` pedem sessão, e o
+banco separa os restaurantes pelo RLS (ADR 0004).
+
 ## 9. Monitoramento, backup e o primeiro dono
 
 ### 9.1 Monitoramento
@@ -421,6 +475,10 @@ Não use `pnpm db:dev-login` em produção: ele cria `app_login` com a senha `ap
       do `BETTER_AUTH_URL`.
 - [ ] Sem proxy na frente da Vercel; a chave `signInByIp:` em `rate_limits` mostra o IP real
       (passo 8.1).
+- [ ] Cabeçalhos de segurança na resposta da produção (passo 8.2).
+- [ ] Duas etapas em todas as contas; secret scanning, push protection e `main` protegida no
+      GitHub (passo 8.3).
+- [ ] O app subiu sem "Configuração da Vercel recusada" no log (passo 5).
 
 **O restaurante funcionando (no celular, no tablet e no computador do caixa)**
 
