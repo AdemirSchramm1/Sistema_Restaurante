@@ -11,6 +11,8 @@ describe("limites de tentativas (spec 023, FR-001)", () => {
       resetByIp: { windowSeconds: 10 * 60, max: 10 },
       signUpByIp: { windowSeconds: 60 * 60, max: 5 },
       invitationAcceptByIp: { windowSeconds: 10 * 60, max: 20 },
+      // Avisos de erro do navegador (spec 027, US2.4): ninguém gasta a cota do Sentry.
+      clientErrorByIp: { windowSeconds: 5 * 60, max: 30 },
     });
   });
 });

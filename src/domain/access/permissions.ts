@@ -65,6 +65,7 @@ export const ACTIONS = [
   "tab.mode",
   "tab.discount",
   "tab.discount_any",
+  "monitoring.test_error",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
