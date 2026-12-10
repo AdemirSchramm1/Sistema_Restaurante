@@ -6,8 +6,20 @@ export type Schema = typeof schema;
 export type Db = NodePgDatabase<Schema> & { $client: Pool };
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-export function createDb(url: string, max = 10): Db {
-  const pool = new Pool({ connectionString: url, max });
+/**
+ * Conexão parada fecha em 5 s (docs/sistema/08-deploy.md, passo 3): no Fluid Compute da Vercel a
+ * instância é suspensa entre pedidos, e conexão aberta durante a suspensão vira conexão "fantasma" no
+ * pooler do Neon. Em tráfego, a conexão é reusada antes disso.
+ */
+export const POOL_IDLE_TIMEOUT_MS = 5000;
+
+/**
+ * `attach` recebe o pool para acompanhar o ciclo da instância (`attachDatabasePool` de
+ * `@vercel/functions`, ligado em `src/infra/server.ts`).
+ */
+export function createDb(url: string, max = 10, attach?: (pool: Pool) => void): Db {
+  const pool = new Pool({ connectionString: url, max, idleTimeoutMillis: POOL_IDLE_TIMEOUT_MS });
+  attach?.(pool);
   return drizzle(pool, { schema });
 }
 
