@@ -19,5 +19,16 @@
   (`tenant-tx.test.ts`, com a queda no meio de uma consulta, entre duas consultas e logo antes do
   commit). O ouvinte sai no fim de toda transação, com sucesso ou erro; se ficasse, cada conexão
   juntaria um por transação (revalidação de 2026-12-07).
+- **Revisão (validação B1.3 da 021, 2026-12-10)**: as consultas que atravessam o RLS antes de saber
+  o restaurante são funções `SECURITY DEFINER` (rodam como dono). **Regra: toda função
+  `SECURITY DEFINER` declara `SET search_path = public, pg_temp`, com `pg_temp` no fim.** Sem
+  `pg_temp` na lista, o Postgres procura primeiro no esquema temporário da sessão: como `app_login`,
+  um `create temp table tab_cards(...)` fazia `app_tab_card_by_qr_token` devolver uma linha forjada,
+  e o mesmo valia para as outras 5 funções. A migração `0025_security_definer_pg_temp` corrige as 6
+  com `ALTER FUNCTION ... SET search_path` (as migrações antigas não mudam). Função nova segue a
+  regra no `CREATE FUNCTION`; nomes qualificados (`public.tabela`) no corpo também valem, mas não
+  dispensam o `pg_temp` no fim. `tests/integration/security-definer.test.ts` ataca cada função com a
+  tabela temporária e percorre `pg_proc`: falha se qualquer função `SECURITY DEFINER`, de hoje ou
+  futura, não terminar o `search_path` em `pg_temp`.
 - **Consequências**: toda escrita e leitura de negócio passa por `withTenantTx`; teste de isolamento
   roda com e sem o filtro da aplicação. Alternativas: só filtro na aplicação; schema por tenant.
