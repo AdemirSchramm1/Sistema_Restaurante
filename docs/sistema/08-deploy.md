@@ -352,6 +352,9 @@ senhas **erradas** em 5 minutos por IP; senha certa não conta.
 
 ### 9.1 Monitoramento
 
+- **Erros do app (spec 027, em andamento noutro PR):** o Sentry gratuito, região EU, recebe os
+  erros do servidor e das telas pela rota do próprio app. Quando a 027 entrar, as variáveis dela
+  entram na tabela do passo 5.
 - **Vercel → Logs:** erros das funções (filtre por nível `error`). A retenção é curta; para guardar
   mais, Observability Plus ou um Log Drain.
 - **Vercel → Observability:** tempo e erros por rota.
@@ -429,7 +432,8 @@ Não use `pnpm db:dev-login` em produção: ele cria `app_login` com a senha `ap
 
 **Operação**
 
-- [ ] Monitor de disponibilidade ligado e avisando você.
+- [ ] Monitor de disponibilidade ligado e avisando você; Sentry recebendo erros, se a 027 já
+      estiver na `main`.
 - [ ] Simulado de restauração feito (ver `07-operacao.md`).
 - [ ] Primeira medição de desempenho na produção anotada; decisão do `cookieCache` registrada.
 - [ ] Horário de migração combinado (fora do expediente do restaurante).
