@@ -161,6 +161,9 @@
 | Recusas da comanda | – | `CARD_INVALID`, `CARD_NOT_FOUND`, `CARD_INACTIVE`, `CARD_FREE`, `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `NOT_A_CARD`, `INVALID_CARD_RANGE`, `INVALID_CARD_NUMBER` | Mensagens em `src/components/forms/error-messages.ts` |
 | Recusas do modo | – | `OPEN_TABS_EXIST`, `TAB_MODE_CHANGED`, `CARD_MODE` (QR code da mesa no modo Comanda), `CARD_MODE_OFF` (QR code da comanda no modo mesa) | |
 | Recusas do celular pela comanda | – | `CARD_QR_INVALID`, `CARD_QR_INACTIVE`, `CARD_QR_EXPIRED` | As mesmas situações com o texto para quem está com o cartão na mão ("Chame um garçom.") |
+| Monitoramento de erros | – | `ErrorReport`, `ErrorReporter`, `reportRequestError`, `reportClientError` | Spec 027: erro do servidor e do navegador vai limpo para o Sentry; `kind` é o tipo (`action`, `route`, `render`, `proxy`, `browser`) e `screen` a tela |
+| Limpeza de dados pessoais | – | `scrubPath`, `scrubText`, `scrubEvent` | Tira código do QR, ids, e-mails, valores digitados, números longos e tokens antes de qualquer envio |
+| Erro de teste | – | `MonitoringTestError`, `triggerTestError`, `monitoring.test_error` | Botão do gerente em Equipe → Monitoramento |
 
 Termos retirados na feature 002 (não usar em código novo): unidade de receita (`recipeUnit`),
 conversão do item, quarentena, conferência cega, contagem/inventário (`stock_count`), leitura de

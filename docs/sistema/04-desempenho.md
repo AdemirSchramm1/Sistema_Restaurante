@@ -325,3 +325,11 @@ chave, sinal de vida e carimbo em série: com 60 checagens juntas no pool de 5 c
 paralelo e exige menos de 200 ms cada no banco do teste; `indexes.test.ts` confere que a checagem, o
 cardápio do tablet, os pedidos da conta e a tela Mesas (`listTabletStatus`, uma consulta para todas
 as mesas) não leem tabela inteira.
+
+## Resultado da 027 (monitoramento de erros)
+
+O ouvinte de erros do navegador (`instrumentation-client.ts`) entra em toda tela: 919 bytes. Nas
+telas do salão o JS cresceu ~1,6 kB sem compressão e ~0,8 kB transferido (o resto é a renumeração
+dos módulos do Turbopack), sem arquivo novo. O SDK do Sentry fica só no servidor. Tabela em
+[plan.md](../../specs/027-avisar-erros/plan.md#6-peso-do-js-nfr-001); regra em
+[07-monitoramento-de-erros.md](07-monitoramento-de-erros.md).

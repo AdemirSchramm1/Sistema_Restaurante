@@ -6,7 +6,8 @@ import { makeDeps } from "./deps";
 import { MemoryMailer } from "./mailer/memory";
 import { ResendMailer } from "./mailer/resend";
 import { FileMailer } from "./mailer/file";
-import type { Mailer } from "@/application/ports";
+import type { ErrorReporter, Mailer } from "@/application/ports";
+import { reporterFromEnv } from "./monitoring/from-env";
 import { del, put } from "@vercel/blob";
 import { photoStorageFromEnv, type ChosenPhotoStorage } from "./photos/from-env";
 import { sharpProcessor } from "./photos/sharp-processor";
@@ -24,7 +25,16 @@ function mailer(): Mailer {
 }
 
 type ServerDeps = ReturnType<typeof makeDeps>;
-const g = globalThis as unknown as { __deps?: ServerDeps; __photos?: ChosenPhotoStorage };
+const g = globalThis as unknown as {
+  __deps?: ServerDeps;
+  __photos?: ChosenPhotoStorage;
+  __reporter?: ErrorReporter;
+};
+
+/** Para onde vão os erros (spec 027): Sentry com `SENTRY_DSN`, arquivo nos testes, log no resto. */
+export function serverReporter(): ErrorReporter {
+  return (g.__reporter ??= reporterFromEnv(process.env));
+}
 
 /** Loja de fotos do cardápio escolhida por `MENU_PHOTOS` (spec 013). */
 export function serverPhotos(): ChosenPhotoStorage {

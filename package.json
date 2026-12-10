@@ -25,6 +25,7 @@
     "test:audit": "vitest run --mode audit --coverage audit",
     "test:comandas": "vitest run --mode comandas --coverage comandas tab-card tab-mode order-origin qr-reader",
     "test:access": "vitest run --mode access --coverage access shell screen-stamp sign-up small-operation exception-review tab-mode savepoint repositories/util",
+    "test:monitoring": "vitest run --mode monitoring --coverage monitoring error-beacon _errors",
     "test:mutation": "stryker run",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",
@@ -32,6 +33,7 @@
     "db:dev-login": "tsx scripts/db-dev-login.mts"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.25.0",
     "@vercel/blob": "^2.9.0",
     "better-auth": "^1.7.14",
     "class-variance-authority": "^0.7.1",
