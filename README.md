@@ -80,8 +80,11 @@ cardápio), `pnpm test:mutation` (teste de mutação do domínio do cardápio) e
 
 ### Banco no deploy (Neon)
 
-1. `DATABASE_URL`: um login do app sem `BYPASSRLS`, criado no painel do Neon, com
-   `GRANT app_user TO <login>` (ver `scripts/db-dev-login.mts`).
+O roteiro completo (homologação e produção, região, variáveis, e-mail, fotos, domínio e a lista de
+"pronto para abrir") está em [docs/sistema/08-deploy.md](docs/sistema/08-deploy.md). Em resumo:
+
+1. `DATABASE_URL`: um login do app sem `BYPASSRLS`, criado **por SQL** (não pelo painel do Neon,
+   que põe o papel em `neon_superuser`), membro de `app_user` (ver `scripts/db-dev-login.mts`).
 2. `DATABASE_MIGRATION_URL`: o papel **dono do banco** (no Neon, o papel padrão do projeto, ex.:
    `neondb_owner`). Outro papel faz a migração 0021 falhar e nenhuma migração entra.
 3. Rode `pnpm db:migrate` com essa URL, fora do horário de movimento.
