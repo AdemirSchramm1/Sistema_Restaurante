@@ -32,7 +32,7 @@ limpeza de novo (defesa em profundidade).
 - **R4 Navegador.** `src/lib/error-beacon.ts` (instalado por `instrumentation-client.ts`): ouve
   `error` e `unhandledrejection`. Sem `error.tsx` no app, erro de renderização no React chega como
   `error` da janela (Next chama `reportError`, `error-boundary-callbacks.js`). Quem criar um
-  `error.tsx` precisa chamar o envio dentro dele (regra em `07-monitoramento-de-erros.md`). Descarta
+  `error.tsx` precisa chamar o envio dentro dele (regra em `09-monitoramento-de-erros.md`). Descarta
   erro com `digest` (veio do servidor, que já avisou) e "Script error." de outra origem (extensões).
   Até 5 envios por página, sem repetir mensagem. Manda `{ message, stack, path, kind }`.
 - **R5 Rota `/api/erros`.** Lê no máximo 8 KB, valida com Zod, conta no limitador da 023
@@ -46,7 +46,7 @@ limpeza de novo (defesa em profundidade).
   `request.url`, apaga `request.headers`, `cookies`, `data`, `query_string`, `user` e `breadcrumbs`.
 - **R7 Alertas.** Configurados no painel do Sentry (não há o que versionar no plano gratuito): regra
   de problema "novo problema criado" → e-mail; regra "mais de 10 eventos em 5 minutos" → e-mail.
-  Passo a passo em `docs/sistema/07-monitoramento-de-erros.md`.
+  Passo a passo em `docs/sistema/09-monitoramento-de-erros.md`.
 - **R8 Erro de teste.** Ação `monitoring.test_error` na matriz (só o gerente). Tela
   `/equipe/monitoramento`, Server Action `triggerTestErrorAction` → caso de uso `triggerTestError`
   (`authorize` e depois `throw new MonitoringTestError()`). O erro passa pelo `onRequestError`

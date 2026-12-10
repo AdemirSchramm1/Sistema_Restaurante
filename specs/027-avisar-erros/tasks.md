@@ -30,5 +30,5 @@ Ordem: cada tarefa de código começa por um teste vermelho.
 
 - [x] T013 Ponta a ponta: erro no navegador chega ao repórter; botão de teste
 - [x] T014 Peso do JS das telas do salão, antes e depois (plano, seção 6)
-- [x] T015 `docs/`: ADR 0009, `07-monitoramento-de-erros.md`, arquitetura, `.env.example`
+- [x] T015 `docs/`: ADR 0009, `09-monitoramento-de-erros.md`, arquitetura, `.env.example`
 - [ ] T016 Checagens locais de `06-ci-cd.md` e PR da feature inteira

@@ -29,7 +29,7 @@ Opção **(b)**, escolhida pelo dono em 2026-12-10: Sentry Developer, organizaç
   `dataCollection` do SDK todo desligado (usuário, cookies, cabeçalhos, corpos, query, variáveis
   locais, linhas de código), sem breadcrumbs e sem traces.
 - **Alertas** no painel do Sentry: problema novo → e-mail; mais de **10** eventos em 5 minutos →
-  e-mail. Passo a passo em [07-monitoramento-de-erros.md](../07-monitoramento-de-erros.md).
+  e-mail. Passo a passo em [09-monitoramento-de-erros.md](../09-monitoramento-de-erros.md).
 
 ## Consequências
 

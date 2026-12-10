@@ -332,4 +332,4 @@ O ouvinte de erros do navegador (`instrumentation-client.ts`) entra em toda tela
 telas do salão o JS cresceu ~1,6 kB sem compressão e ~0,8 kB transferido (o resto é a renumeração
 dos módulos do Turbopack), sem arquivo novo. O SDK do Sentry fica só no servidor. Tabela em
 [plan.md](../../specs/027-avisar-erros/plan.md#6-peso-do-js-nfr-001); regra em
-[07-monitoramento-de-erros.md](07-monitoramento-de-erros.md).
+[09-monitoramento-de-erros.md](09-monitoramento-de-erros.md).

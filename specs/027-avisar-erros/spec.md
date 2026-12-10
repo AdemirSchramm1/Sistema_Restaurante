@@ -45,7 +45,7 @@ decisão). Comparação e motivos no [ADR 0009](../../docs/sistema/adr/0009-moni
 
 1. O Sentry manda e-mail para o dono quando aparece um **erro novo** (problema que não existia).
 2. E também quando passam de **10 erros em 5 minutos** (o N proposto; muda no painel do Sentry).
-3. As duas regras estão descritas passo a passo em `docs/sistema/07-monitoramento-de-erros.md`.
+3. As duas regras estão descritas passo a passo em `docs/sistema/09-monitoramento-de-erros.md`.
 
 ### US5 — Erro de teste do gerente (P1)
 
