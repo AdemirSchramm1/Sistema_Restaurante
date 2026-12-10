@@ -28,11 +28,6 @@ Nos exemplos o domínio é `exemplo.com.br`: troque pelo seu.
   tela depois de uma pausa espera o banco acordar. No **Launch** dá para desligar o "scale to zero" da
   produção, e a janela de restauração passa de 6 horas para 7 dias. Recomendação: Launch para a
   produção; a homologação pode dormir.
-- **Pendência de código antes do primeiro cliente** (PR de código à parte, não deste roteiro): o pool
-  do `pg` (`src/infra/db/db.ts`) não chama `attachDatabasePool` de `@vercel/functions` nem tem
-  `idleTimeoutMillis` curto. A Vercel e o Neon recomendam os dois no Fluid Compute: fecham as
-  conexões paradas antes de a instância ser suspensa. Sem isso o app funciona, mas sobram conexões
-  "fantasma" no pooler.
 - Ferramentas no notebook: `git`, `node` 22, `pnpm` e o repositório atualizado (já instalados).
 
 ## 1. Dois ambientes: homologação e produção
@@ -160,6 +155,10 @@ Por que assim:
   PgBouncer, que aceita até 10.000 clientes. Quem limita o banco é o pool do PgBouncer: 90% do
   `max_connections` do compute, por papel e banco (com 1 CU são 405). Com 10 instâncias × 10 = 100
   conexões de cliente, sobra folga.
+- A conexão parada fecha em 5 s (`idleTimeoutMillis`) e o pool é entregue ao `attachDatabasePool` de
+  `@vercel/functions` (`src/infra/server.ts`), como a Vercel e o Neon recomendam no Fluid Compute:
+  as conexões paradas fecham antes de a instância ser suspensa, em vez de ficarem "fantasmas" no
+  pooler. Fora da Vercel (testes, notebook) o `attachDatabasePool` não espera nada.
 - **Não** baixe para 1: a Vercel avisa que isso não reduz o total e trava a concorrência na instância.
 - Depois do primeiro mês, veja em **Neon → Monitoring** o gráfico de conexões. Só mexa no número com
   medição.
@@ -401,8 +400,6 @@ Não use `pnpm db:dev-login` em produção: ele cria `app_login` com a senha `ap
 - [ ] Todas as migrações aplicadas na produção (`drizzle.__drizzle_migrations` com o número de
       arquivos); compute reiniciado depois da 0021.
 - [ ] Ramo `homologacao` do Neon sem nenhum dado real.
-- [ ] Pendência de código do pool (`attachDatabasePool` e `idleTimeoutMillis`) resolvida, ou
-      aceita conscientemente.
 
 **Variáveis**
 
