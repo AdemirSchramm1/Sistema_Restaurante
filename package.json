@@ -30,11 +30,14 @@
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/db-migrate.mts",
-    "db:dev-login": "tsx scripts/db-dev-login.mts"
+    "db:dev-login": "tsx scripts/db-dev-login.mts",
+    "ops:simulado": "tsx scripts/operacao/simulado-restauracao.mts",
+    "ops:conferir-backup": "tsx scripts/operacao/conferir-backup.mts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.25.0",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.12.2",
     "better-auth": "^1.7.14",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

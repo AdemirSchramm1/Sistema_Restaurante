@@ -28,7 +28,9 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   pasta nova cai no `resto` sozinha), `integracao` (12 partes: os portões de cobertura `cardapio`,
   `caixa-e-equipe`, `conta`, `estoque`, `pedido`, `auditoria`, `comandas`, `acesso` e `monitoramento`, cada um com os testes do
   seu escopo,
-  e `todos-1` a `todos-3`, que rodam todos os testes de integração com `--shard 1/3` a `3/3`), `e2e` e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
+  e `todos-1` a `todos-3`, que rodam todos os testes de integração com `--shard 1/3` a `3/3`), `e2e`,
+  `carga` (a carga real curta nos dois modos de conta, `scripts/perf/carga.mjs --curta`; falha se um
+  pedido se perde ou repete, se uma comanda tem duas contas ou se o total do turno não bate) e `telas` (Chromium e WebKit, cada um em 4 partes: cardápio claro,
   cardápio escuro, `operacoes` com as telas da comanda e `resto`).
 - A lista `--mutate` do Stryker é separada por vírgula: escreva cada pasta por extenso
   (`src/domain/inventory/**/*.ts,src/domain/suppliers/**/*.ts`), nunca com chaves `{a,b}`, que
@@ -46,6 +48,10 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
   repositório novo fora das pastas já cobertas entra num portão existente ou ganha um novo.
 - **Filtro de caminho:** PR só de documentação (`*.md`, `docs/`, `specs/`, `.specify/`) roda só o
   `estatico`, em cerca de 1 minuto.
+- **Backup não é CI:** `.github/workflows/backup.yml` (pg_dump diário e simulado de restauração,
+  `07-operacao.md`) só roda agendado ou pelo botão, nunca em PR. Mudança nos scripts dele
+  (`scripts/operacao/`) é testada pelos testes de `tests/integration/operations/`, nas partes
+  `todos-N`.
 - **Commit novo cancela a rodada anterior** do mesmo PR (`concurrency`).
 - Dependências vêm do cache do pnpm; fila e instalação levam segundos. O build do Next **não** usa
   cache de outro commit: o cache velho já fez a CI testar telas com CSS antigo. Se um job ficar lento,

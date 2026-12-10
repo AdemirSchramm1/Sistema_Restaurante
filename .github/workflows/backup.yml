@@ -1,0 +1,142 @@
+name: Backup do banco
+
+# Backup extra fora do Neon e simulado de restauração (docs/sistema/07-operacao.md, seções 3 e 4).
+# Os segredos ficam no ambiente "producao-backup" do GitHub (Settings > Environments). Sem eles
+# (antes do primeiro deploy), os jobs só avisam e terminam verdes.
+#
+# O repositório é público: o log destes jobs também é. Nada de dado do negócio no log: o pg_dump
+# vai direto para arquivo, a conferência e o simulado imprimem só o resumo (--resumo).
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # todo dia às 03:00 de Brasília, com o restaurante fechado
+  workflow_dispatch:
+    inputs:
+      simulado:
+        description: "Rodar também o simulado de restauração no Neon"
+        type: boolean
+        default: false
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: producao-backup
+    services:
+      conferencia:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+      BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # Provedores S3 compatíveis (R2) e o checksum novo da AWS CLI: só quando exigido.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - id: config
+        run: |
+          missing=""
+          for v in BACKUP_DATABASE_URL BACKUP_AGE_RECIPIENT BACKUP_S3_BUCKET BACKUP_S3_ENDPOINT AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Backup não configurado (faltam:$missing). Veja docs/sistema/07-operacao.md, seção 3."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.config.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.config.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile && sudo apt-get install -y age
+      - id: dump
+        if: steps.config.outputs.ready == 'true'
+        name: pg_dump e criptografia
+        run: |
+          name=$(scripts/operacao/backup.sh "$RUNNER_TEMP/backup")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          ls -l "$RUNNER_TEMP/backup"
+      - if: steps.config.outputs.ready == 'true'
+        name: Restaura numa base vazia e confere com a produção
+        env:
+          PRODUCTION_CHECK_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          NAME: ${{ steps.dump.outputs.name }}
+        run: |
+          dir="$RUNNER_TEMP/backup"
+          docker run --rm --network host -v "$dir:/b:ro" postgres:17 pg_restore --no-owner --no-acl \
+            --exit-on-error --dbname=postgres://postgres:postgres@localhost:5432/postgres "/b/$NAME.dump"
+          cutoff=$(date -u -d "$(cat "$dir/$NAME.inicio") - 5 minutes" +%Y-%m-%dT%H:%M:%SZ)
+          pnpm ops:conferir-backup --restaurado postgres://postgres:postgres@localhost:5432/postgres \
+            --corte "$cutoff" --resumo
+          rm "$dir/$NAME.dump"
+      - if: steps.config.outputs.ready == 'true'
+        name: Envia o arquivo cifrado (diário; no dia 1, também o mensal)
+        env:
+          NAME: ${{ steps.dump.outputs.name }}
+        run: |
+          file="$RUNNER_TEMP/backup/$NAME.dump.age"
+          aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/diario/$NAME.dump.age" --endpoint-url "$BACKUP_S3_ENDPOINT" --no-progress
+          if [ "$(date -u +%d)" = "01" ]; then
+            aws s3 cp "$file" "s3://$BACKUP_S3_BUCKET/mensal/$NAME.dump.age" --endpoint-url "$BACKUP_S3_ENDPOINT" --no-progress
+          fi
+
+  simulado:
+    # No dia 1 de cada mês, e quando pedido no "Run workflow".
+    if: github.event_name == 'workflow_dispatch' && inputs.simulado || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: producao-backup
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_BRANCH_ID: ${{ vars.NEON_BRANCH_ID }}
+      PRODUCTION_CHECK_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+    steps:
+      - id: config
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%d)" != "01" ]; then
+            echo "Simulado automático só no dia 1."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$NEON_API_KEY" ] || [ -z "$NEON_PROJECT_ID" ] || [ -z "$PRODUCTION_CHECK_URL" ]; then
+            echo "::notice::Simulado não configurado (NEON_API_KEY, NEON_PROJECT_ID, BACKUP_DATABASE_URL). Veja docs/sistema/07-operacao.md, seção 4."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.config.outputs.ready == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.config.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: steps.config.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.config.outputs.ready == 'true'
+        name: Branch de 1 hora atrás, checagens e comparação
+        run: pnpm ops:simulado --resumo

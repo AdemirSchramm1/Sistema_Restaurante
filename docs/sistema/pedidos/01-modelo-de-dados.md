@@ -307,7 +307,8 @@ pagamentos pelo turno e não olham o dono da conta.
 | `app_menu_access_by_token_hash(p_hash)` | `restaurant_id`, `menu_access_id` |
 | `app_tab_card_by_qr_token(p_token)` (021) | `restaurant_id`, `card_id`, `active` |
 
-`EXECUTE` só para `app_user`. Na aplicação ficam atrás da porta `GlobalLookups`
+`EXECUTE` só para `app_user`. `search_path = public, pg_temp`, com `pg_temp` no fim (ADR 0004,
+migração `0025`). Na aplicação ficam atrás da porta `GlobalLookups`
 (`tableByQrToken`, `menuAccessByTokenHash`, `tabCardByQrToken`); depois disso tudo roda em
 `withTenantTx`.
 
