@@ -90,7 +90,9 @@ describe("installErrorBeacon", () => {
 
   it("devolve a função que desliga o ouvinte", () => {
     uninstall();
-    fire(new Error("depois"));
+    // Sem `error` no evento: com o ouvinte desligado, o Vitest trataria um Error como exceção solta.
+    window.dispatchEvent(new ErrorEvent("error", { message: "depois" }));
+    reject("depois também");
     expect(sent).toEqual([]);
   });
 });
