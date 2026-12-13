@@ -16,6 +16,8 @@ export const ATTEMPT_LIMITS = {
   resetByIp: { windowSeconds: 10 * MINUTE, max: 10 },
   signUpByIp: { windowSeconds: HOUR, max: 5 },
   invitationAcceptByIp: { windowSeconds: 10 * MINUTE, max: 20 },
+  /** Avisos de erro do navegador para `/api/erros` (spec 027, US2.4): protege a cota do Sentry. */
+  clientErrorByIp: { windowSeconds: 5 * MINUTE, max: 30 },
 } as const satisfies Record<string, AttemptRule>;
 
 export type AttemptLimitName = keyof typeof ATTEMPT_LIMITS;

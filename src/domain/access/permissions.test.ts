@@ -165,6 +165,14 @@ describe("desconto e cortesia (spec 024, FR-004)", () => {
   });
 });
 
+describe("erro de teste do monitoramento (spec 027, US5)", () => {
+  const ALL: Role[] = ["MANAGER", "CHEF", "STOCKKEEPER", "BUYER", "ADMINISTRATIVE", "WAITER", "CASHIER"];
+
+  it("só o gerente gera o erro de teste", () => {
+    expect(ALL.filter((r) => can([r], "monitoring.test_error"))).toEqual(["MANAGER"]);
+  });
+});
+
 describe("editar o cardápio (spec 013, FR-001)", () => {
   const ALL: Role[] = ["MANAGER", "CHEF", "STOCKKEEPER", "BUYER", "ADMINISTRATIVE", "WAITER", "CASHIER"];
 

@@ -11,6 +11,7 @@ next-env.d.ts
 /playwright-report/
 .DS_Store
 .mail/
+.errors/
 .menu-photos/
 /reports/
 .stryker-tmp/

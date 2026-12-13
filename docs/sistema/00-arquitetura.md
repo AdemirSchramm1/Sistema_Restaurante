@@ -15,6 +15,7 @@
 | Autenticação | Better Auth, e-mail e senha; papéis em tabelas do domínio ([ADR 0003](adr/0003-auth-better-auth.md)); e-mail confirmado para entrar, até 5 e-mails de confirmação por endereço em 30 dias ([ADR 0008](adr/0008-confirmacao-de-email.md)) |
 | Testes | Vitest, Testing Library, PostgreSQL em container (Testcontainers), Playwright |
 | Deploy | Vercel (preview por PR, produção na `main`) |
+| Erros | Sentry gratuito, região EU, só pelo servidor; e-mail de erro novo e de rajada ([ADR 0009](adr/0009-monitoramento-de-erros.md), [09-monitoramento-de-erros.md](09-monitoramento-de-erros.md)) |
 | CI | GitHub Actions: formatação, lint, typecheck, testes com régua de cobertura, ponta a ponta com axe |
 
 ## Camadas

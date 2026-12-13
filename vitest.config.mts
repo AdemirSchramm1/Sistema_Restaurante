@@ -140,6 +140,19 @@ const accessCoverage = gate("access", [
   "src/infra/db/repositories/{access-repositories,email-send-log,shell-repository,screen-stamp-repository,util}.ts",
 ]);
 
+/**
+ * Régua da spec 027 (monitoramento de erros), usada por `pnpm test:monitoring`: a limpeza de dados
+ * pessoais, o caminho até o Sentry e o ouvinte do navegador têm 100% cobertos.
+ */
+const monitoringCoverage = gate("monitoring", [
+  "src/domain/monitoring/**/*.ts",
+  "src/application/monitoring/**/*.ts",
+  "src/infra/monitoring/**/*.ts",
+  "src/actions/_errors.ts",
+  "src/lib/error-beacon.ts",
+  "src/components/monitoring/**/*.{ts,tsx}",
+]);
+
 // Régua por pasta (spec 012, FR-012), usada por `pnpm test:unit`: o domínio, os componentes de tela
 // e os leitores de formulário. Os casos de uso e o SQL ficam nos portões acima, com a integração.
 export const unitCoverage = {
@@ -163,6 +176,7 @@ export const focused = {
   audit: auditCoverage,
   comandas: comandasCoverage,
   access: accessCoverage,
+  monitoring: monitoringCoverage,
 } as const;
 
 export default defineConfig(({ mode }) => ({

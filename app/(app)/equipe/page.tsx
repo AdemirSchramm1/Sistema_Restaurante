@@ -56,6 +56,9 @@ export default async function Page() {
         <TextLink className="inline-flex min-h-11 items-center" href="/equipe/operacao-pequena">
           Operação pequena
         </TextLink>
+        <TextLink className="inline-flex min-h-11 items-center" href="/equipe/monitoramento">
+          Monitoramento
+        </TextLink>
       </nav>
       <Card className="grid gap-3">
         <CardTitle>Convidar pessoa</CardTitle>

@@ -97,6 +97,7 @@ direto no Caixa. Ver
 | Configurar a taxa de serviço do restaurante; desconto máximo do caixa (spec 024) | `tab.settings` | Gerente |
 | Dar e tirar cortesia; dar, trocar e tirar desconto (spec 024) | `tab.discount` | Gerente, caixa (até o desconto máximo do caixa) |
 | Desconto e cortesia sem limite (spec 024) | `tab.discount_any` | Gerente |
+| Gerar o erro de teste do monitoramento (Equipe → Monitoramento, spec 027) | `monitoring.test_error` | Gerente |
 | Consultar pedidos | `order.read` | Gerente, chef, garçom, caixa |
 
 A baixa do estoque pelo pedido não tem permissão própria: acontece quando quem pode mudar a

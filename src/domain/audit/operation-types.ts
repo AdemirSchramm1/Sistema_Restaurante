@@ -42,7 +42,7 @@ const ENTITIES: Record<OperationType, readonly string[]> = {
   CASH: ["cash_session"],
   MENU: ["menu", "menu_section"],
   TEAM: ["membership", "invitation", "audit_log"],
-  SETTINGS: ["restaurant"],
+  SETTINGS: ["restaurant", "monitoring"],
 };
 
 export const entitiesOf = (type: OperationType): readonly string[] => ENTITIES[type];

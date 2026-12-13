@@ -203,6 +203,27 @@ export interface GlobalLookups {
   tabCardByQrToken(token: string): Promise<{ restaurantId: string; cardId: string; active: boolean } | null>;
 }
 
+/** De onde veio o erro (spec 027): o `routeType` do Next ou o navegador. */
+export type ErrorKind = "action" | "route" | "render" | "proxy" | "browser";
+
+/** Erro já limpo (spec 027, US3): pode sair do servidor. */
+export type ErrorReport = {
+  kind: ErrorKind;
+  /** Padrão da rota (`/c/[code]`) ou caminho limpo. */
+  screen: string;
+  restaurantId: string | null;
+  name: string;
+  message: string;
+  stack: string | null;
+  /** Erro do botão de teste do gerente. */
+  test: boolean;
+};
+
+/** Para onde vai o erro: Sentry em produção, arquivo nos testes ponta a ponta, log no resto. */
+export interface ErrorReporter {
+  report(r: ErrorReport): Promise<void>;
+}
+
 export type Deps = {
   clock: Clock;
   ids: IdGenerator;

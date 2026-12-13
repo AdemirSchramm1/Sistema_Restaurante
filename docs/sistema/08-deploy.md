@@ -237,6 +237,8 @@ marque **Development**. As secretas vão como **Sensitive**. Variável nova ou a
 | `MENU_PHOTO_DIR`         | Pasta do `MENU_PHOTOS=file`                                                      | Não criar                                                      | Não criar                                                    |
 | `BLOB_READ_WRITE_TOKEN`  | Acesso à loja Blob, se não for por OIDC                                          | Só se a loja pedir (passo 7)                                   | Só se a loja pedir (passo 7)                                 |
 | `TEST_DATABASE_URL`      | Só testes de integração                                                          | Não criar                                                      | Não criar                                                    |
+| `SENTRY_DSN` | Liga o aviso de erros no Sentry (spec 027); sem ela, os erros só vão para o log | DSN do projeto do Sentry (o mesmo serve; o ambiente vem de `VERCEL_ENV`) | DSN do projeto do Sentry |
+| `ERROR_REPORTER`, `ERROR_DIR` | Erros num arquivo (testes ponta a ponta) | Não criar | Não criar |
 
 **Trava na Vercel** (`src/infra/production-env.ts`): na produção e na homologação (`VERCEL_ENV` é
 `production` ou `preview`), o app se recusa a subir e o log da Vercel mostra "Configuração da Vercel
@@ -405,9 +407,9 @@ banco separa os restaurantes pelo RLS (ADR 0004).
 
 ### 9.1 Monitoramento
 
-- **Erros do app (spec 027, em andamento noutro PR):** o Sentry gratuito, região EU, recebe os
-  erros do servidor e das telas pela rota do próprio app. Quando a 027 entrar, as variáveis dela
-  entram na tabela do passo 5.
+- **Erros do app (spec 027):** o Sentry gratuito, região EU, recebe os erros do servidor e das telas
+  pela rota do próprio app e manda e-mail no erro novo e na rajada. `SENTRY_DSN` no passo 5; contas,
+  regras de alerta e o botão de teste em [09-monitoramento-de-erros.md](09-monitoramento-de-erros.md).
 - **Vercel → Logs:** erros das funções (filtre por nível `error`). A retenção é curta; para guardar
   mais, Observability Plus ou um Log Drain.
 - **Vercel → Observability:** tempo e erros por rota.
@@ -487,8 +489,8 @@ Não use `pnpm db:dev-login` em produção: ele cria `app_login` com a senha `ap
 
 **Operação**
 
-- [ ] Monitor de disponibilidade ligado e avisando você; Sentry recebendo erros, se a 027 já
-      estiver na `main`.
+- [ ] Monitor de disponibilidade ligado e avisando você; Sentry recebendo o erro de teste
+      (Equipe → Monitoramento → Gerar erro de teste) e o e-mail chegando.
 - [ ] Simulado de restauração feito (ver `07-operacao.md`).
 - [ ] Primeira medição de desempenho na produção anotada; decisão do `cookieCache` registrada.
 - [ ] Horário de migração combinado (fora do expediente do restaurante).
