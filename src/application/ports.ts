@@ -45,6 +45,13 @@ export type AttemptVerdict = { allowed: boolean; retryAfterSeconds: number };
 export interface AttemptLimiter {
   /** Conta uma tentativa e diz se ela cabe no limite. */
   consume(key: string, rule: { windowSeconds: number; max: number }): Promise<AttemptVerdict>;
+  /**
+   * Conta uma tentativa em cada chave, numa ida só ao banco (spec 028), e diz se todas cabem. As chaves
+   * são diferentes entre si.
+   */
+  consumeAll(
+    entries: readonly { key: string; rule: { windowSeconds: number; max: number } }[],
+  ): Promise<AttemptVerdict>;
   /** Devolve uma tentativa contada (sem passar de zero). */
   release(key: string): Promise<void>;
   /** Apaga a contagem da chave. */

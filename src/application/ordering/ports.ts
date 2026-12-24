@@ -112,7 +112,11 @@ export interface MenuAccessRepo {
       userAgent: string | null;
     },
   ): Promise<void>;
-  get(id: string): Promise<MenuAccessRecord | null>;
+  /**
+   * `lockOrders`: espera, até o fim da transação, quem está enviando pedido por este acesso (spec 028,
+   * FR-005), para os 10 pedidos por acesso valerem com várias instâncias.
+   */
+  get(id: string, opts?: { lockOrders?: boolean }): Promise<MenuAccessRecord | null>;
   end(id: string, at: Date, reason: MenuAccessEndReason): Promise<void>;
   /** Encerra os acessos do QR code ainda abertos da mesa (conta fechada, spec 011; R6 da 016). */
   endOpenForTable(tableId: string, at: Date, reason: MenuAccessEndReason): Promise<number>;

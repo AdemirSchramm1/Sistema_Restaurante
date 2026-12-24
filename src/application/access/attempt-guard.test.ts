@@ -14,6 +14,10 @@ function memoryLimiter() {
         ? { allowed: true, retryAfterSeconds: 0 }
         : { allowed: false, retryAfterSeconds: 125 };
     },
+    async consumeAll(entries) {
+      const all = await Promise.all(entries.map((e) => limiter.consume(e.key, e.rule)));
+      return all.find((v) => !v.allowed) ?? { allowed: true, retryAfterSeconds: 0 };
+    },
     async release(key) {
       counts.set(key, Math.max(0, (counts.get(key) ?? 0) - 1));
     },

@@ -1,7 +1,7 @@
 import type { Deps } from "@/application/ports";
 import { bindTablet, tabletStatus } from "@/application/ordering/menu-access";
 import { messageFor } from "@/components/forms/error-messages";
-import { messagePage, NO_STORE } from "./_qr-scan";
+import { limitPage, messagePage, NO_STORE } from "./_qr-scan";
 
 /** Cookie do tablet da mesa (spec 016, R2). Vale em todo o site para a rota `/t/` reconhecer o aparelho. */
 export const MENU_TABLET_COOKIE = "menu_tablet";
@@ -19,6 +19,7 @@ export async function tabletBindResponse(
     origin: { ip: req.ip, userAgent: req.userAgent },
   });
   if (r.kind === "INVALID") return messagePage(messageFor({ code: "TABLET_LINK_INVALID" }), 404);
+  if (r.kind === "LIMITED") return limitPage("TABLET_LINK_LIMIT", r.retryAfterSeconds);
   if (r.kind === "IN_USE") return messagePage(messageFor({ code: "TABLET_LINK_IN_USE" }), 200);
   const cookie = [
     `${MENU_TABLET_COOKIE}=${r.cookie}`,

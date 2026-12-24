@@ -40,6 +40,10 @@ const CONFIG = short
 // O QR code aceita até 10 pedidos por leitura (spec 009): mais rodadas dariam recusa, não carga.
 if (CONFIG.rounds > 10) throw new Error("Até 10 pedidos por aparelho (limite do QR code)");
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+// Todo mundo no Wi-Fi do restaurante (spec 028): celulares, tablets e equipe saem com o mesmo IP, o
+// pior caso do limite por IP. Na Vercel o IP vem do X-Forwarded-For, que a Vercel grava.
+const SALON_IP = process.env.IP_DO_SALAO ?? "203.0.113.28";
+const SALON = { "x-forwarded-for": SALON_IP };
 const DB_URL = process.env.DATABASE_MIGRATION_URL;
 if (!DB_URL) throw new Error("Defina DATABASE_MIGRATION_URL (ou copie .env.example para .env.local)");
 
@@ -96,6 +100,7 @@ async function runMode(mode) {
   const stamps = { kitchen: 0, waiter: 0 };
   const duplicateOpenTabsSeen = new Set();
   let stopOrdering = false;
+  let rescans = 0;
   let stopStaff = false;
 
   const browser = await chromium.launch();
@@ -130,6 +135,7 @@ async function runMode(mode) {
 
   async function login(email, to) {
     const ctx = await browser.newContext({
+      extraHTTPHeaders: SALON,
       baseURL: BASE,
       locale: "pt-BR",
       viewport: { width: 1280, height: 900 },
@@ -293,7 +299,9 @@ async function runMode(mode) {
       extraBrowsers.push(b);
     }
     const device = tablet ? devices["Galaxy Tab S4 landscape"] : devices["Pixel 7"];
-    const page = await (await b.newContext({ ...device, locale: "pt-BR", baseURL: BASE })).newPage();
+    const page = await (
+      await b.newContext({ ...device, locale: "pt-BR", baseURL: BASE, extraHTTPHeaders: SALON })
+    ).newPage();
     const who = `${tablet ? "tab" : "cel"}${idx}-${person.card ? cardLabel(person.card.number) : `mesa${person.table.name}`}`;
     watch(page, who);
     const requests = orderRequests(page);
@@ -386,12 +394,12 @@ async function runMode(mode) {
   }
 
   /** Segue os redirecionamentos guardando os cookies, como o navegador faz ao ler o QR code. */
-  async function scan(url) {
-    const jar = new Map();
+  async function scan(url, previous = "") {
+    const jar = new Map(previous ? previous.split("; ").map((kv) => kv.split(/=(.*)/s).slice(0, 2)) : []);
     for (let i = 0; i < 5; i++) {
       const res = await fetch(new URL(url, BASE), {
         redirect: "manual",
-        headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") },
+        headers: { ...SALON, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") },
       });
       for (const c of res.headers.getSetCookie()) {
         const [kv] = c.split(";");
@@ -420,14 +428,26 @@ async function runMode(mode) {
             : `/m/${person.table.qrToken}`,
       );
       if (!cookie) throw new Error("sem cookie");
-      const menu = await fetch(`${BASE}/cardapio`, { headers: { cookie } });
+      const menu = await fetch(`${BASE}/cardapio`, { headers: { ...SALON, cookie } });
       if (menu.status !== 200) throw new Error(`cardápio ${menu.status}`);
     } catch (e) {
       failures.push({ who, what: "abrir cardápio: " + e.message });
       if (barrier) barrier();
       return;
     }
+    const qrUrl = person.card ? `/c/${person.card.code}` : `/m/${person.table.qrToken}`;
     for (let r = 0; r < CONFIG.rounds && !stopOrdering; r++) {
+      // Na metade, o celular lê o QR code de novo, como quem passou dos 20 minutos (spec 028: a
+      // releitura conta no limite da comanda, da mesa e do IP e não pode ser barrada).
+      if (!tablet && r > 0 && r === Math.floor(CONFIG.rounds / 2)) {
+        const again = await scan(qrUrl, cookie);
+        if (again === cookie) {
+          failures.push({ who, what: "ler o QR code de novo: barrado (sem acesso novo)" });
+          break;
+        }
+        cookie = again;
+        rescans++;
+      }
       const lines = [...Array(rnd(1, 3))].map(() => {
         const p = pick(s.products);
         return { recipeId: p.id, quantity: rnd(1, 2), unitPrice: p.price, addons: [], removals: [] };
@@ -444,6 +464,7 @@ async function runMode(mode) {
         const res = await fetch(`${BASE}/cardapio`, {
           method: "POST",
           headers: {
+            ...SALON,
             cookie,
             "next-action": SUBMIT,
             accept: "text/x-component",
@@ -702,6 +723,8 @@ async function runMode(mode) {
   const report = {
     modo: mode,
     configuracao: { ...CONFIG, comandas: s.cards.length },
+    // Spec 028: todos saem do mesmo IP; leituras recusadas pelo limite viram falha acima.
+    leituras: { ipDoSalao: SALON_IP, releiturasNoMeio: rescans },
     inicio: startedAt.toISOString(),
     ...result,
     estoque: stock,
@@ -743,6 +766,7 @@ for (const r of reports)
       `envio p50 ${r.envioMs.todos.p50} ms p95 ${r.envioMs.todos.p95} ms · ` +
       `até a cozinha p50 ${r.ateACozinhaMs.p50} ms p95 ${r.ateACozinhaMs.p95} ms · ` +
       `turno R$ ${r.totalDoTurno} = contas R$ ${r.somaDasContasFechadas} · ` +
+      `${r.leituras.releiturasNoMeio} releituras do QR code no IP ${r.leituras.ipDoSalao} · ` +
       (r.problemas.length ? `PROBLEMAS: ${r.problemas.join("; ")}` : "tudo confere"),
   );
 console.log(`Relatório em ${file}. Tempo total: ${((Date.now() - t0) / 1000).toFixed(0)} s`);

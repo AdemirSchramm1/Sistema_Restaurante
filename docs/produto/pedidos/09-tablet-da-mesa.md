@@ -18,6 +18,10 @@ o tablet mostra a mensagem da mesa até ela voltar.
 O tablet guarda um cookie de 400 dias (o máximo que os navegadores guardam). Recarregar a página ou
 reiniciar o tablet volta às boas-vindas da mesma mesa, sem o gerente.
 
+Cada link aceita **até 10 aberturas por hora** (spec 028). Acima disso, o tablet já ligado àquela
+mesa continua ligado; outro aparelho vê "Muitas tentativas de ligar este tablet. Tente de novo em N
+minutos ou peça ao gerente um link novo." **Trocar link** começa uma contagem nova.
+
 ## Liberar e trocar o link
 
 | Ação | Quando | O que acontece |

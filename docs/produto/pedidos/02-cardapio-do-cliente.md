@@ -66,7 +66,32 @@ Vale para o celular pelo QR code. O tablet da mesa não tem prazo nem limite de 
   enviados continuam na cozinha.
 - Quem conta o tempo é o servidor. O envio vale até 15 segundos depois do fim (rede lenta).
 - Nova leitura no mesmo celular encerra o acesso anterior.
-- Até 10 pedidos por acesso; depois: "Chame um garçom para continuar pedindo."
+- Até 10 pedidos por acesso; depois: "Chame um garçom para continuar pedindo." Vale também com
+  dois toques ao mesmo tempo no mesmo celular: o servidor confere um envio de cada vez (spec 028).
+
+## Limite de leituras do QR code (spec 028)
+
+Para uma foto do QR code não virar uma fábrica de pedidos, cada código aceita poucas leituras novas
+por hora. Os números pensam no salão cheio de sábado à noite e ficam num lugar só, fáceis de mudar
+([ADR 0010](../../sistema/adr/0010-limite-de-requisicoes.md)):
+
+| Leitura | Limite |
+|---|---|
+| QR code da mesa | 40 leituras por hora em cada mesa |
+| QR code da comanda | 10 leituras por hora em cada comanda ([10](10-comandas.md)) |
+| Link do tablet | 10 ligações por hora em cada link ([09](09-tablet-da-mesa.md)) |
+| Do mesmo IP (mesa, comanda e tablet juntos) | 240 leituras por minuto |
+
+- Cada leitura conta, também a de quem lê de novo depois dos 20 minutos.
+- O limite por IP é alto de propósito: todo o salão no Wi-Fi do restaurante sai com o mesmo IP. Ele
+  segura robô, não cliente.
+- Passou do limite e o celular ainda tem um acesso aberto daquela mesa (ou comanda): ele volta para o
+  cardápio com o acesso que já tinha. Os outros veem: "Muitas leituras deste QR code agora. Escaneie
+  de novo em N minutos ou chame um garçom." Nada é aberto nem encerrado.
+- O garçom continua lançando pedidos para a mesa, sem limite ([08](08-lancar-pedido.md)).
+- **Trocar QR code** começa uma contagem nova: é o remédio da mesa ou comanda fotografada.
+- Com os limites, uma comanda fotografada permite no máximo 100 pedidos por hora (10 leituras × 10
+  pedidos); antes, 1.000 leituras em um minuto abriam 1.000 acessos (validação da 021, item B6.2).
 
 ## Enviar o pedido
 

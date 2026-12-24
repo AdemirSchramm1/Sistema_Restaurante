@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { serverDeps } from "@/infra/server";
 import { MENU_TABLET_COOKIE, tabletBindResponse } from "@/actions/_tablet";
+import { clientIp } from "@/actions/_client-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/t/[token]">) {
   return tabletBindResponse(serverDeps(), {
     token,
     cookie: req.cookies.get(MENU_TABLET_COOKIE)?.value ?? null,
-    ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    ip: clientIp(req.headers),
     userAgent: req.headers.get("user-agent"),
     secure: req.nextUrl.protocol === "https:",
   });

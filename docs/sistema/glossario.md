@@ -58,6 +58,7 @@
 | Vínculo do usuário com o restaurante | – | `membership` | |
 | Convite | – | `invitation` | |
 | Limite de tentativas | – | `attemptLimit`, `rate_limits` | Spec 023: contagem por e-mail ou IP numa janela fixa |
+| Limite de leituras | – | `scanLimit`, `SCAN_LIMITS`, `SCAN_LIMIT` | Spec 028: leituras de QR code por comanda, mesa, link do tablet e IP (`consumeAll`) |
 | Confirmação do e-mail | – | `emailVerified` (`users.email_verified`), `sendEmailConfirmation` | Spec 025: o dono confirma pelo link; o convite aceito já confirma |
 | E-mails de confirmação enviados | – | `email_sends` (`kind` `CONFIRMATION`), `EmailSendLog` | Só inserção; limite de 5 por endereço em 30 dias |
 | Classe de armazenamento do grupo | – | `StorageClass`: `FOOD`, `CHEMICAL`, `OTHER_NON_FOOD` | Informativa desde a 002 |

@@ -41,7 +41,8 @@ export async function submitOrder(
   if (!found.ok) return found;
 
   return deps.tenant(found.value.restaurantId, async (repos) => {
-    const loaded = await loadAccess(repos, found.value.menuAccessId);
+    // Envios em paralelo do mesmo acesso, em qualquer instância, passam um de cada vez (spec 028, US3).
+    const loaded = await loadAccess(repos, found.value.menuAccessId, { lockOrders: true });
     if (!loaded.ok) return loaded;
     const { access, settings } = loaded.value;
     const now = deps.clock.now();

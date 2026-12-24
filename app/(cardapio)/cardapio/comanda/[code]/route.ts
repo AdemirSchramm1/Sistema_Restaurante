@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { serverDeps } from "@/infra/server";
 import { MENU_ACCESS_COOKIE, cardScanResponse } from "@/actions/_qr-scan";
+import { clientIp } from "@/actions/_client-ip";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/cardapio/comanda
   return cardScanResponse(serverDeps(), {
     code,
     cookie: req.cookies.get(MENU_ACCESS_COOKIE)?.value ?? null,
-    ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    ip: clientIp(req.headers),
     userAgent: req.headers.get("user-agent"),
     secure: req.nextUrl.protocol === "https:",
   });
