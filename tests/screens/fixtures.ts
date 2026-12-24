@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test as base, type Page } from "@playwright/test";
 import { login, seedMenu, type Seeded, type SeedScenario } from "../support/seed";
+import { newScanHour } from "../support/scan-limit";
 
 /**
  * Dados fixos dos testes de tela (spec 013, contracts/screens.md). Cada processo de teste cria o
@@ -97,6 +98,7 @@ export const test = base.extend<{ asStaff: Page; asCustomer: Page; asTablet: Pag
       locale: "pt-BR",
     });
     const page = await context.newPage();
+    await newScanHour(seeded.qrPath);
     await page.goto(seeded.qrPath);
     await provide(page);
     await context.close();
