@@ -409,7 +409,7 @@ node_modules/.bin/tsx scripts/perf/carga-seed.mts comanda 2 40 | tail -1 > /tmp/
 node scripts/perf/scan-latency.mjs /tmp/mesa.json /tmp/comanda.json 3
 ```
 
-- `tests/integration/ordering/scan-limits.test.ts` conta as idas (comanda e mesa 8, tablet 6, envio
+- `tests/integration/ordering/menu-access-limits.test.ts` conta as idas (comanda e mesa 8, tablet 6, envio
   22) e falha se o limite ganhar outra.
 - `tests/integration/access/attempt-limiter.test.ts` conta 1 ida por contagem, também a primeira da
   janela (antes da 028 ela fazia uma segunda, a limpeza, no login também).

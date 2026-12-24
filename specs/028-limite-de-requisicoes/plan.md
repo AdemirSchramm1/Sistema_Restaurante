@@ -57,7 +57,7 @@ Nenhuma. A tabela, o índice de `window_started_at` e as permissões são da 002
 | Envio do pedido pelo celular | 22 | 22 |
 | Login, esqueci a senha (1ª tentativa da janela) | 2 por chave | 1 por chave |
 
-`tests/integration/ordering/scan-limits.test.ts` conta as idas; `attempt-limiter.test.ts` conta 1 ida
+`tests/integration/ordering/menu-access-limits.test.ts` conta as idas; `attempt-limiter.test.ts` conta 1 ida
 por contagem, também a primeira da janela.
 
 ## Complexity Tracking

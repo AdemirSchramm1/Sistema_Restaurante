@@ -18,7 +18,7 @@ Ordem: cada tarefa de código começa por um teste vermelho.
 
 ## Fase 2 — US1, US2 leituras
 
-- [x] T009 Testes de integração: comanda com duas instâncias, hora que acaba, Trocar QR code, recusa sem efeito, acesso aberto mantido, chave com hash, IP com duas instâncias, sem IP, mesa, tablet, respostas 429, idas ao banco (`tests/integration/ordering/scan-limits.test.ts`)
+- [x] T009 Testes de integração: comanda com duas instâncias, hora que acaba, Trocar QR code, recusa sem efeito, acesso aberto mantido, chave com hash, IP com duas instâncias, sem IP, mesa, tablet, respostas 429, idas ao banco (`tests/integration/ordering/menu-access-limits.test.ts`)
 - [x] T010 `countScan` e `keepOpenAccess` em `openCardAccess`, `openMenuAccess`, `bindTablet`; `SCAN_LIMIT`, `TABLET_LINK_LIMIT` e mensagens; `limitPage` (429 + `Retry-After`)
 - [x] T011 `tablet-bind.test.ts`: as 20 rodadas de dois aparelhos passam a ser uma por hora (40 ligações na mesma hora passam do limite)
 
