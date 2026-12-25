@@ -168,3 +168,32 @@ test("cozinha com a internet ruim: o toque que falha avisa, o que fica sem respo
   await expect(card.getByRole("alert")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * Validação da 020 (A6.1) e de 2026-12-25: sem internet, o clique no menu fazia o Next desistir da
+ * navegação no cliente e carregar a página pelo navegador, que mostrava a página de erro dele.
+ */
+test("menu sem internet: a tela fica, avisa que não trocou e troca quando a internet volta", async ({
+  page,
+}) => {
+  const s = seedMenu("plain", { tabMode: "TABLE" });
+  await login(page, s.manager, s.password);
+  await page.goto("/pedidos/mesas");
+  const errors = watchErrorPage(page);
+  const menu = page.getByRole("navigation", { name: "Menu principal" });
+  const notice = page
+    .getByRole("status")
+    .filter({ hasText: "Sem conexão. A tela não foi trocada; tente de novo quando a internet voltar." });
+
+  await page.context().setOffline(true);
+  await menu.getByRole("link", { name: "Adicionais" }).click();
+  await expect(notice).toBeVisible();
+  await expect(page).toHaveURL(/\/pedidos\/mesas$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Mesas e QR codes" })).toBeVisible();
+
+  await page.context().setOffline(false);
+  await expect(notice).toHaveCount(0);
+  await menu.getByRole("link", { name: "Adicionais" }).click();
+  await expect(page).toHaveURL(/\/pedidos\/adicionais$/);
+  expect(errors).toEqual([]);
+});
