@@ -5,9 +5,15 @@ import type { Tx } from "../db";
 import { auditLog, restaurants, users } from "../schema";
 
 export function auditRepository(tx: Tx, restaurantId: string, ids: IdGenerator, clock: Clock): AuditRepo {
-  const timezone = sql`(select ${restaurants.timezone} from ${restaurants} where ${restaurants.id} = ${restaurantId})`;
-  /** Meia-noite do dia local, no fuso do restaurante. */
-  const localMidnight = (day: SQL) => sql`(${day})::timestamp at time zone ${timezone}`;
+  /**
+   * Meia-noite do dia local, no fuso do restaurante, calculada inteira numa subconsulta. Com o RLS, uma
+   * função que não é `leakproof` (o `at time zone`) no filtro não entra na condição do índice: com o
+   * fuso lido numa subconsulta e convertido fora dela, a Auditoria lia todos os registros do
+   * restaurante (14 ms com um ano de trilha); com a subconsulta inteira, a comparação é só de datas e
+   * usa `audit_log_period` (0,3 ms; `indexes-volume.test.ts`).
+   */
+  const localMidnight = (day: SQL) =>
+    sql`(select (${day})::timestamp at time zone ${restaurants.timezone} from ${restaurants} where ${restaurants.id} = ${restaurantId})`;
   const matching = (f: AuditSearch) =>
     and(
       eq(auditLog.restaurantId, restaurantId),

@@ -52,6 +52,22 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
    Por isso `stamp-volume.test.ts` põe 3 mil contas fechadas e 6 mil pedidos entregues e roda os
    carimbos com o planejador normal (`explainingEnv(env, { realPlanner: true })`). Pedido em aberto
    tem o índice parcial `orders_active (restaurant_id) where status in ('RECEIVED','PREPARING','READY')`.
+   **Com volume e o planejador real, em toda tela principal:** `indexes-volume.test.ts` em
+   `tests/integration/performance/` (modo mesa) e em `tests/integration/comandas/` (modo Comanda) põem
+   um ano de movimento encerrado (`history.ts`: 365 turnos, 7.300 contas, 14.600 pedidos, 36.500
+   registros de auditoria) e falham se uma tabela que cresce com o uso (`GROWING_TABLES`) for lida
+   inteira. Tela nova com consulta nova entra no `indexes.test.ts` e no `indexes-volume.test.ts` do
+   modo dela. Os pagamentos e as sangrias tirados ficam de fora: são raros, e o planejador os lê
+   inteiros só enquanto custa menos que o índice (troca sozinho com uns 2.700). O que esses testes
+   acharam em 2026-12-25, e os dois jeitos de dar ao planejador a estimativa certa com o RLS:
+   - **Conta aberta: `closed_at is null` junto de `status = 'OPEN'`.** As duas dizem o mesmo
+     (`table_tabs_closed`), mas a estatística do `is null` o Postgres usa com o RLS. Sem ela, ele
+     achava metade das contas do histórico aberta e a mesa do Lançar pedido lia todos os pedidos da
+     mesa (3 a 6 ms com um ano, crescendo; 0,05 a 0,1 ms com a estimativa certa).
+   - **Função fora do filtro.** `at time zone` não é `leakproof`: com o fuso lido numa subconsulta e
+     convertido no filtro, a Auditoria não usava `audit_log_period` nem com a leitura sequencial
+     desligada (lia todos os registros do restaurante, 14 ms com um ano). A meia-noite local sai
+     pronta de uma subconsulta, e o filtro só compara datas (0,3 ms).
    `stamp-statuses.test.ts` amarra o enum `order_status`, o domínio, o índice e o carimbo: situação
    nova no enum tem de ser classificada como em aberto ou encerrada no teste, e as em aberto têm de
    estar no índice e no carimbo.

@@ -693,12 +693,15 @@ export function orderRepository(tx: Tx, restaurantId: string, ids: () => string)
     listForAccess: (menuAccessId) =>
       load(eq(orders.menuAccessId, menuAccessId), [desc(orders.submittedAt), desc(orders.number)]),
     listForTab: (tabId) => load(eq(orders.tabId, tabId), [asc(orders.submittedAt), asc(orders.number)]),
+    // `closed_at is null`: a estimativa certa das contas abertas com o RLS (veja `readOpenTabs` em
+    // billing-repository.ts); sem ela, lia todos os pedidos da mesa.
     listOpenCardsAtTable: (tableId) =>
       load(
         and(
           eq(orders.tableId, tableId),
           sql`${orders.tabId} in (select t.id from table_tabs t
-                where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and t.card_id is not null)`,
+                where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and t.closed_at is null
+                  and t.card_id is not null)`,
         ),
         [asc(orders.submittedAt), asc(orders.number)],
       ),
