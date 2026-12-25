@@ -3,6 +3,7 @@ import { signOutAction } from "@/actions/auth";
 import { serverDeps } from "@/infra/server";
 import { getShellInfo } from "@/application/shell";
 import { AppShell } from "@/components/layout/app-shell";
+import { SessionRenewal } from "@/components/layout/session-renewal";
 import { ReviewBanner } from "@/components/audit/review-banner";
 import { NoCardsBanner } from "@/components/tab-cards/no-cards-banner";
 import { can } from "@/domain/access/permissions";
@@ -25,6 +26,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       cardMode={shell.ok && shell.value.tabMode === "CARD"}
       signOut={signOutAction}
     >
+      <SessionRenewal />
       {shell.ok && shell.value.noCards && <NoCardsBanner canManage={can(ctx.roles, "card.manage")} />}
       {shell.ok && Boolean(shell.value.pendingReviewWeeks?.length) && (
         <div className="mb-4">

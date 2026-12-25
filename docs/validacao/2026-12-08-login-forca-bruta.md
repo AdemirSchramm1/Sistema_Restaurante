@@ -109,7 +109,9 @@ o Better Auth aguarda o envio (`runInBackgroundOrAwait` sem `advanced.background
 
 - Secure depende só de a URL ser https (`cookies/index.mjs`); em produção está certo.
 - Duração: 7 dias (banco: `expires_at - created_at = 7 days`), renovada a cada uso depois de 1 dia
-  (`updateAge` padrão 86400). Na prática, quem usa todo dia nunca sai.
+  (`updateAge` padrão 86400). Na prática, quem usa todo dia nunca sai. *Correção de 2026-12-25: só o
+  banco era renovado; o cookie ficava com a data do login e a pessoa saía no 7º dia. Corrigido e
+  testado, ver ADR 0003.*
 - **Redefinir a senha não derruba as outras sessões:** sessão aberta antes, senha redefinida (200),
   e a sessão antiga continuou válida (`revokeSessionsOnPasswordReset` padrão `false`).
 
