@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { PRODUCT_NAME } from "@/components/layout/brand";
+import { OfflineNavigationNotice } from "@/components/layout/offline-navigation-notice";
 import "./globals.css";
 
 /*
@@ -36,7 +37,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {children}
+        {/* Clique num link sem internet (`Link`): em toda tela, inclusive entrar e criar conta. */}
+        <OfflineNavigationNotice />
+      </body>
     </html>
   );
 }

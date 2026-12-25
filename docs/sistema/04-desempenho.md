@@ -75,6 +75,17 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     girando (`NavIcon` com `useLinkStatus`, 1 a 6 ms depois do clique). `loading.tsx` foi medido na
     020 e saiu: o React segura o conteúdo 300 ms depois de mostrar o esqueleto, e as telas que
     ficavam prontas em 64 a 122 ms passaram a 324 a 340 ms (banco a 5 ms). Veja "Carga real".
+    **Sem internet, o clique não troca de tela** (validação da 020, A6.1): quando a busca da tela
+    falha, o Next desiste da navegação no cliente e carrega o endereço pelo navegador, que mostra a
+    página de erro dele (`error.tsx` não pega esse caso). Com `navigator.onLine` falso, o `Link`
+    recusa o clique comum (botão principal, sem tecla, na mesma aba; abrir em outra aba fica com o
+    navegador) e o `OfflineNavigationNotice` do layout raiz mostra embaixo "Sem conexão. A tela não
+    foi trocada; tente de novo quando a internet voltar.", que some com a internet de volta ou 8 s
+    depois. O `onClick` de quem usa o link (fechar o menu) só roda quando a tela vai trocar. Limite:
+    Wi-Fi ligado sem internet deixa `navigator.onLine` verdadeiro, e aí o Next ainda cai na página
+    de erro; conferir a rede antes de cada clique custaria uma ida e volta a mais em toda troca de
+    tela. Não ligue `experimental.useOffline` para isso: ele reenvia sozinho as Server Actions que
+    falharam e quebra o envio incerto do garçom (validação de 2026-11-29, item 6).
 11. **Botão de operação responde no toque.** Os passos da cozinha e do garçom ("Começar preparo",
     "Pronto", "Entregue") usam `useOptimisticSteps` (`src/components/ordering/optimistic-step.tsx`):
     o pedido muda de coluna (ou some) no toque; com erro, volta e mostra o aviso. A ação que nem
