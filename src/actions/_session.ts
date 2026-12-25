@@ -7,6 +7,7 @@ import { resolveContext } from "@/application/access/resolve-context";
 import type { Origin, RequestContext } from "@/application/context";
 import type { DomainError, Result } from "@/domain/shared/result";
 import { messageFor } from "@/components/forms/error-messages";
+import { clientIp } from "./_client-ip";
 
 export type ActionError = DomainError & { message: string };
 export type ActionState<T = unknown> =
@@ -16,7 +17,7 @@ export async function requestOrigin(): Promise<Origin> {
   const h = await headers();
   return {
     channel: "web",
-    ip: h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+    ip: clientIp(h),
     userAgent: h.get("user-agent"),
   };
 }

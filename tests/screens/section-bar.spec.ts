@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { newScanHour } from "../support/scan-limit";
 import { expectNoSideScroll, expectStickyAfterScroll, expectTapTargets } from "./layout";
 import { CUSTOMER_SCREENS } from "./matrix";
 
@@ -13,6 +14,7 @@ for (const screen of CUSTOMER_SCREENS.filter((s) => s.columns === 1)) {
       locale: "pt-BR",
     });
     const page = await context.newPage();
+    await newScanHour(seeded.qrPath);
     await page.goto(seeded.qrPath);
     const bar = page.getByRole("navigation", { name: "Seções do cardápio" });
     await expect(bar.getByRole("link")).toHaveCount(8);

@@ -391,3 +391,28 @@ telas do salão o JS cresceu ~1,6 kB sem compressão e ~0,8 kB transferido (o re
 dos módulos do Turbopack), sem arquivo novo. O SDK do Sentry fica só no servidor. Tabela em
 [plan.md](../../specs/027-avisar-erros/plan.md#6-peso-do-js-nfr-001); regra em
 [09-monitoramento-de-erros.md](09-monitoramento-de-erros.md).
+
+## Resultado da 028 (limite de requisições)
+
+O limite das leituras de QR code ([ADR 0010](adr/0010-limite-de-requisicoes.md)) custa uma ida ao
+banco, por chave primária, numa consulta que conta o código e o IP juntos e faz a limpeza
+(`consumeAll`). Com o banco a 5 ms, a mediana da leitura subiu 6 a 7 ms (mesa 45 → 52 ms, comanda
+45 → 51 ms, tablet 28 → 34 ms); o envio do pedido continua com 22 idas. A carga real com todos no mesmo
+IP e releitura no meio do turno passou nos dois modos, 350 pedidos cada, sem leitura recusada. Tabelas
+em [research.md](../../specs/028-limite-de-requisicoes/research.md).
+
+```bash
+node scripts/perf/latency-proxy.mjs 5440 5432 2.5 &
+pnpm build && DATABASE_URL=postgres://app_login:app_login@localhost:5440/restaurante pnpm start &
+node_modules/.bin/tsx scripts/perf/carga-seed.mts mesa 40 0 | tail -1 > /tmp/mesa.json
+node_modules/.bin/tsx scripts/perf/carga-seed.mts comanda 2 40 | tail -1 > /tmp/comanda.json
+node scripts/perf/scan-latency.mjs /tmp/mesa.json /tmp/comanda.json 3
+```
+
+- `tests/integration/ordering/menu-access-limits.test.ts` conta as idas (comanda e mesa 8, tablet 6, envio
+  22) e falha se o limite ganhar outra.
+- `tests/integration/access/attempt-limiter.test.ts` conta 1 ida por contagem, também a primeira da
+  janela (antes da 028 ela fazia uma segunda, a limpeza, no login também).
+- A carga (`carga.mjs`) manda todos os aparelhos pelo mesmo IP (`IP_DO_SALAO`, padrão
+  `203.0.113.28`): o limite por IP é medido no pior caso, o Wi-Fi do restaurante.
+

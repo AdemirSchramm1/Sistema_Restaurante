@@ -208,9 +208,20 @@ export function menuAccessRepository(tx: Tx, restaurantId: string): MenuAccessRe
         userAgent: a.userAgent,
       });
     },
-    async get(id) {
-      const [r] = await tx.select(cols).from(menuAccesses).where(eq(menuAccesses.id, id));
-      return r ?? null;
+    async get(id, opts) {
+      // O envio (spec 028, FR-005) espera outro envio do mesmo acesso, de qualquer instância, na mesma
+      // ida: a contagem dos pedidos, na consulta seguinte, já vê o que o outro gravou. Trava
+      // consultiva, não da linha: fechar a conta e trocar o modo encerram acessos sem esperar o envio.
+      const lock = opts?.lockOrders
+        ? sql`pg_advisory_xact_lock(hashtextextended('menu_access_orders:' || ${menuAccesses.id}::text, 0))::text`
+        : sql`null`;
+      const [r] = await tx
+        .select({ ...cols, locked: lock })
+        .from(menuAccesses)
+        .where(eq(menuAccesses.id, id));
+      if (!r) return null;
+      const { locked: _, ...access } = r;
+      return access;
     },
     async end(id, at, reason) {
       await tx

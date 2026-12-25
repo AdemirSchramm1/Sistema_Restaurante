@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATTEMPT_LIMITS, attemptKey, waitMinutes } from "./attempt-limits";
+import { ATTEMPT_LIMITS, attemptKey, verdictOf, waitMinutes } from "./attempt-limits";
 
 describe("limites de tentativas (spec 023, FR-001)", () => {
   it("segue a tabela da spec", () => {
@@ -40,5 +40,22 @@ describe("minutos de espera da mensagem (spec 023, FR-002)", () => {
     expect(waitMinutes(61)).toBe(2);
     expect(waitMinutes(14 * 60 + 1)).toBe(15);
     expect(waitMinutes(0)).toBe(1);
+  });
+});
+
+describe("resultado de várias chaves (spec 028)", () => {
+  it("passa só se todas passaram; recusada, espera o maior tempo entre as recusadas", () => {
+    expect(verdictOf([{ allowed: true, retryAfterSeconds: 0 }])).toEqual({
+      allowed: true,
+      retryAfterSeconds: 0,
+    });
+    expect(
+      verdictOf([
+        { allowed: false, retryAfterSeconds: 30 },
+        { allowed: true, retryAfterSeconds: 0 },
+        { allowed: false, retryAfterSeconds: 3000 },
+      ]),
+    ).toEqual({ allowed: false, retryAfterSeconds: 3000 });
+    expect(verdictOf([])).toEqual({ allowed: true, retryAfterSeconds: 0 });
   });
 });

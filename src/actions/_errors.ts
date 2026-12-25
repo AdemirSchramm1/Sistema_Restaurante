@@ -7,6 +7,7 @@ import { scrubText } from "@/domain/monitoring/scrub";
 import type { Auth } from "@/infra/auth/auth";
 import { MENU_ACCESS_COOKIE } from "./_qr-scan";
 import { MENU_TABLET_COOKIE } from "./_tablet";
+import { clientIp } from "./_client-ip";
 
 /**
  * Monitoramento de erros do lado do Next (spec 027): o `onRequestError` de `instrumentation.ts` e a
@@ -116,7 +117,7 @@ export async function clientErrorResponse(
         reporter: ports.reporter,
         restaurant: async () => withTimeout(ports.restaurant(headers), SCOPE_TIMEOUT_MS),
       },
-      { body: await req.text(), ip: headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null },
+      { body: await req.text(), ip: clientIp(headers) },
     );
   } catch (e) {
     logFailure(e);

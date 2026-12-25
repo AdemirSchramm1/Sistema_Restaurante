@@ -134,7 +134,9 @@ O cliente lê o QR code do cartão com o celular e abre o cardápio daquela coma
 chamando pela comanda). Valem as regras do QR code da mesa ([capítulo 2](02-cardapio-do-cliente.md)):
 20 minutos fixos desde a leitura, aviso faltando 2 minutos, até 10 pedidos por leitura, uma nova
 leitura encerra a anterior e a chave "Recebendo pedidos pelo QR code" vale. **Meus pedidos** mostra
-os pedidos feitos neste celular.
+os pedidos feitos neste celular. Cada comanda aceita **até 10 leituras novas por hora**; acima disso o
+celular que ainda tem um acesso aberto dela continua pedindo, e os outros ouvem quanto esperar
+([limite de leituras](02-cardapio-do-cliente.md#limite-de-leituras-do-qr-code-spec-028)).
 
 | Situação | O celular mostra |
 |---|---|
@@ -145,6 +147,7 @@ os pedidos feitos neste celular.
 | 20 minutos acabaram | "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar." |
 | QR code da **mesa** no modo Comanda | "Use o QR code da sua comanda para pedir." |
 | QR code da **mesa** no modo Comanda sem nenhuma comanda | "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente." |
+| Mais de 10 leituras da comanda na última hora, sem acesso aberto neste celular | "Muitas leituras deste QR code agora. Escaneie de novo em N minutos ou chame um garçom." |
 
 Quem não tem o código certo recebe sempre a mesma resposta, "Comanda inválida. Chame um garçom.":
 código desconhecido, trocado, de outro restaurante ou o número da comanda no lugar do código. A
@@ -204,7 +207,10 @@ Cozinha, Garçom, Pedidos, a conta e Lançamentos do estoque mostram a origem:
   troca vem antes e o pedido é recusado sem gravar nada. O garçom e o tablet veem "O restaurante
   trocou o modo de conta. Atualize a tela e envie de novo."; o celular, a mensagem do modo novo.
 - **Mesmo cartão, duas pessoas** (foto do cartão): os pedidos caem na mesma comanda. É um risco
-  aceito pelo dono; **Trocar QR code** resolve.
+  aceito pelo dono; **Trocar QR code** resolve. Desde a spec 028 a foto rende no máximo 10 leituras
+  por hora (100 pedidos), em vez de leituras sem fim; quem fotografou pode gastar as leituras da
+  hora e o dono do cartão, sem acesso aberto, ouve "Muitas leituras…": o garçom lança o pedido e o
+  gerente troca o QR code, que começa uma contagem nova.
 - **Comanda inativada com conta aberta**: continua no Caixa até fechar; não aceita pedido novo.
 - **Cartão de outro restaurante** lido no garçom, no tablet, no caixa ou no celular: "Comanda
   inválida." (a mesma resposta do código desconhecido; nada vaza do outro restaurante).

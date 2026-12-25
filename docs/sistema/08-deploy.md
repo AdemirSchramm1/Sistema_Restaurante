@@ -341,10 +341,10 @@ manda `http` para `https`.
 5. O QR code das mesas e das comandas leva o `BETTER_AUTH_URL`. **Imprima os QR codes só depois de
    fixar o domínio final**: trocar o domínio invalida o que estiver colado nas mesas.
 
-### 8.1 Limite de tentativas atrás da Vercel (spec 023)
+### 8.1 Limite de tentativas atrás da Vercel (specs 023 e 028)
 
-O limite do login conta por IP, lido do primeiro valor do `X-Forwarded-For` (telas: `src/actions/
-_session.ts`; rota `/api/auth`: `advanced.ipAddress` em `src/infra/auth/auth.ts`). Na Vercel esse
+Os limites contam por IP, lido do primeiro valor do `X-Forwarded-For` (telas e leituras de QR code:
+`clientIp` em `src/actions/_client-ip.ts`; rota `/api/auth`: `advanced.ipAddress` em `src/infra/auth/auth.ts`). Na Vercel esse
 cabeçalho é sobrescrito com o IP real do cliente (o cliente não consegue forjar), então está certo.
 Conferir na produção, depois do deploy:
 
@@ -356,7 +356,15 @@ Conferir na produção, depois do deploy:
    um proxy, pare e avise: todos estariam no mesmo balde.
 
 Lembrete: a equipe de um restaurante costuma sair pelo mesmo IP (o Wi-Fi da casa). O limite é de 10
-senhas **erradas** em 5 minutos por IP; senha certa não conta.
+senhas **erradas** em 5 minutos por IP; senha certa não conta. As leituras de QR code (spec 028)
+contam `scanByIp:<IP>`, 240 por minuto: confira a chave do mesmo jeito depois de ler um QR code de
+mesa no celular.
+
+Fora da Vercel (servidor próprio, outro provedor), o que vale está em
+[ADR 0010](adr/0010-limite-de-requisicoes.md): o proxy da frente tem de **sobrescrever** o
+`X-Forwarded-For` com o IP de quem conectou (no nginx, `proxy_set_header X-Forwarded-For
+$remote_addr;`). Sem isso, o cliente escolhe o próprio IP e os limites por IP não valem; os limites
+por e-mail e por código de mesa, comanda ou tablet continuam valendo.
 
 ### 8.2 Cabeçalhos de segurança
 

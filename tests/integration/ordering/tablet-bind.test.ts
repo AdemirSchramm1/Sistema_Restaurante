@@ -87,6 +87,9 @@ describe("rota GET /t/{token} (spec 016, US4)", () => {
       ]);
       expect([a.status, b.status].sort()).toEqual([200, 303]);
       unwrap(await releaseTablet(env.deps, m, { tableId: t.tableId }));
+      // 40 ligações do mesmo link na mesma hora passariam do limite de 10 (spec 028): cada rodada é
+      // uma troca de aparelho, uma hora depois da outra.
+      env.clock.advance(60 * 60_000);
     }
   });
 

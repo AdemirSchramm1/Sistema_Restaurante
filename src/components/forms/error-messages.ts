@@ -121,6 +121,10 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   PHOTO_PREPARE_FAILED: "Não foi possível preparar a foto neste aparelho. Use uma foto menor que 4 MB.",
   TABLET_LINK_INVALID: "Link inválido. Chame um garçom.",
   TABLET_LINK_IN_USE: "Este link já está ligado em outro tablet. Peça ao gerente para liberar.",
+  // Spec 028: limite das leituras; com o tempo nos detalhes, a mensagem diz quanto falta.
+  SCAN_LIMIT: "Muitas leituras deste QR code agora. Espere alguns minutos ou chame um garçom.",
+  TABLET_LINK_LIMIT:
+    "Muitas tentativas de ligar este tablet. Espere alguns minutos ou peça ao gerente um link novo.",
   TABLET_RELEASED: "Este tablet foi desligado. Peça ao gerente.",
   CASH_SESSION_REQUIRED: "Abra o caixa antes de receber.",
   CASH_SESSION_ALREADY_OPEN: "O caixa já está aberto.",
@@ -190,14 +194,23 @@ function byAt(name: unknown, at: unknown, timeZone: unknown): string {
 /** "R$ 1.234,50" a partir da string decimal dos detalhes do erro. */
 const money = (v: unknown) => formatBrl(d(String(v)));
 
+/** "1 minuto", "60 minutos": a espera arredondada para cima (spec 023, FR-002). */
+const minutes = (retryAfterSeconds: number) => {
+  const n = waitMinutes(retryAfterSeconds);
+  return `${n} ${n === 1 ? "minuto" : "minutos"}`;
+};
+
 export function messageFor(error: DomainError): string {
   const base = ERROR_MESSAGES[error.code] ?? "Algo deu errado.";
   const details = error.details;
   // Limites de tentativas (spec 023, FR-002): quanto falta, em minutos.
   if (error.code === "TOO_MANY_ATTEMPTS" && typeof details?.retryAfterSeconds === "number") {
-    const n = waitMinutes(details.retryAfterSeconds);
-    return `Muitas tentativas. Tente de novo em ${n} ${n === 1 ? "minuto" : "minutos"}.`;
+    return `Muitas tentativas. Tente de novo em ${minutes(details.retryAfterSeconds)}.`;
   }
+  if (error.code === "SCAN_LIMIT" && typeof details?.retryAfterSeconds === "number")
+    return `Muitas leituras deste QR code agora. Escaneie de novo em ${minutes(details.retryAfterSeconds)} ou chame um garçom.`;
+  if (error.code === "TABLET_LINK_LIMIT" && typeof details?.retryAfterSeconds === "number")
+    return `Muitas tentativas de ligar este tablet. Tente de novo em ${minutes(details.retryAfterSeconds)} ou peça ao gerente um link novo.`;
   // Garçom (spec 015): a mesa vem no detalhe; a observação da cozinha tem o seu texto.
   if (error.code === "STAFF_TABLE_INACTIVE" && details?.tableName)
     return `A Mesa ${String(details.tableName)} foi inativada. Fale com o gerente.`;

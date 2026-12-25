@@ -37,3 +37,12 @@ export function attemptKey(limit: AttemptLimitName, subject: string | null): str
 export function waitMinutes(retryAfterSeconds: number): number {
   return Math.max(1, Math.ceil(retryAfterSeconds / MINUTE));
 }
+
+export type AttemptVerdict = { allowed: boolean; retryAfterSeconds: number };
+
+/** Várias chaves (spec 028): passa se todas passaram; recusada, espera o fim da janela mais longa entre as recusadas. */
+export function verdictOf(verdicts: readonly AttemptVerdict[]): AttemptVerdict {
+  const refused = verdicts.filter((v) => !v.allowed);
+  if (refused.length === 0) return { allowed: true, retryAfterSeconds: 0 };
+  return { allowed: false, retryAfterSeconds: Math.max(...refused.map((v) => v.retryAfterSeconds)) };
+}

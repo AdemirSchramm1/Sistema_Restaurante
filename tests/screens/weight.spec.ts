@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { newScanHour } from "../support/scan-limit";
 import { screen } from "./matrix";
 
 /**
@@ -29,6 +30,7 @@ test("40 produtos com foto no 4G lento: conteúdo em até 2 s e até 1 MB de fot
   });
   const page = await context.newPage();
   // O QR code abre o acesso e redireciona; a medida é a do cardápio já com o acesso aberto.
+  await newScanHour(seeded.qrPath);
   await page.goto(seeded.qrPath);
   await expect(page.getByRole("heading", { level: 1, name: "Mesa 12" })).toBeVisible();
   const menuUrl = page.url();
