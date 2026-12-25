@@ -8,14 +8,14 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LazyQrReader } from "@/components/qr-reader/lazy-qr-reader";
-import { messageFor } from "@/components/forms/error-messages";
+import { CARD_READING_MESSAGES } from "@/components/forms/messages/card-reading";
 import { useCardScanner } from "./card-scanner";
 
 /** A ação do servidor: achou a conta, vai para ela (não volta); senão, o porquê. */
 export type OpenCardFn = (input: CardInput) => Promise<ActionState>;
 
-const NUMBER_TEXT = messageFor({ code: "INVALID_CARD_NUMBER" });
-const NOT_A_CARD_TEXT = messageFor({ code: "NOT_A_CARD" });
+const NUMBER_TEXT = CARD_READING_MESSAGES.INVALID_CARD_NUMBER;
+const NOT_A_CARD_TEXT = CARD_READING_MESSAGES.NOT_A_CARD;
 const NO_ANSWER_TEXT = "Sem resposta do servidor. Tente de novo.";
 
 /**

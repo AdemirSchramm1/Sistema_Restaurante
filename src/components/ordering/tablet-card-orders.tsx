@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ActionResult } from "@/actions/_session";
 import type { AccessOrderView } from "@/application/ordering/menu";
 import { Button } from "@/components/ui/button";
+import { CARD_STEP_SECONDS } from "./card-step-seconds";
+import { TabletCardStep } from "./lazy-tablet-card-step";
 import { OrderList } from "./my-orders";
-import { CARD_STEP_SECONDS, TabletCardStep } from "./tablet-card-step";
 
 /** Os pedidos da conta aberta da comanda lida (spec 021, US5-7). */
 export type ListCardOrdersFn = (input: {
@@ -52,7 +53,13 @@ export function TabletCardOrders({ list }: { list: ListCardOrdersFn }) {
     <section className="grid gap-3" aria-label="Pedidos enviados">
       <h2 className="text-lg font-semibold">Pedidos enviados</h2>
       <p className="text-sm text-muted-foreground">Mostre a sua comanda para ver os pedidos dela.</p>
-      <Button type="button" variant="outline" size="lg" onClick={() => setStep("reading")}>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        // Numa transição: se a leitura ainda não chegou, a tela fica como está até ela.
+        onClick={() => startTransition(() => setStep("reading"))}
+      >
         Ver os pedidos da minha comanda
       </Button>
 

@@ -14,10 +14,10 @@ import {
   setCashierDiscountLimitAction,
   setServiceChargeRateAction,
 } from "@/actions/billing";
-import { CashierLimitForm } from "@/components/billing/discount-forms";
+import { CashierLimitForm } from "@/components/billing/cashier-limit-form";
 import { can } from "@/domain/access/permissions";
-import { OpenTabs, type OpenTabCard } from "@/components/billing/open-tabs";
-import { CardDesk } from "@/components/billing/card-desk";
+import { NoOpenTabs, OpenTabLink, OpenTabs, type OpenTabCard } from "@/components/billing/open-tabs";
+import { LazyCardDesk } from "@/components/billing/lazy-card-desk";
 import { ServiceRateForm } from "@/components/billing/service-charge";
 import { AutoRefresh } from "@/components/ordering/auto-refresh";
 import { NoAccess } from "@/components/layout/no-access";
@@ -95,7 +95,15 @@ export default async function Page({ searchParams }: PageProps<"/caixa">) {
       )}
       {closed && <Alert tone="success">{closed}</Alert>}
       {cardMode ? (
-        <CardDesk tabs={tabs} serverNow={r.value.serverNow} open={openCardTabAction} />
+        <LazyCardDesk
+          tabs={tabs.map((t) => ({
+            id: t.id,
+            cardNumber: t.card?.number ?? null,
+            link: <OpenTabLink tab={t} serverNow={r.value.serverNow} />,
+          }))}
+          empty={<NoOpenTabs cards />}
+          open={openCardTabAction}
+        />
       ) : (
         <OpenTabs serverNow={r.value.serverNow} tabs={tabs} />
       )}

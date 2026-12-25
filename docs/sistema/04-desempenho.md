@@ -90,7 +90,7 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     cartão na coluna nova, os outros toques e a atualização da tela. No limite, o cartão volta com
     "Sem resposta do servidor. O pedido pode ter mudado: a tela vai se atualizar. Confira antes de
     tocar de novo." (a ação pode ter chegado ao servidor) e a resposta que chegar depois é ignorada.
-    A `AutoRefresh` ouve esse pedido (`SCREEN_STALE_EVENT`) e também se destrava sozinha quando a
+    A `AutoRefresh` ouve esse pedido (`SCREEN_STALE_EVENT`, num arquivo só dele pela regra 13) e também se destrava sozinha quando a
     atualização passa de 15 s: confere a rede por fora da fila (`fetch` do carimbo, 5 s) e, com
     resposta, recarrega com `router.replace` do próprio endereço, porque a navegação passa na frente
     da ação presa e a descarta (`router.refresh()` ficaria na fila atrás dela). Sem resposta, não
@@ -120,6 +120,46 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     70 s): o nome do produto nas linhas dos pedidos da Cozinha, do Garçom e da conta, e a lista
     "Esgotado hoje" da cozinha (nome, prato novo ou inativado). Revalidação de 2026-12-07:
     `020-desempenho/validacao-a33-pr64.md` nos arquivos do projeto.
+13. **O navegador leva só o que a tela mostra** (validação da 021, B8.1). O Turbopack junta num
+    grupo só todos os componentes de cliente que uma página ou um layout importa: desenhar qualquer
+    um deles baixa todos, nos dois modos de conta. E só tira de um arquivo o que nenhum código do
+    navegador usa: o export que um componente de cliente usa, em qualquer tela, vai junto para toda
+    tela que importa o arquivo. Por isso:
+    - **Mensagens de erro.** O catálogo inteiro (`forms/error-messages.ts`, 16 kB) fica no servidor:
+      `messageFor` procura pelo código, então quem a importa leva todas. O componente de cliente
+      importa as mensagens da área dele (`forms/messages/`: comanda, acesso ao cardápio, foto,
+      conta) ou recebe do servidor a mensagem pronta (o envio da foto devolve `message`; o motivo do
+      modo Comanda sem comandas chega ao Lançar pedido em `noCardsMessage`). A área leva só os
+      códigos que o navegador mostra, e o texto é o mesmo do servidor (`messages.test.ts`).
+    - **O que o servidor pode desenhar, ele desenha.** A lista de contas abertas do Caixa vem pronta
+      nos dois modos: no modo Comanda, o Ler comanda recebe os cartões desenhados (`OpenTabLink`) e
+      só escolhe quais mostrar. Também as comandas da mesa no Lançar pedido (`TableCards`) e o aviso
+      de modo Comanda sem comandas, que o navegador só esconde na tela Comandas (`HiddenOn`).
+    - **O que só um modo ou um toque mostra chega por `onDemand`** (`ui/on-demand.ts`), não por
+      `next/dynamic`, cujo código (uns 4,5 kB) iria para toda tela que importa o arquivo, mesmo a que
+      nunca mostra o componente. No modo Comanda: o Ler comanda do Caixa, a leitura da comanda no
+      Lançar pedido e no tablet e os Pedidos enviados do tablet. O que o servidor desenha (o Ler
+      comanda, os Pedidos enviados) vem pronto no HTML: o servidor espera o componente, e o navegador
+      baixa o arquivo dele ao ligar a tela (uma ida e volta a mais só na primeira visita; depois, do
+      cache). O que aparece depois de um toque começa a baixar antes dele, com `preload()` (a leitura
+      da comanda, quando o carrinho ganha o primeiro item), e abre numa transição
+      (`startTransition`): já baixado, aparece no mesmo toque, sem `fallback` e sem a espera da regra
+      10; ainda a caminho, a tela fica como está até ele chegar.
+    - **Arquivo comum não guarda peça que outra tela usa.** Peça que um componente de cliente usa
+      mora num arquivo só dela quando o arquivo de origem vai para outras telas: o aviso do
+      fechamento com comanda aberta (`cash/close-warnings.ts`; `cash/format.ts` vai para o Caixa nos
+      dois modos), o evento da tela desatualizada (`screen-stale-event.ts`; a atualização automática
+      levava os passos da cozinha, 2 kB) e o limite de desconto do Caixa (`cashier-limit-form.tsx`;
+      levava o desconto da conta aberta, 6 kB). Texto que só o servidor usa pode ficar no arquivo
+      comum: ele não vai ao navegador (`billing/format.ts`).
+    - **Guardas.** `src/components/browser-code.test.ts` segue os `import` de cada arquivo
+      `"use client"`, como o empacotador, e falha se algum chega ao catálogo, usa `next/dynamic` ou
+      leva ao navegador a lista de contas abertas ou o aviso sem comandas.
+      `tests/e2e/initial-js.spec.ts` abre o Caixa, a mesa do Lançar pedido e o tablet nos dois modos,
+      cada um num navegador limpo, e procura no JS baixado textos que só a comanda, a lista de contas,
+      o catálogo ou outras telas têm. Texto de template (`${n} comandas…`) sai no JS com os acentos
+      escapados (`t\xeam`): o teste procura um trecho sem acento. Números em "JS inicial por modo de
+      conta", abaixo.
 
 ## Carga real (2026-11-29, refeita em 2026-12-09 nos dois modos de conta)
 
@@ -354,7 +394,7 @@ situação). Detalhes em
   291 ms com a CPU 4x mais lenta. Meta: menos de 1 s.
 - **JS inicial**: +19 kB sem compressão na mesa do Lançar pedido, +23 kB no Caixa e +6 kB no tablet
   (as telas da comanda, nos dois modos). O leitor de QR code e o jsQR (130 kB) só chegam quando a
-  câmera abre.
+  câmera abre. A validação (B8.1) achou mais e tirou: veja "JS inicial por modo de conta", no fim.
 
 ```bash
 node scripts/perf/comandas.mjs /tmp/comandas      # os dois restaurantes, cookies e caminhos
@@ -416,3 +456,54 @@ node scripts/perf/scan-latency.mjs /tmp/mesa.json /tmp/comanda.json 3
 - A carga (`carga.mjs`) manda todos os aparelhos pelo mesmo IP (`IP_DO_SALAO`, padrão
   `203.0.113.28`): o limite por IP é medido no pior caso, o Wi-Fi do restaurante.
 
+## JS inicial por modo de conta (validação da 021, B8.1)
+
+O JS inicial cresceu depois do 22bb69f (antes da 021) nos dois modos: o catálogo inteiro de
+mensagens ia para o navegador (16 kB) e o código da comanda ia também para o modo Conta por mesa.
+Na `main` em a8c6a0f, os dois modos baixavam o mesmo. Corrigido pela regra 13. Mesma máquina, os dois
+restaurantes de `scripts/perf/comandas.mjs`, cada tela num navegador novo, sem cache
+(`js-weight.mjs`); kB sem compressão / transferidos:
+
+| Tela | 22bb69f | `main` a8c6a0f (os dois modos) | Conta por mesa, depois | Comanda, depois |
+|---|---|---|---|---|
+| Caixa | 557,3 / 176,2 | 595,9 / 193,2 | 562,1 / 182,3 | 567,5 / 185,6 |
+| Mesa do Lançar pedido | 573,9 / 180,8 | 601,8 / 194,2 | 578,9 / 187,1 | 578,9 / 187,1 |
+| Tablet da mesa | 575,7 / 182,9 | 586,9 / 191,9 | 565,1 / 183,0 | 567,3 / 184,6 |
+
+- **O que saiu da `main`** (bundle analyzer): nas três telas, o catálogo (16,2 kB) e os passos da
+  cozinha (2,1 kB, que a atualização automática levava). No Caixa, também o Ler comanda e o que ele
+  traz (a lista das comandas, o campo, o leitor e as regras da comanda, 7,9 kB), o desconto da conta
+  aberta (6,5 kB) e o aviso sem comandas (0,6 kB). Na mesa do Lançar pedido, a leitura da comanda
+  (3,1 kB), as comandas da mesa (0,6 kB) e o aviso sem comandas com o link (0,9 kB). No tablet, a
+  leitura da comanda e os Pedidos enviados da comanda (3,9 kB).
+- **O que ainda pesa a mais que o 22bb69f no modo mesa** (pelo analyzer, 4,8 kB no Caixa e 5,0 kB na
+  mesa do Lançar pedido). Da comanda ficam 0,9 kB no Caixa e 1,5 kB na mesa do Lançar pedido: o
+  `onDemand` e o carregador de cada `import()` (0,6 a 0,7 kB), o esconder do aviso sem comandas
+  (`HiddenOn`, 0,2 kB) e, no Lançar pedido, a ligação com a leitura (a comanda escolhida, "Mesa 12 ·
+  Comanda 045", 0,8 kB). O resto entrou depois do 22bb69f e essas telas mostram: a marca e o menu
+  da identidade OrderMenu (1,1 kB), o ouvinte de erros da 027 (0,9 kB), a atualização que se destrava
+  sozinha (PR #74, 0,7 kB), o limite de desconto do caixa (024, 0,7 kB, só no Caixa) e a renumeração
+  dos módulos do Next (0,5 kB). O tablet ficou 10,6 kB abaixo.
+- **No modo Comanda**, o Caixa baixa também o Ler comanda (5,5 kB, arquivo próprio, durante o
+  carregamento; a lista vem desenhada do servidor). A leitura da comanda chega quando o carrinho
+  ganha o primeiro item: 4,0 kB no Lançar pedido e 2,9 kB no tablet. Os Pedidos enviados do tablet
+  (2,2 kB) chegam com o tablet. A câmera, só quando abre (2,6 kB + jsQR 127 kB).
+- **Transferidos** inclui o cabeçalho de cada arquivo: desde os cabeçalhos de segurança (PR #90), 690
+  bytes em vez de 379. Com 12 ou 13 arquivos, são uns 4 kB a mais que no 22bb69f sem mudar o JS. No
+  HTTP/2, como na Vercel, o cabeçalho repetido quase não pesa.
+
+```bash
+pnpm build && pnpm start &
+node scripts/perf/comandas.mjs /tmp/comandas      # os dois restaurantes; caminhos em dados.json
+# Uma tela por vez, cada uma num navegador novo (o cache de uma tela não ajuda a outra)
+node scripts/perf/js-weight.mjs http://localhost:3000 /tmp/comandas/mesa.cookie /caixa
+node scripts/perf/js-weight.mjs http://localhost:3000 /tmp/comandas/mesa.cookie /pedidos/lancar/<mesa>
+node scripts/perf/js-weight.mjs http://localhost:3000 /tmp/comandas/mesa-tablet.cookie /cardapio
+# (e o mesmo com comanda.cookie e comanda-tablet.cookie)
+# Os módulos de cada tela: o que entra no JS inicial e o que chega por import()
+pnpm next analyze --output --snapshot ramo
+pnpm next analyze export --snapshot ramo > /tmp/ramo.jsonl
+```
+
+O `next analyze` compila de novo, com outros nomes de arquivo: compare os módulos (`source_path`),
+não os arquivos, e deixe de fora os grupos que a tela não baixa (`not-found`, `global-error`).

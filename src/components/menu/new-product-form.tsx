@@ -3,7 +3,7 @@
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionError } from "@/actions/_session";
-import { messageFor } from "@/components/forms/error-messages";
+import { photoMessage } from "@/components/forms/messages/photos";
 import { fieldError } from "@/components/forms/form-error";
 import { RecipeLines, type ComponentOption } from "@/components/recipes/recipe-lines";
 import { emptyLine } from "@/components/recipes/recipe-form-values";
@@ -95,7 +95,7 @@ export function NewProductForm({
     const ready = await reduce(file);
     setPreparing(false);
     input.value = "";
-    if (!ready.ok) return setPhotoError(messageFor(ready.error));
+    if (!ready.ok) return setPhotoError(photoMessage(ready.error));
     choose({ file: ready.value, preview: URL.createObjectURL(ready.value) });
   };
 

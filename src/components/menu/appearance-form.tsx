@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent } from "react";
 import type { Appearance, AppearanceKind } from "@/application/menu/ports";
-import { messageFor } from "@/components/forms/error-messages";
+import { photoMessage } from "@/components/forms/messages/photos";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button } from "@/components/ui/button";
 import { photoSrcSet, photoUrl, type Photo } from "@/domain/menu/photo";
@@ -144,7 +144,7 @@ function AppearanceImage({
     setError(null);
     const ready = await reduce(file, browserPhotoTools, kind);
     input.value = "";
-    if (!ready.ok) return setError(messageFor(ready.error));
+    if (!ready.ok) return setError(photoMessage(ready.error));
     setDraft({ file: ready.value, preview: URL.createObjectURL(ready.value), percent: null });
   };
   const save = async (chosen: { file: Blob; preview: string }) => {
@@ -157,7 +157,7 @@ function AppearanceImage({
     });
     if (!sent.ok) {
       setDraft({ ...chosen, percent: null });
-      return setError(messageFor(sent.error));
+      return setError(sent.error.message);
     }
     discard(chosen);
     setChanged({ photo: sent.value });

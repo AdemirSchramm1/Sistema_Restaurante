@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { refreshScreenAction } from "@/actions/refresh";
 import type { StampedScreen } from "@/application/screen-stamp";
-import { SCREEN_STALE_EVENT } from "./optimistic-step";
+import { SCREEN_STALE_EVENT } from "./screen-stale-event";
 
 export const OFFLINE_REFRESH_TEXT =
   "Sem conexão. Esta tela não está atualizando; ela volta sozinha com a internet.";

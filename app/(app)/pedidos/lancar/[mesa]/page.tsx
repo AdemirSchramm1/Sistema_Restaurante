@@ -10,6 +10,7 @@ import {
 import { serverDeps } from "@/infra/server";
 import { getStaffMenu, listTableOrders } from "@/application/ordering/staff-orders";
 import { messageFor } from "@/components/forms/error-messages";
+import { TableCards } from "@/components/staff-ordering/table-cards";
 import { TableScreen } from "@/components/staff-ordering/table-screen";
 import { NoAccess } from "@/components/layout/no-access";
 import { PageHeader } from "@/components/layout/page-header";
@@ -63,6 +64,8 @@ export default async function Page({ params, searchParams }: PageProps<"/pedidos
       initialView={firstParam(sp.aba) === "pedidos" ? "orders" : "menu"}
       place={placeStaffOrderAction}
       peek={peekCardAction}
+      {...(menu.value.noCards && { noCardsMessage: messageFor({ code: "NO_CARDS" }) })}
+      {...(orders.value.cards && { tableCards: <TableCards cards={orders.value.cards} /> })}
       deliver={deliverFromTableAction}
       cancel={cancelOwnOrderAction}
     />

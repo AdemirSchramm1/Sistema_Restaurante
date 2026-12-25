@@ -26,6 +26,11 @@ function fakeXhr() {
   return xhr;
 }
 const photo = { base: "/fotos/menu/abc", widths: [300, 600] };
+/** Sem resposta que dê para ler, o navegador diz a falha do envio com a mensagem dele. */
+const FAILED = {
+  ok: false,
+  error: { code: "PHOTO_STORAGE_FAILED", message: "Não foi possível enviar a foto. Tente de novo." },
+};
 const start = () => {
   const xhr = fakeXhr();
   const progress: number[] = [];
@@ -52,10 +57,11 @@ describe("uploadPhoto", () => {
     expect(progress).toEqual([33, 100]);
   });
 
-  it("no 400 devolve o código que o servidor mandou", async () => {
+  it("no 400 devolve o código e a mensagem pronta que o servidor mandou", async () => {
     const { xhr, done } = start();
-    xhr.answer(400, JSON.stringify({ code: "PHOTO_TOO_SMALL" }));
-    expect(await done).toEqual({ ok: false, error: { code: "PHOTO_TOO_SMALL" } });
+    const message = "O logo precisa ter pelo menos 200 px no lado menor.";
+    xhr.answer(400, JSON.stringify({ code: "PHOTO_TOO_SMALL", details: { kind: "LOGO" }, message }));
+    expect(await done).toEqual({ ok: false, error: { code: "PHOTO_TOO_SMALL", message } });
   });
 
   it("resposta que não dá para ler vira falha de envio", async () => {
@@ -64,18 +70,19 @@ describe("uploadPhoto", () => {
       [413, ""],
       [400, "{}"],
       [400, "null"],
+      [400, JSON.stringify({ code: "FORBIDDEN" })],
       [200, "{}"],
     ] as const) {
       const { xhr, done } = start();
       xhr.answer(status, body);
-      expect(await done, `${status} ${body}`).toEqual({ ok: false, error: { code: "PHOTO_STORAGE_FAILED" } });
+      expect(await done, `${status} ${body}`).toEqual(FAILED);
     }
   });
 
   it("queda de rede vira falha de envio", async () => {
     const { xhr, done } = start();
     xhr.onerror!();
-    expect(await done).toEqual({ ok: false, error: { code: "PHOTO_STORAGE_FAILED" } });
+    expect(await done).toEqual(FAILED);
   });
 
   it("sem dublê, usa o XMLHttpRequest do navegador", () => {

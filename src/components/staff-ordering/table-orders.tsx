@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/components/ui/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ClipboardList } from "lucide-react";
 import type { ActionState } from "@/actions/_session";
 import type { TableOrdersView, TableOrderView } from "@/application/ordering/staff-orders";
@@ -79,7 +79,8 @@ function CancelOwn({ order, cancel }: { order: TableOrderView; cancel: FormActio
 /**
  * Pedidos da mesa (spec 015, US3, US4, US6): os pedidos da conta aberta de todas as origens, com
  * quem lançou, situação, observação, Entregue, Cancelar (o próprio, em Recebido) e Pedir de novo.
- * No modo Comanda (spec 021, US3-7): cada pedido com a comanda e a conta de cada comanda.
+ * No modo Comanda (spec 021, US3-7): cada pedido com a comanda e, em `tableCards`, a conta de cada
+ * comanda (`TableCards`, desenhado no servidor).
  */
 export function TableOrders({
   view,
@@ -89,6 +90,7 @@ export function TableOrders({
   cancel,
   onAgain,
   locked,
+  tableCards,
 }: {
   view: TableOrdersView;
   userId: string;
@@ -98,6 +100,8 @@ export function TableOrders({
   onAgain: (lines: ReorderSource[]) => void;
   /** Carrinho travado por envio sem resposta: Pedir de novo espera. */
   locked: boolean;
+  /** As comandas da mesa no modo Comanda, já desenhadas no servidor. */
+  tableCards?: ReactNode;
 }) {
   if (!view.tab && !view.cards)
     return (
@@ -107,25 +111,7 @@ export function TableOrders({
     );
   return (
     <div className="grid grid-cols-1 gap-4">
-      {view.cards && (
-        <section className="grid gap-2 rounded-xl border border-border bg-card p-4">
-          <h2 className="font-semibold">Comandas nesta mesa</h2>
-          <ul aria-label="Comandas nesta mesa" className="grid gap-2">
-            {view.cards.map((c) => (
-              <li key={c.tabId} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{`${c.label} · ${brl(c.total)}`}</span>
-                <Link
-                  href={`/caixa/${c.tabId}`}
-                  aria-label={`Ver conta da ${c.label}`}
-                  className={buttonVariants({ variant: "outline", size: "lg" })}
-                >
-                  Ver conta
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {tableCards}
       {view.tab && (
         <section
           aria-label="Conta da mesa"

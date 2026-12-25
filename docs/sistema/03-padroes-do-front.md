@@ -120,6 +120,9 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
 | Tela que se atualiza sozinha | `AutoRefresh` com `stamp` | Pergunta o carimbo antes de buscar a tela (regra 12); sem rede, avisa e não troca a tela pela página de erro do navegador. |
 | Link no meio do texto ou da tabela | `TextLink` | Nunca `<a>` ou `<Link>` com classes próprias. |
 | Qualquer link interno | `Link` de `@/components/ui/link` | O `next/link` sem pré-carga; o lint recusa importar `next/link` direto. Motivo em `04-desempenho.md` (regra 10). |
+| Componente que só um modo ou um toque mostra | `onDemand` (`src/components/ui/on-demand.ts`) | Baixa só quando a tela o mostra: `preload()` antes do toque e `startTransition` ao abrir. Nunca `next/dynamic`. Motivo em `04-desempenho.md` (regra 13). |
+| Mensagem de erro num componente de cliente | As da área, em `src/components/forms/messages/`, ou a mensagem pronta do servidor | O catálogo inteiro (`messageFor`) fica no servidor (regra 13). |
+| Aviso do casco que some numa tela | `HiddenOn` (`src/components/layout/hidden-on.tsx`) | O aviso vem desenhado do servidor; o navegador só o esconde na tela indicada. |
 | Situação curta (inativo, esgotado, atrasado) | `Badge` com `tone` | `neutral`, `primary`, `success`, `warning`, `danger`, `info`. |
 | Mensagem que pede atenção | `Alert` com `tone` | `error` vira `role="alert"`; `success` vira `role="status"`. |
 | Bloco de conteúdo | `Card`, `CardTitle` | `CardTitle` é `h2`; use `as="h3"` dentro de outro cartão. |

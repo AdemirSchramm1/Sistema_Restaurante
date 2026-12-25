@@ -3,7 +3,8 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { QrReaderProps } from "@/components/qr-reader/qr-reader";
 import type { ActionResult } from "@/actions/_session";
-import { CARD_STEP_SECONDS, TabletCardStep } from "./tablet-card-step";
+import { CARD_STEP_SECONDS } from "./card-step-seconds";
+import { TabletCardStep } from "./tablet-card-step";
 
 /** Spec 021, US5-2 e US5-4 (T044): a comanda pela câmera frontal do tablet. */
 

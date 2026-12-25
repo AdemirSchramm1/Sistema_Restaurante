@@ -2,9 +2,25 @@ import { cardLabel } from "@/domain/ordering/tab-card";
 import { d, formatBrDecimal, formatBrl } from "@/domain/shared/decimal";
 import type { DomainError, ErrorCode } from "@/domain/shared/result";
 import { waitMinutes } from "@/domain/access/attempt-limits";
+import { BILLING_MESSAGES } from "./messages/billing";
+import { CARD_READING_MESSAGES } from "./messages/card-reading";
+import { MENU_ACCESS_MESSAGES } from "./messages/menu-access";
+import { PHOTO_MESSAGES, photoMessage } from "./messages/photos";
 
-/** Texto em pt-BR de cada código de erro (contracts/use-cases.md). */
-export const ERROR_MESSAGES: Record<ErrorCode, string> = {
+/**
+ * Catálogo das mensagens de erro, só para o servidor (validação da 021, B8.1): são uns 16 kB, e o
+ * empacotador não separa um módulo por export, então um componente de cliente que importasse daqui
+ * levaria todas. Ele usa as mensagens da área dele (`messages/`), que também entram aqui, ou recebe
+ * do servidor a mensagem pronta (`browser-messages.test.ts` confere).
+ */
+type BrowserCode =
+  | keyof typeof BILLING_MESSAGES
+  | keyof typeof CARD_READING_MESSAGES
+  | keyof typeof MENU_ACCESS_MESSAGES
+  | keyof typeof PHOTO_MESSAGES;
+
+/** O que só o servidor diz; cada código numa área só (o tipo recusa repetir um de `messages/`). */
+const SERVER_MESSAGES: Omit<Record<ErrorCode, string>, BrowserCode> = {
   UNAUTHENTICATED: "Sua sessão expirou. Entre novamente.",
   FORBIDDEN: "Você não tem permissão para esta ação.",
   NOT_FOUND: "Registro não encontrado.",
@@ -79,8 +95,6 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TABLE_NAME_IN_USE: "Já existe uma mesa com esse nome.",
   INVALID_RANGE: "Use números de 1 a 999, o primeiro menor que o último, até 200 mesas de uma vez.",
   ACCESS_EXPIRED: "Seu tempo acabou. Escaneie o QR code da mesa de novo para continuar.",
-  TABLE_INACTIVE: "Esta mesa não está recebendo pedidos. Chame um garçom.",
-  ORDERING_PAUSED: "O restaurante não está recebendo pedidos agora. Chame um garçom.",
   ACCESS_ORDER_LIMIT: "Chame um garçom para continuar pedindo.",
   EMPTY_ORDER: "Adicione pelo menos um produto ao pedido.",
   TOO_MANY_LINES: "O pedido pode ter até 30 linhas. Envie o resto num novo pedido.",
@@ -100,7 +114,6 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   DUPLICATE_OPTION: "Esta opção já está na lista.",
   TOO_MANY_OPTIONS: "Use até 10 adicionais e 10 itens para tirar por produto.",
   INVALID_RATE: "A taxa de serviço precisa ser de 0% a 20%, com até 2 casas (ex.: 10 ou 12,5).",
-  INVALID_PEOPLE: "Divida por 2 a 20 pessoas.",
   PAYMENT_EXCEEDS_REMAINING: "O valor passa do que falta pagar.",
   RECEIVED_TOO_LOW: "O valor recebido em dinheiro é menor que o valor do pagamento.",
   REMAINING_NOT_ZERO: "Ainda falta pagar.",
@@ -114,18 +127,11 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TABLE_HAS_OPEN_TAB: "A mesa já tem outra conta aberta. Feche-a antes.",
   INGREDIENTS_USED_REQUIRED: "Diga se os ingredientes já foram usados.",
   REVERSE_VIA_ORDER: "Esta saída veio de um pedido. Para desfazer, cancele o pedido na cozinha.",
-  PHOTO_TYPE: "Use uma foto JPG, PNG ou WebP.",
-  PHOTO_TOO_BIG: "A foto pode ter até 10 MB.",
-  PHOTO_TOO_SMALL: "Essa foto é pequena e vai ficar borrada no cardápio. Use uma foto de pelo menos 600 px.",
-  PHOTO_STORAGE_FAILED: "Não foi possível enviar a foto. Tente de novo.",
-  PHOTO_PREPARE_FAILED: "Não foi possível preparar a foto neste aparelho. Use uma foto menor que 4 MB.",
-  TABLET_LINK_INVALID: "Link inválido. Chame um garçom.",
   TABLET_LINK_IN_USE: "Este link já está ligado em outro tablet. Peça ao gerente para liberar.",
   // Spec 028: limite das leituras; com o tempo nos detalhes, a mensagem diz quanto falta.
   SCAN_LIMIT: "Muitas leituras deste QR code agora. Espere alguns minutos ou chame um garçom.",
   TABLET_LINK_LIMIT:
     "Muitas tentativas de ligar este tablet. Espere alguns minutos ou peça ao gerente um link novo.",
-  TABLET_RELEASED: "Este tablet foi desligado. Peça ao gerente.",
   CASH_SESSION_REQUIRED: "Abra o caixa antes de receber.",
   CASH_SESSION_ALREADY_OPEN: "O caixa já está aberto.",
   CASH_SESSION_ALREADY_CLOSED: "O caixa já foi fechado.",
@@ -142,10 +148,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   KITCHEN_STARTED: "A cozinha já começou. Peça ao chef ou ao gerente para cancelar.",
   REQUEST_REUSED: "Este envio já foi usado para outro pedido. Confira em Pedidos da mesa.",
   INVALID_CARD_RANGE: "Use números de 1 a 9999, o primeiro menor que o último, até 500 comandas de uma vez.",
-  INVALID_CARD_NUMBER: "Digite o número da comanda, de 1 a 9999.",
   OPEN_TABS_EXIST: "Feche todas as contas antes de trocar o modo.",
   TAB_MODE_CHANGED: "O restaurante trocou o modo de conta. Atualize a tela e envie de novo.",
-  NOT_A_CARD: "Este QR code não é de uma comanda.",
   CARD_INVALID: "Comanda inválida.",
   CARD_NOT_FOUND: "Não existe essa comanda.",
   CARD_INACTIVE: "Esta comanda está inativa. Use outra comanda.",
@@ -159,7 +163,6 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   CARD_QR_EXPIRED: "Seu tempo acabou. Escaneie o QR code da comanda de novo para continuar.",
   NO_CARDS:
     "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.",
-  NO_CARDS_CUSTOMER: "O restaurante ainda não tem comandas e não está recebendo pedidos. Chame o gerente.",
   INVALID_DISCOUNT: "Digite um desconto maior que zero, com até 2 casas. Em %, até 100.",
   DISCOUNT_ABOVE_BASE: "O desconto passa do valor da conta.",
   DISCOUNT_LIMIT: "Passou do limite do caixa. Chame o gerente.",
@@ -168,6 +171,15 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   COURTESY_EXISTS: "Este item já tem cortesia. Tire a cortesia para dar de novo.",
   ORDER_CANCELLED: "Este pedido foi cancelado.",
   PAID_ABOVE_TOTAL: "Já foi pago mais do que a conta ficaria. Tire um pagamento antes.",
+};
+
+/** Texto em pt-BR de cada código de erro (contracts/use-cases.md). */
+export const ERROR_MESSAGES: Record<ErrorCode, string> = {
+  ...SERVER_MESSAGES,
+  ...BILLING_MESSAGES,
+  ...CARD_READING_MESSAGES,
+  ...MENU_ACCESS_MESSAGES,
+  ...PHOTO_MESSAGES,
 };
 
 /** Caixa do dia (spec 014): o mesmo código com o detalhe de qual ação pediu o caixa aberto. */
@@ -217,10 +229,7 @@ export function messageFor(error: DomainError): string {
   if (error.code === "NOTE_TOO_LONG" && error.field?.endsWith("kitchenNote"))
     return "A observação passa de 140 letras.";
   // Aparência do cardápio (spec 016): logo e capa têm mínimos próprios.
-  if (error.code === "PHOTO_TOO_SMALL" && details?.kind === "LOGO")
-    return "O logo precisa ter pelo menos 200 px no lado menor.";
-  if (error.code === "PHOTO_TOO_SMALL" && details?.kind === "COVER")
-    return "A foto de capa precisa ter pelo menos 1200 px de largura.";
+  if (error.code === "PHOTO_TOO_SMALL") return photoMessage(error);
   if (error.code === "CASH_SESSION_REQUIRED") return CASH_REQUIRED[String(details?.action)] ?? base;
   if (error.code === "NOTE_REQUIRED") return NOTE_REQUIRED[String(details?.reason)] ?? base;
   if (error.code === "CASH_SESSION_ALREADY_OPEN" && details?.openedAt)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ActionResult } from "@/actions/_session";
 import type { SubmitOrderResult } from "@/application/ordering/submit-order";
@@ -21,7 +21,8 @@ import {
 } from "./cart-state";
 import { brl } from "./format";
 import { LineChanges } from "./line-changes";
-import { CARD_STEP_SECONDS, TabletCardStep } from "./tablet-card-step";
+import { CARD_STEP_SECONDS } from "./card-step-seconds";
+import { TabletCardStep } from "./lazy-tablet-card-step";
 
 export type SubmitInput = {
   clientRequestId: string;
@@ -97,15 +98,27 @@ export function Cart({
   };
   const total = cartTotal(lines);
 
+  // Tablet no modo Comanda: com o primeiro item no carrinho, a leitura da comanda começa a baixar.
+  const filled = lines.length > 0;
+  const cardMode = card !== undefined;
+  useEffect(() => {
+    if (cardMode && filled) void TabletCardStep.preload();
+  }, [cardMode, filled]);
+
   const open = () => {
     requestId.current ??= newId();
-    // Um envio novo lê a comanda de novo; o envio sem resposta continua na comanda dele.
-    if (!locked) {
-      setMessages([]);
-      setChosen(null);
-    }
-    setSent(null);
-    setConfirming(true);
+    const show = () => {
+      // Um envio novo lê a comanda de novo; o envio sem resposta continua na comanda dele.
+      if (!locked) {
+        setMessages([]);
+        setChosen(null);
+      }
+      setSent(null);
+      setConfirming(true);
+    };
+    // No modo Comanda, numa transição: se a leitura ainda não chegou, o carrinho fica como está até ela.
+    if (card) startTransition(show);
+    else show();
   };
 
   // 60 s na pergunta sem tocar em nada: volta ao carrinho, e o próximo envio lê a comanda de novo.

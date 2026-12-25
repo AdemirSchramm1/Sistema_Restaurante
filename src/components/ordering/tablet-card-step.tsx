@@ -3,13 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/actions/_session";
 import { cardCodeFromScan } from "@/domain/ordering/tab-card";
-import { messageFor } from "@/components/forms/error-messages";
+import { CARD_READING_MESSAGES } from "@/components/forms/messages/card-reading";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LazyQrReader } from "@/components/qr-reader/lazy-qr-reader";
-
-/** Sem leitura por este tempo, a etapa fecha e volta para onde estava (spec 021, US5-4). */
-export const CARD_STEP_SECONDS = 60;
+import { CARD_STEP_SECONDS } from "./card-step-seconds";
 
 const NO_ANSWER_TEXT = "Sem resposta do restaurante. Tente de novo.";
 
@@ -59,7 +57,7 @@ export function TabletCardStep<T>({
   const onScan = async (text: string) => {
     setCamera(false);
     const code = cardCodeFromScan(text);
-    if (!code.ok) return setMessage(messageFor(code.error));
+    if (!code.ok) return setMessage(CARD_READING_MESSAGES.NOT_A_CARD);
     setBusy(true);
     const r = await check({ code: code.value }).catch(() => null);
     // Quem saiu antes da resposta não recebe a comanda.

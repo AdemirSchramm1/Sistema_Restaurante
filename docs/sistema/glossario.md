@@ -159,7 +159,7 @@
 | Leitor de QR code | – | `QrReader`, `LazyQrReader`, `loadDecoder` (`decode-frame.ts`) | Um componente para garçom, tablet e caixa; `BarcodeDetector` ou jsQR, carregado só quando a câmera abre |
 | Celular pela comanda | – | `openCardAccess` (acesso `QR` com `card_id`) | As regras do acesso de 20 minutos da 009, sem mesa |
 | Permissões da comanda | – | `card.manage`, `tab.mode` | Só gerente. Lançar na comanda segue `order.place`; receber, as permissões da conta |
-| Recusas da comanda | – | `CARD_INVALID`, `CARD_NOT_FOUND`, `CARD_INACTIVE`, `CARD_FREE`, `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `NOT_A_CARD`, `INVALID_CARD_RANGE`, `INVALID_CARD_NUMBER` | Mensagens em `src/components/forms/error-messages.ts` |
+| Recusas da comanda | – | `CARD_INVALID`, `CARD_NOT_FOUND`, `CARD_INACTIVE`, `CARD_FREE`, `CARD_HAS_OPEN_TAB`, `CARD_TAB_CLOSED`, `NOT_A_CARD`, `INVALID_CARD_RANGE`, `INVALID_CARD_NUMBER` | Mensagens em `src/components/forms/error-messages.ts`; `NOT_A_CARD` e `INVALID_CARD_NUMBER`, que o navegador confere, em `forms/messages/card-reading.ts` |
 | Recusas do modo | – | `OPEN_TABS_EXIST`, `TAB_MODE_CHANGED`, `CARD_MODE` (QR code da mesa no modo Comanda), `CARD_MODE_OFF` (QR code da comanda no modo mesa) | |
 | Recusas do celular pela comanda | – | `CARD_QR_INVALID`, `CARD_QR_INACTIVE`, `CARD_QR_EXPIRED` | As mesmas situações com o texto para quem está com o cartão na mão ("Chame um garçom.") |
 | Monitoramento de erros | – | `ErrorReport`, `ErrorReporter`, `reportRequestError`, `reportClientError` | Spec 027: erro do servidor e do navegador vai limpo para o Sentry; `kind` é o tipo (`action`, `route`, `render`, `proxy`, `browser`) e `screen` a tela |

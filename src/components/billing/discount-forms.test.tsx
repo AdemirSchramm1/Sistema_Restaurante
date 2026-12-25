@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
-import { CashierLimitForm, CourtesyControl, DiscountPanel, discountPreview } from "./discount-forms";
+import { CourtesyControl, DiscountPanel, discountPreview } from "./discount-forms";
 
 afterEach(cleanup);
 
@@ -212,23 +212,6 @@ describe("desconto da conta (spec 024, US2)", () => {
     expect(
       await screen.findByText("O caixa pode dar até 10% desta conta (R$ 7,70). Chame o gerente."),
     ).toBeTruthy();
-  });
-});
-
-describe("limite do caixa (spec 024, US3)", () => {
-  it("mostra o limite atual e envia o novo", async () => {
-    const s = spy();
-    render(<CashierLimitForm limit="10.00" version={3} action={s.action} />);
-    const input = screen.getByLabelText("Desconto máximo do caixa (%)") as HTMLInputElement;
-    expect(input.value).toBe("10");
-    expect(
-      screen.getByText(
-        "Cortesias e desconto somados, em % da conta. 0 = o caixa não dá desconto nem cortesia.",
-      ),
-    ).toBeTruthy();
-    fireEvent.change(input, { target: { value: "12,5" } });
-    await click("Salvar limite");
-    expect(s.calls).toEqual([{ version: "3", limit: "12,5" }]);
   });
 });
 

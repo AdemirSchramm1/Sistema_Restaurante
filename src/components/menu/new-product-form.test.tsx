@@ -5,6 +5,7 @@ import type { ActionState } from "@/actions/_session";
 import type { Photo } from "@/domain/menu/photo";
 import { err, ok, type Result } from "@/domain/shared/result";
 import { NewProductForm } from "./new-product-form";
+import type { UploadResult } from "./upload-photo";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -46,7 +47,7 @@ function setup({
 }: { answer?: ActionState; check?: Result<Blob>; reduce?: () => Promise<Result<Blob>> } = {}) {
   const sent: Record<string, FormDataEntryValue>[] = [];
   const saving = deferred<ActionState>();
-  const sending = deferred<Result<Photo>>();
+  const sending = deferred<UploadResult>();
   const uploads: { recipeId: string; file: Blob }[] = [];
   let progress = (_p: number) => undefined as void;
   render(
@@ -70,7 +71,7 @@ function setup({
     uploads,
     progress: (p: number) => act(() => progress(p)),
     saved: () => act(async () => saving.resolve(answer)),
-    photoAnswer: (r: Result<Photo>) => act(async () => sending.resolve(r)),
+    photoAnswer: (r: UploadResult) => act(async () => sending.resolve(r)),
   };
 }
 const fill = (label: string, value: string) =>
@@ -179,7 +180,10 @@ describe("produto novo do Cardápio", () => {
     await choosePhoto();
     await submit();
     await saved();
-    await photoAnswer(err("PHOTO_STORAGE_FAILED"));
+    await photoAnswer({
+      ok: false,
+      error: { code: "PHOTO_STORAGE_FAILED", message: "Não foi possível enviar a foto." },
+    });
     expect(push).toHaveBeenCalledTimes(1);
     expect(push).toHaveBeenCalledWith("/pedidos/cardapio/p9?foto=falhou");
   });
