@@ -72,6 +72,19 @@ describe("rota /api/auth (spec 023, US4)", () => {
     );
     expect(rows[0].n).toBe(1);
   });
+
+  it("a leitura da sessão (renovação que o casco chama ao abrir a tela) não conta no limite nem grava no banco", async () => {
+    const deps = instance(testDb());
+    const who = ip();
+    const statuses = new Set<number>();
+    for (let i = 0; i < 70; i++) statuses.add((await call(deps, "GET", "/get-session", who)).status);
+    expect([...statuses]).toEqual([200]);
+    const { rows } = await ownerTestDb().$client.query(
+      "select count(*)::int as n from rate_limits where key like $1",
+      [`auth:${who}|%`],
+    );
+    expect(rows[0].n).toBe(0);
+  });
 });
 
 describe("redefinir a senha (spec 023, US2)", () => {
