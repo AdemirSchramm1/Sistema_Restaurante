@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { describe, it, expect } from "vitest";
 import { ownerTestDb, testEnv } from "../harness";
 import { tableWithQr, scan, unwrap } from "../ordering/fixtures";
@@ -16,7 +17,8 @@ import { d, Decimal } from "../../../src/domain/shared/decimal";
  * (pedido, entrega, cancelamento, pagamento parcial ou dividido, pagamento tirado, taxa tirada e
  * posta de volta, conta fechada e reaberta, sangria, reforço, troca de turno) e, a cada 10 operações,
  * os livros conferidos contra as linhas do banco. As sementes são fixas: a mesma semente faz sempre
- * o mesmo dia, então uma falha se repete.
+ * o mesmo dia, então uma falha se repete. Por isso toda consulta de onde o sorteio escolhe tem
+ * `order by`: sem ele, a ordem das linhas muda com o plano e com o que outros testes gravam.
  */
 
 const DAY = "2026-10-31";
@@ -47,11 +49,27 @@ const EXPECTED_REFUSALS = new Set([
   "CASH_SESSION_REQUIRED",
 ]);
 
-async function simulate(seed: number, steps: number) {
+/**
+ * `planner: "index"` lê as linhas do sorteio com o planejador proibido de varrer a tabela inteira:
+ * outra ordem física das linhas, como a que o banco da CI devolve quando outros testes gravam ao mesmo
+ * tempo. O dia sorteado não pode depender disso.
+ */
+async function simulate(seed: number, steps: number, planner: "real" | "index" = "real") {
+  const client = await db().connect();
+  try {
+    if (planner === "index") await client.query("set enable_seqscan = off");
+    return await simulateWith(client, seed, steps);
+  } finally {
+    await client.query("reset enable_seqscan");
+    client.release();
+  }
+}
+
+async function simulateWith(client: PoolClient, seed: number, steps: number) {
   const env = testEnv();
   const s = await cashScenario(env);
   const r = random(seed);
-  await db().query("update restaurants set service_charge_rate = $2 where id = $1", [
+  await client.query("update restaurants set service_charge_rate = $2 where id = $1", [
     s.m.restaurantId,
     r.pick(["10", "12.5", "13"]),
   ]);
@@ -73,9 +91,10 @@ async function simulate(seed: number, steps: number) {
 
   const openTabs = async () =>
     (
-      await db().query("select id, table_id from table_tabs where restaurant_id = $1 and status = 'OPEN'", [
-        s.m.restaurantId,
-      ])
+      await client.query(
+        "select id, table_id from table_tabs where restaurant_id = $1 and status = 'OPEN' order by opened_at, id",
+        [s.m.restaurantId],
+      )
     ).rows as { id: string; table_id: string }[];
   const amountUpTo = (max: Decimal) => {
     // Às vezes tudo, às vezes metade, às vezes um valor quebrado.
@@ -105,8 +124,8 @@ async function simulate(seed: number, steps: number) {
     } else if (op < 30) {
       // Cancela um pedido que ainda não saiu (pode já ter pagamento: fica pago a mais).
       const pending = (
-        await db().query(
-          "select id, status from orders where restaurant_id = $1 and status in ('RECEIVED', 'PREPARING', 'READY')",
+        await client.query(
+          "select id, status from orders where restaurant_id = $1 and status in ('RECEIVED', 'PREPARING', 'READY') order by number",
           [s.m.restaurantId],
         )
       ).rows as { id: string; status: string }[];
@@ -125,9 +144,10 @@ async function simulate(seed: number, steps: number) {
     } else if (op < 35) {
       // Entrega o que estiver pendente.
       const pending = (
-        await db().query("select id from orders where restaurant_id = $1 and status = 'RECEIVED'", [
-          s.m.restaurantId,
-        ])
+        await client.query(
+          "select id from orders where restaurant_id = $1 and status = 'RECEIVED' order by number",
+          [s.m.restaurantId],
+        )
       ).rows as { id: string }[];
       for (const o of pending) await s.deliver(o.id);
       log.push(`entregar ${pending.length}`);
@@ -180,9 +200,10 @@ async function simulate(seed: number, steps: number) {
     } else if (op < 88) {
       // Gerente reabre uma conta fechada (se a mesa não abriu outra).
       const closed = (
-        await db().query(
+        await client.query(
           `select t.id from table_tabs t where t.restaurant_id = $1 and t.status = 'CLOSED'
-              and not exists (select 1 from table_tabs o where o.table_id = t.table_id and o.status = 'OPEN')`,
+              and not exists (select 1 from table_tabs o where o.table_id = t.table_id and o.status = 'OPEN')
+            order by t.closed_at, t.id`,
           [s.m.restaurantId],
         )
       ).rows as { id: string }[];
@@ -246,4 +267,12 @@ describe("o dinheiro sempre bate com operações sorteadas (validação, item 2)
     },
     120_000,
   );
+
+  // Na CI (PR #97) a semente 4 fez outro dia, sem nenhum cancelamento: o sorteio escolhia entre linhas
+  // que o banco devolvia sem ordem definida.
+  it("a mesma semente faz o mesmo dia, em qualquer ordem física das linhas", async () => {
+    const real = await simulate(4, 120);
+    const index = await simulate(4, 120, "index");
+    expect(index.log).toEqual(real.log);
+  }, 120_000);
 });

@@ -174,6 +174,10 @@ Use o componente do padrão antes de escrever classes. Todos estão em `src/comp
   `inert` enquanto ela está aberta, para o foco e a leitura de tela não saírem dela (ver a
   conferência do pedido em `cart.tsx`).
 - **Impressão**: `.no-print` some na impressão; a conta da mesa usa `.tab-print` (80 mm ou A4).
+  Tudo do casco que não é conteúdo leva `.no-print`, inclusive o que fica fora da tela: o link
+  "Pular para o conteúdo" é `fixed` e, quando a folha passa de uma página, o Chromium o imprimia
+  em cada página (validação da 021, B2.6). Quem garante é `tests/e2e/print.spec.ts`, que imprime
+  cada folha em PDF de 80 mm e lê o texto do PDF.
 
 ## Como mudar o padrão
 
