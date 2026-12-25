@@ -128,6 +128,10 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
   /**
    * Contas abertas com os pedidos (situação e total) e os pagamentos de cada uma numa consulta
    * (spec 020): o Caixa, o Lançar pedido e a mesa do Lançar pedido. Antes eram 3 idas em série.
+   * `closed_at is null` repete `status = 'OPEN'` (`table_tabs_closed`) só para o planejador: com o RLS
+   * ele ignora a estatística do enum e acha que metade das contas do histórico está aberta; a do
+   * `is null` ele usa. Sem isso, a mesa do Lançar pedido lia todos os pedidos da mesa
+   * (`indexes-volume.test.ts`).
    */
   async function readOpenTabs(where: SQL, order: SQL): Promise<OpenTabRow[]> {
     // A conta é da mesa ou da comanda; cada pedido diz a mesa onde foi feito (spec 021).
@@ -153,7 +157,7 @@ export function tabRepository(tx: Tx, restaurantId: string, ids: () => string): 
         from ${tableTabs} t
         left join ${diningTables} d on d.id = t.table_id
         left join ${tabCards} c on c.id = t.card_id
-       where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and ${where}
+       where t.restaurant_id = ${restaurantId} and t.status = 'OPEN' and t.closed_at is null and ${where}
        ${order}`);
     return (
       r.rows as {
