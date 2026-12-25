@@ -182,6 +182,33 @@ describe("atualização automática que pergunta antes (spec 020, US4)", () => {
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
+  /**
+   * Validação de 2026-12-06 (A3.4): medido parado, o Caixa buscava a tela inteira a cada 70 s e a
+   * Cozinha a cada 60 a 65 s. A conta começava quando a resposta chegava, e o tique de 60 s via
+   * 59,x s e passava a vez. Aqui a pergunta e a atualização demoram como num servidor de verdade.
+   */
+  const fullRefreshTimes = async (seconds: number, screenName: "caixa" | "cozinha") => {
+    const at: number[] = [];
+    const start = Date.now();
+    answer = () =>
+      new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify({ stamp }))), 40));
+    refresh.mockImplementation(() => {
+      at.push(Date.now() - start);
+      return new Promise<void>((r) => setTimeout(r, 800));
+    });
+    render(<AutoRefresh seconds={seconds} stamp={screenName} />);
+    await advance(191_000);
+    return at.map((ms) => Math.floor(ms / 1000));
+  };
+
+  it("sem mudança, o Caixa (a cada 10 s) busca a tela inteira a cada 60 s, mesmo com resposta demorada", async () => {
+    expect(await fullRefreshTimes(10, "caixa")).toEqual([10, 70, 130, 190]);
+  });
+
+  it("sem mudança, a Cozinha (a cada 5 s) busca a tela inteira a cada 60 s, mesmo com resposta demorada", async () => {
+    expect(await fullRefreshTimes(5, "cozinha")).toEqual([5, 65, 125, 185]);
+  });
+
   it("a conta pergunta pelo id dela", async () => {
     render(<AutoRefresh seconds={10} stamp="conta" stampId="0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b" />);
     await advance(10_000);
