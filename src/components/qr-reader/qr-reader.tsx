@@ -75,6 +75,12 @@ export function QrReader({
       stream?.getTracks().forEach((t) => t.stop());
       stream = null;
     };
+    /** Fim da leitura (lida, desistência ou saída da tela): para a câmera e solta o worker. */
+    const finish = () => {
+      wanted = false;
+      stop();
+      decoder?.close?.();
+    };
 
     const tick = async () => {
       const video = videoRef.current!;
@@ -94,14 +100,12 @@ export function QrReader({
         }
         if (!running) return;
         if (text) {
-          wanted = false;
-          stop();
+          finish();
           readRef.current(text);
           return;
         }
         if (errors >= MAX_ERRORS) {
-          wanted = false;
-          stop();
+          finish();
           setFailure("DECODER");
           return;
         }
@@ -119,6 +123,8 @@ export function QrReader({
           decoder ?? loadDecoder(),
         ]);
         decoder = decode;
+        // Saiu da tela enquanto a câmera ligava: o decodificador que chegou não vai ser usado.
+        if (!wanted) decode.close?.();
         // Saiu da tela ou a aba sumiu enquanto a câmera ligava.
         if (!running) return media.getTracks().forEach((t) => t.stop());
         stream = media;
@@ -136,9 +142,8 @@ export function QrReader({
     document.addEventListener("visibilitychange", onVisibility);
     void start();
     return () => {
-      wanted = false;
       document.removeEventListener("visibilitychange", onVisibility);
-      stop();
+      finish();
     };
   }, [facingMode, loadDecoder]);
 
