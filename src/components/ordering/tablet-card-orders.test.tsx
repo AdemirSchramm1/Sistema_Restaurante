@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { QrReaderProps } from "@/components/qr-reader/qr-reader";
 import type { AccessOrderView } from "@/application/ordering/menu";
 import { TabletCardOrders, type ListCardOrdersFn } from "./tablet-card-orders";
-import { CARD_STEP_SECONDS } from "./tablet-card-step";
+import { CARD_STEP_SECONDS } from "./card-step-seconds";
 
 /** Spec 021, clarify Q1 (T044): "Pedidos enviados" do tablet no modo Comanda, pela leitura. */
 
@@ -31,7 +31,19 @@ const order = (number: number, total: string, productName: string): AccessOrderV
 });
 const listing = (orders: AccessOrderView[], label = "Comanda 045") =>
   vi.fn<ListCardOrdersFn>().mockResolvedValue({ ok: true, data: { label, orders }, at: 1 });
-const open = () => fireEvent.click(screen.getByRole("button", { name: "Ver os pedidos da minha comanda" }));
+const tap = () =>
+  act(async () => fireEvent.click(screen.getByRole("button", { name: "Ver os pedidos da minha comanda" })));
+/** A leitura da comanda chega por `import()` (validação da 021, B8.1): a tela espera por ela. */
+const open = async () => {
+  await tap();
+  return screen.findByRole("heading", { name: "Mostre o QR code da sua comanda para ver os pedidos" });
+};
+/** Com a leitura já baixada, o relógio falso conta só os 60 s. */
+const warmUp = async () => {
+  render(<TabletCardOrders list={listing([])} />);
+  await open();
+  cleanup();
+};
 const read = () => act(async () => reader.props!.onRead(`https://restaurante.app/c/${CODE}`));
 
 describe("Pedidos enviados no modo Comanda (spec 021, US5-7)", () => {
@@ -46,11 +58,8 @@ describe("Pedidos enviados no modo Comanda (spec 021, US5-7)", () => {
   it("lida a comanda, mostra só os pedidos da conta aberta dela; Voltar ao cardápio fecha", async () => {
     const list = listing([order(12, "34.00", "X-Burger"), order(9, "18.00", "Suco")]);
     render(<TabletCardOrders list={list} />);
-    open();
-    const reading = screen.getByRole("dialog", { name: "Leia a sua comanda" });
-    expect(
-      within(reading).getByRole("heading", { name: "Mostre o QR code da sua comanda para ver os pedidos" }),
-    ).toBeTruthy();
+    const title = await open();
+    expect(screen.getByRole("dialog", { name: "Leia a sua comanda" }).contains(title)).toBe(true);
     expect(reader.props?.facingMode).toBe("user");
     await read();
     expect(list).toHaveBeenCalledWith({ code: CODE });
@@ -71,25 +80,26 @@ describe("Pedidos enviados no modo Comanda (spec 021, US5-7)", () => {
 
   it("comanda sem conta aberta: diz que não há pedidos", async () => {
     render(<TabletCardOrders list={listing([], "Comanda 047")} />);
-    open();
+    await open();
     await read();
     const shown = screen.getByRole("dialog", { name: "Pedidos da Comanda 047" });
     expect(within(shown).getByText("Nenhum pedido aberto nesta comanda.")).toBeTruthy();
   });
 
-  it("Voltar ao cardápio na leitura fecha sem perguntar nada", () => {
+  it("Voltar ao cardápio na leitura fecha sem perguntar nada", async () => {
     const list = listing([]);
     render(<TabletCardOrders list={list} />);
-    open();
+    await open();
     fireEvent.click(screen.getByRole("button", { name: "Voltar ao cardápio" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(list).not.toHaveBeenCalled();
   });
 
   it(`${CARD_STEP_SECONDS} s sem toque nos pedidos volta ao cardápio; cada toque conta de novo`, async () => {
+    await warmUp();
     vi.useFakeTimers();
     render(<TabletCardOrders list={listing([order(12, "34.00", "X-Burger")])} />);
-    open();
+    await tap();
     await read();
     act(() => vi.advanceTimersByTime(CARD_STEP_SECONDS * 1000 - 1000));
     fireEvent.pointerDown(screen.getByRole("dialog", { name: "Pedidos da Comanda 045" }));
@@ -101,10 +111,12 @@ describe("Pedidos enviados no modo Comanda (spec 021, US5-7)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it(`sem leitura em ${CARD_STEP_SECONDS} s também volta ao cardápio`, () => {
+  it(`sem leitura em ${CARD_STEP_SECONDS} s também volta ao cardápio`, async () => {
+    await warmUp();
     vi.useFakeTimers();
     render(<TabletCardOrders list={listing([])} />);
-    open();
+    await tap();
+    expect(screen.getByRole("dialog", { name: "Leia a sua comanda" })).toBeTruthy();
     act(() => vi.advanceTimersByTime(CARD_STEP_SECONDS * 1000));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

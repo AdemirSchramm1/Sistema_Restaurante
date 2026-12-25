@@ -3,7 +3,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ActionState } from "@/actions/_session";
 import { KitchenBoard, type KitchenOrderView } from "./kitchen-board";
-import { SCREEN_STALE_EVENT, STEP_FAILED_TEXT, STEP_TIMEOUT_MS, STEP_TIMEOUT_TEXT } from "./optimistic-step";
+import { STEP_FAILED_TEXT, STEP_TIMEOUT_MS, STEP_TIMEOUT_TEXT } from "./optimistic-step";
+import { SCREEN_STALE_EVENT } from "./screen-stale-event";
 
 afterEach(cleanup);
 

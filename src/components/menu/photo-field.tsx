@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type ChangeEvent } from "react";
-import { messageFor } from "@/components/forms/error-messages";
+import { photoMessage } from "@/components/forms/messages/photos";
 import { useFormAction } from "@/components/forms/use-form-action";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -144,7 +144,7 @@ export function PhotoField({
     const ready = await reduce(file);
     // Deixa escolher o mesmo arquivo de novo depois de um erro.
     input.value = "";
-    if (!ready.ok) return setError(messageFor(ready.error));
+    if (!ready.ok) return setError(photoMessage(ready.error));
     setDraft({ file: ready.value, preview: URL.createObjectURL(ready.value), percent: null });
   };
 
@@ -159,7 +159,7 @@ export function PhotoField({
     if (!sent.ok) {
       // A prévia fica para a pessoa tentar de novo sem escolher outra vez.
       setDraft({ ...chosen, percent: null });
-      return setError(messageFor(sent.error));
+      return setError(sent.error.message);
     }
     discard(chosen);
     confirm(sent.value);

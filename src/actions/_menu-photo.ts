@@ -4,6 +4,8 @@ import { setProductPhoto } from "@/application/menu/photo";
 import { setAppearanceImage } from "@/application/menu/appearance";
 import { parseTarget } from "@/application/menu/section-input";
 import { MAX_UPLOAD_BYTES } from "@/domain/menu/photo";
+import type { DomainError } from "@/domain/shared/result";
+import { messageFor } from "@/components/forms/error-messages";
 import type { ChosenPhotoStorage } from "@/infra/photos/from-env";
 
 /** Rotas das fotos do cardápio (spec 013). A lógica fica aqui para ser testada sem o Next. */
@@ -29,6 +31,17 @@ export async function photoFileResponse(
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
+/**
+ * A recusa leva a mensagem pronta (validação da 021, B8.1): a tela mostra o texto sem levar o
+ * catálogo de mensagens para o navegador.
+ */
+const refuse = (status: number, error: DomainError) =>
+  json(status, {
+    code: error.code,
+    ...(error.code === "PHOTO_TOO_SMALL" && error.details && { details: error.details }),
+    message: messageFor(error),
+  });
+
 /** O formulário leva, além da foto, o id do produto e as divisas do multipart. */
 const FORM_OVERHEAD_BYTES = 4096;
 
@@ -42,9 +55,9 @@ export async function uploadPhotoResponse(
   ctx: RequestContext | null,
   request: Request,
 ): Promise<Response> {
-  if (!ctx) return json(401, { code: "UNAUTHENTICATED" });
+  if (!ctx) return refuse(401, { code: "UNAUTHENTICATED" });
   const declared = Number.parseInt(request.headers.get("content-length") ?? "0", 10);
-  if (declared > MAX_UPLOAD_BYTES + FORM_OVERHEAD_BYTES) return json(413, { code: "PHOTO_TOO_BIG" });
+  if (declared > MAX_UPLOAD_BYTES + FORM_OVERHEAD_BYTES) return refuse(413, { code: "PHOTO_TOO_BIG" });
 
   const form = await request.formData().catch(() => null);
   const kind = form?.get("kind");
@@ -56,17 +69,13 @@ export async function uploadPhotoResponse(
     (!appearance && !target.ok) ||
     !(file instanceof Blob)
   )
-    return json(400, { code: "VALIDATION" });
-  if (file.size > MAX_UPLOAD_BYTES) return json(413, { code: "PHOTO_TOO_BIG" });
+    return refuse(400, { code: "VALIDATION" });
+  if (file.size > MAX_UPLOAD_BYTES) return refuse(413, { code: "PHOTO_TOO_BIG" });
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const saved = appearance
     ? await setAppearanceImage(deps, ctx, { kind: appearance, bytes })
     : await setProductPhoto(deps, ctx, { id: target.ok ? target.value.id : "", bytes });
   if (saved.ok) return json(200, saved.value);
-  const { code, details } = saved.error;
-  return json(
-    code === "FORBIDDEN" ? 403 : 400,
-    code === "PHOTO_TOO_SMALL" && details ? { code, details } : { code },
-  );
+  return refuse(saved.error.code === "FORBIDDEN" ? 403 : 400, saved.error);
 }

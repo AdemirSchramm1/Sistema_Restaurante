@@ -552,16 +552,20 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
   const peeked = () => vi.fn<PeekFn>(async () => ({ ok: true, data: card45, at: 1 }));
   const onCard = { ...sent, cardLabel: "Comanda 045" };
   const sentWith = (data = onCard) => vi.fn<PlaceFn>(async () => ({ ok: true, data, at: 1 }));
-  const step = () => screen.getByRole("dialog", { name: "Leia a comanda do cliente" });
+  /** A leitura da comanda chega por `import()` (validação da 021, B8.1): a tela espera por ela. */
+  const step = () => screen.findByRole("dialog", { name: "Leia a comanda do cliente" });
+  const sendOrder = () =>
+    act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" })));
 
   /** Chope no carrinho, Enviar pedido e a Comanda 045 pelo número. */
   const toConfirm = async (place: PlaceFn, peek: PeekFn = peeked()) => {
     screenWith(place, { menu: cardMenu, peek });
     fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
     toCart();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    fireEvent.change(within(step()).getByLabelText("Número da comanda"), { target: { value: "45" } });
-    await act(async () => fireEvent.click(within(step()).getByRole("button", { name: "Usar o número" })));
+    await sendOrder();
+    const reading = await step();
+    fireEvent.change(within(reading).getByLabelText("Número da comanda"), { target: { value: "45" } });
+    await act(async () => fireEvent.click(within(reading).getByRole("button", { name: "Usar o número" })));
   };
   const confirm = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirmar" })));
 
@@ -588,8 +592,8 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
     toCart();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    fireEvent.click(within(step()).getByRole("button", { name: "Comanda 046 · R$ 12,00" }));
+    await sendOrder();
+    fireEvent.click(within(await step()).getByRole("button", { name: "Comanda 046 · R$ 12,00" }));
     expect(screen.getByRole("dialog", { name: "Conferir: Mesa 12 · Comanda 046" })).toBeTruthy();
     await confirm();
     expect(place).toHaveBeenCalledWith(expect.objectContaining({ card: { number: 46 }, tabIdSeen: "t46" }));
@@ -601,12 +605,12 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
     await toConfirm(place);
     fireEvent.click(screen.getByRole("button", { name: "Voltar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    fireEvent.click(within(step()).getByRole("button", { name: "Voltar ao carrinho" }));
+    await sendOrder();
+    fireEvent.click(within(await step()).getByRole("button", { name: "Voltar ao carrinho" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByLabelText("Quantidade de Chope").textContent).toBe("1");
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    expect(step()).toBeTruthy();
+    await sendOrder();
+    expect(await step()).toBeTruthy();
     expect(place).not.toHaveBeenCalled();
   });
 
@@ -625,8 +629,8 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
     expect(screen.getByText("Comanda 045 inativa. Use outra comanda.")).toBeTruthy();
     expect(screen.getByLabelText("Quantidade de Chope").textContent).toBe("1");
     expect(loadCart(localStorage, key, Date.now())?.card).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    expect(step()).toBeTruthy();
+    await sendOrder();
+    expect(await step()).toBeTruthy();
   });
 
   it("resposta não veio: a comanda fica guardada e Enviar de novo usa a mesma comanda e o mesmo envio", async () => {
@@ -680,18 +684,17 @@ describe("mesa no Lançar pedido no modo Comanda (spec 021, US3)", () => {
     ).toBeTruthy();
   });
 
-  // Validação B1.6: restaurante no modo Comanda sem nenhuma comanda; nada para ler nem digitar.
+  // Validação B1.6: restaurante no modo Comanda sem nenhuma comanda; nada para ler nem digitar. O
+  // motivo vem pronto do servidor (validação da 021, B8.1), sem o catálogo de mensagens na tela.
   it("sem nenhuma comanda no restaurante: Enviar diz o motivo, não abre a leitura e o carrinho fica", () => {
     const peek = peeked();
-    screenWith(vi.fn(), { menu: { ...cardMenu, noCards: true }, peek });
+    const noCardsMessage =
+      "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.";
+    screenWith(vi.fn(), { menu: { ...cardMenu, noCards: true }, peek, noCardsMessage });
     fireEvent.click(screen.getByRole("button", { name: "Adicionar Chope" }));
     toCart();
     fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    expect(
-      screen.getByText(
-        "O restaurante ainda não tem comandas, então nenhum pedido entra. Chame o gerente para criar as comandas.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(noCardsMessage)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(peek).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Enviar pedido" })).toBeTruthy();

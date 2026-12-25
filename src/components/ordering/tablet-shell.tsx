@@ -12,7 +12,7 @@ import {
   type TabletScreen,
   type TabletScreenEvent,
 } from "@/domain/ordering/tablet-screen";
-import { messageFor } from "@/components/forms/error-messages";
+import { MENU_ACCESS_MESSAGES } from "@/components/forms/messages/menu-access";
 import { Button } from "@/components/ui/button";
 import type { SubmitFn } from "./cart";
 import { MenuApp, type TabletCards } from "./menu-app";
@@ -30,12 +30,12 @@ const OFFLINE_TEXT = "Sem conexão com o restaurante. Chame um garçom.";
 
 /** Mensagem que cobre o cardápio quando o tablet não pode pedir. */
 const STATE_MESSAGE: Partial<Record<TabletStatusView["state"] | "UNKNOWN", string>> = {
-  TABLE_INACTIVE: messageFor({ code: "TABLE_INACTIVE" }),
-  ORDERING_PAUSED: messageFor({ code: "ORDERING_PAUSED" }),
-  NO_CARDS: messageFor({ code: "NO_CARDS_CUSTOMER" }),
-  RELEASED: messageFor({ code: "TABLET_RELEASED" }),
-  LINK_ROTATED: messageFor({ code: "TABLET_LINK_INVALID" }),
-  UNKNOWN: messageFor({ code: "TABLET_LINK_INVALID" }),
+  TABLE_INACTIVE: MENU_ACCESS_MESSAGES.TABLE_INACTIVE,
+  ORDERING_PAUSED: MENU_ACCESS_MESSAGES.ORDERING_PAUSED,
+  NO_CARDS: MENU_ACCESS_MESSAGES.NO_CARDS_CUSTOMER,
+  RELEASED: MENU_ACCESS_MESSAGES.TABLET_RELEASED,
+  LINK_ROTATED: MENU_ACCESS_MESSAGES.TABLET_LINK_INVALID,
+  UNKNOWN: MENU_ACCESS_MESSAGES.TABLET_LINK_INVALID,
 };
 
 const noSubscribe = () => () => {};

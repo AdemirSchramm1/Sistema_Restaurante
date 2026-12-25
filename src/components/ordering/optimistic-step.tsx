@@ -4,6 +4,7 @@ import { startTransition, useOptimistic, useState } from "react";
 import type { ActionState } from "@/actions/_session";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { SCREEN_STALE_EVENT } from "./screen-stale-event";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 
@@ -27,9 +28,6 @@ export const STEP_TIMEOUT_MS = 15_000;
 /** Sem resposta no limite: a ação pode ter chegado ao servidor, então o aviso não diz que nada mudou. */
 export const STEP_TIMEOUT_TEXT =
   "Sem resposta do servidor. O pedido pode ter mudado: a tela vai se atualizar. Confira antes de tocar de novo.";
-
-/** Pedido de atualização da tela, ouvido pela `AutoRefresh` (o toque sem resposta prendeu a fila). */
-export const SCREEN_STALE_EVENT = "ordermenu:tela-desatualizada";
 
 /**
  * `version`: o aviso "o pedido não mudou" só vale enquanto o pedido continua nessa versão; quando a

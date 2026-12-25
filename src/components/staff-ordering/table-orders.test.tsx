@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from "vitest";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { TableOrdersView, TableOrderView } from "@/application/ordering/staff-orders";
 import { TableOrders } from "./table-orders";
+import { TableCards } from "./table-cards";
 
 afterEach(cleanup);
 
@@ -42,7 +44,7 @@ const view = (orders: TableOrderView[]): TableOrdersView => ({
   },
   orders,
 });
-const show = (v: TableOrdersView, onAgain = vi.fn(), locked = false) =>
+const show = (v: TableOrdersView, onAgain = vi.fn(), locked = false, tableCards?: ReactNode) =>
   render(
     <TableOrders
       view={v}
@@ -52,6 +54,7 @@ const show = (v: TableOrdersView, onAgain = vi.fn(), locked = false) =>
       cancel={noop}
       onAgain={onAgain}
       locked={locked}
+      tableCards={tableCards}
     />,
   );
 
@@ -157,8 +160,8 @@ describe("Pedidos da mesa no modo Comanda (spec 021, US3-7)", () => {
     orders: [order({ id: "o2", number: 5, cardLabel: "Comanda 046" }), order({ cardLabel: "Comanda 045" })],
   };
 
-  it("cada pedido com a comanda; a conta de cada comanda com Ver conta", () => {
-    show(onCards);
+  it("cada pedido com a comanda; a conta de cada comanda com Ver conta, desenhada no servidor", () => {
+    show(onCards, vi.fn(), false, <TableCards cards={onCards.cards!} />);
     const card = screen.getByRole("article", { name: "Pedido 5" });
     expect(within(card).getByRole("heading").textContent).toBe("Pedido 5 · Comanda 046 · 20:10 · João");
     expect(screen.queryByRole("region", { name: "Conta da mesa" })).toBeNull();
@@ -171,5 +174,10 @@ describe("Pedidos da mesa no modo Comanda (spec 021, US3-7)", () => {
     expect(
       within(accounts).getByRole("link", { name: "Ver conta da Comanda 046" }).getAttribute("href"),
     ).toBe("/caixa/t46");
+  });
+
+  it("comandas sem conta da mesa não é mesa vazia", () => {
+    show({ ...onCards, orders: [] });
+    expect(screen.queryByText("Nenhum pedido aberto nesta mesa.")).toBeNull();
   });
 });

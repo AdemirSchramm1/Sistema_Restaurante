@@ -303,19 +303,20 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
     const [lines, setLines] = useState(start(burger, juice));
     return <Cart lines={lines} onChange={setLines} submit={submit} card={{ peek }} />;
   }
-  const send = () => fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
+  const send = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" })));
   const scan = (code = CODE) => act(async () => reader.onRead!(`https://restaurante.app/c/${code}`));
   const reading = () => screen.queryByRole("dialog", { name: "Leia a sua comanda" });
+  /** A leitura da comanda chega por `import()` (validação da 021, B8.1): a tela espera por ela. */
+  const camera = () =>
+    screen.findByRole("heading", { name: "Mostre o QR code da sua comanda para a câmera" });
   const asking = (label = "Comanda 045") => screen.queryByRole("dialog", { name: `Enviar para a ${label}?` });
 
   it("Enviar pedido pede a comanda; lida, pergunta 'Enviar para a Comanda 045?' com o pedido; Confirmar manda para ela", async () => {
     const submit = vi.fn<SubmitFn>().mockResolvedValue(ok);
     render(<CardHarness submit={submit} peek={peekAs("Comanda 045")} />);
-    send();
+    await send();
+    expect(await camera()).toBeTruthy();
     expect(reading()).toBeTruthy();
-    expect(
-      screen.getByRole("heading", { name: "Mostre o QR code da sua comanda para a câmera" }),
-    ).toBeTruthy();
     await scan();
     const question = asking()!;
     expect(within(question).getByRole("heading", { name: "Enviar para a Comanda 045?" })).toBeTruthy();
@@ -330,12 +331,14 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
   it("Cancelar volta ao carrinho sem perder nada; o próximo envio lê a comanda de novo", async () => {
     const submit = vi.fn<SubmitFn>().mockResolvedValue(ok);
     render(<CardHarness submit={submit} peek={peekAs("Comanda 045", "Comanda 046")} />);
-    send();
+    await send();
+    await camera();
     await scan();
     fireEvent.click(within(asking()!).getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByTestId("cart-total").textContent).toBe("R$ 77,00");
-    send();
+    await send();
+    expect(await camera()).toBeTruthy();
     expect(reading()).toBeTruthy();
     await scan(OTHER);
     fireEvent.click(within(asking("Comanda 046")!).getByRole("button", { name: "Confirmar" }));
@@ -344,10 +347,11 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
     expect(submit.mock.calls[0]![0].cardCode).toBe(OTHER);
   });
 
-  it("Voltar ao carrinho na leitura não envia nada", () => {
+  it("Voltar ao carrinho na leitura não envia nada", async () => {
     const submit = vi.fn<SubmitFn>();
     render(<CardHarness submit={submit} peek={peekAs()} />);
-    send();
+    await send();
+    await camera();
     fireEvent.click(screen.getByRole("button", { name: "Voltar ao carrinho" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(submit).not.toHaveBeenCalled();
@@ -372,12 +376,14 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
       );
     }
     render(<Refill />);
-    send();
+    await send();
+    await camera();
     await scan();
     fireEvent.click(within(asking()!).getByRole("button", { name: "Confirmar" }));
     await screen.findByText("Pedido enviado para a cozinha");
     fireEvent.click(screen.getByRole("button", { name: "Mais um pedido" }));
-    send();
+    await send();
+    expect(await camera()).toBeTruthy();
     expect(reading()).toBeTruthy();
     expect(asking()).toBeNull();
   });
@@ -390,14 +396,15 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
       .mockResolvedValueOnce(ok);
     const peek = peekAs("Comanda 045");
     render(<CardHarness submit={submit} peek={peek} />);
-    send();
+    await send();
+    await camera();
     await scan();
     fireEvent.click(within(asking()!).getByRole("button", { name: "Confirmar" }));
     expect(await screen.findByText(UNCERTAIN_ORDER_TEXT)).toBeTruthy();
     fireEvent.click(within(asking()!).getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
     fireEvent.click(within(asking()!).getByRole("button", { name: "Cancelar" }));
-    send();
+    await send();
     // Sem ler de novo: o pedido pode já estar na Comanda 045.
     fireEvent.click(within(asking()!).getByRole("button", { name: "Confirmar" }));
     await screen.findByText("Pedido enviado para a cozinha");
@@ -412,25 +419,31 @@ describe("tablet no modo Comanda: a comanda a cada envio (spec 021, US5)", () =>
       at: 1,
     });
     render(<CardHarness submit={submit} peek={peekAs("Comanda 045")} />);
-    send();
+    await send();
+    await camera();
     await scan();
     fireEvent.click(within(asking()!).getByRole("button", { name: "Confirmar" }));
     expect(await within(asking()!).findByText("Comanda 045 inativa. Use outra comanda.")).toBeTruthy();
   });
 
   it("60 s na pergunta sem tocar em nada: volta ao carrinho e esquece a comanda", async () => {
+    // A leitura chega por import(): já baixada, o relógio falso conta só os 60 s da pergunta.
+    render(<CardHarness submit={vi.fn<SubmitFn>()} peek={peekAs()} />);
+    await send();
+    await camera();
+    cleanup();
     vi.useFakeTimers();
     try {
       const peek = peekAs("Comanda 045", "Comanda 045");
       render(<CardHarness submit={vi.fn<SubmitFn>()} peek={peek} />);
-      send();
+      await send();
       await scan();
       act(() => vi.advanceTimersByTime(59_999));
       expect(asking()).toBeTruthy();
       act(() => vi.advanceTimersByTime(1));
       expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByTestId("cart-total").textContent).toBe("R$ 77,00");
-      send();
+      await send();
       expect(reading()).toBeTruthy();
     } finally {
       vi.useRealTimers();

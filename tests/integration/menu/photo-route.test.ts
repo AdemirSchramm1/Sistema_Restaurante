@@ -7,6 +7,8 @@ import { photoFileResponse, uploadPhotoResponse } from "../../../src/actions/_me
 import { testEnv } from "../harness";
 import { menuKitchen, recipeRow } from "./fixtures";
 import { photoStorageFromEnv } from "../../../src/infra/photos/from-env";
+import { messageFor } from "../../../src/components/forms/error-messages";
+import type { ErrorCode } from "../../../src/domain/shared/result";
 
 /** Rotas das fotos do cardápio (spec 013, contracts/use-cases.md). */
 const blob = {
@@ -14,6 +16,11 @@ const blob = {
   del: () => Promise.reject(new Error("sem Blob")),
 };
 const ID = "0b0e7a52-5d4c-4d53-9d0c-6a3b0a2f1c11";
+/**
+ * O erro vem com a mensagem pronta (validação da 021, B8.1): o navegador mostra o texto do servidor,
+ * sem levar o catálogo de mensagens.
+ */
+const refused = (code: ErrorCode) => ({ code, message: messageFor({ code }) });
 
 describe("GET /fotos/menu/{photoId}/{largura}.webp (só com MENU_PHOTOS=file)", () => {
   it("devolve o arquivo como WebP, com cache de um ano", async () => {
@@ -77,7 +84,7 @@ describe("POST /api/cardapio/foto", () => {
     const k = await menuKitchen(env);
     const res = await uploadPhotoResponse(env.deps, null, await upload(k.burger, "deitada.jpg"));
     expect(res.status).toBe(401);
-    expect(await res.json()).toEqual({ code: "UNAUTHENTICATED" });
+    expect(await res.json()).toEqual(refused("UNAUTHENTICATED"));
     expect(env.photos.files.size).toBe(0);
   });
 
@@ -86,7 +93,7 @@ describe("POST /api/cardapio/foto", () => {
     const k = await menuKitchen(env);
     const res = await uploadPhotoResponse(env.deps, k.stockkeeper, await upload(k.burger, "deitada.jpg"));
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ code: "FORBIDDEN" });
+    expect(await res.json()).toEqual(refused("FORBIDDEN"));
     expect((await recipeRow(k.burger)).photo_base).toBeNull();
   });
 
@@ -103,14 +110,14 @@ describe("POST /api/cardapio/foto", () => {
     const big = new Request("http://localhost/api/cardapio/foto", { method: "POST", body: form });
     const res = await uploadPhotoResponse(env.deps, k.chef, big);
     expect(res.status).toBe(413);
-    expect(await res.json()).toEqual({ code: "PHOTO_TOO_BIG" });
+    expect(await res.json()).toEqual(refused("PHOTO_TOO_BIG"));
     expect(env.photos.files.size).toBe(0);
   });
 
   it("erros de setProductPhoto: 400 com o código", async () => {
     const env = testEnv();
     const k = await menuKitchen(env);
-    const cases: [string, string, string][] = [
+    const cases: [string, string, ErrorCode][] = [
       [k.burger, "documento.pdf", "PHOTO_TYPE"],
       [k.burger, "pequena.jpg", "PHOTO_TOO_SMALL"],
       [k.molho, "deitada.jpg", "NOT_A_DISH"],
@@ -119,12 +126,12 @@ describe("POST /api/cardapio/foto", () => {
     for (const [id, fileName, code] of cases) {
       const res = await uploadPhotoResponse(env.deps, k.chef, await upload(id, fileName));
       expect(res.status, code).toBe(400);
-      expect(await res.json()).toEqual({ code });
+      expect(await res.json()).toEqual(refused(code));
     }
     env.photos.failing = true;
     const down = await uploadPhotoResponse(env.deps, k.chef, await upload(k.burger, "deitada.jpg"));
     expect(down.status).toBe(400);
-    expect(await down.json()).toEqual({ code: "PHOTO_STORAGE_FAILED" });
+    expect(await down.json()).toEqual(refused("PHOTO_STORAGE_FAILED"));
   });
 
   it("formulário sem produto, sem foto ou que não é formulário: 400 VALIDATION", async () => {
@@ -139,7 +146,7 @@ describe("POST /api/cardapio/foto", () => {
     for (const request of requests) {
       const res = await uploadPhotoResponse(env.deps, k.chef, request);
       expect(res.status).toBe(400);
-      expect(await res.json()).toEqual({ code: "VALIDATION" });
+      expect(await res.json()).toEqual(refused("VALIDATION"));
     }
   });
 });
@@ -169,7 +176,11 @@ describe("POST /api/cardapio/foto com kind: logo e capa (spec 016, US1)", () => 
     const k = await menuKitchen(env);
     const small = await uploadPhotoResponse(env.deps, k.m, await upload("LOGO", "logo-pequeno.png"));
     expect(small.status).toBe(400);
-    expect(await small.json()).toEqual({ code: "PHOTO_TOO_SMALL", details: { kind: "LOGO" } });
+    expect(await small.json()).toEqual({
+      code: "PHOTO_TOO_SMALL",
+      details: { kind: "LOGO" },
+      message: "O logo precisa ter pelo menos 200 px no lado menor.",
+    });
     expect((await uploadPhotoResponse(env.deps, k.chef, await upload("LOGO", "logo.png"))).status).toBe(403);
     expect((await uploadPhotoResponse(env.deps, k.m, await upload("ICON", "logo.png"))).status).toBe(400);
   });

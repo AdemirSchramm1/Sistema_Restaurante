@@ -1,7 +1,15 @@
 import type { Photo } from "@/domain/menu/photo";
-import { err, ok, type ErrorCode, type Result } from "@/domain/shared/result";
+import { ok, type ErrorCode, type Result } from "@/domain/shared/result";
+import { PHOTO_MESSAGES } from "@/components/forms/messages/photos";
 
 /** Envio da foto com progresso (spec 013, research R2). */
+
+/**
+ * A recusa vem com a mensagem pronta do servidor (validação da 021, B8.1): a tela mostra o texto sem
+ * levar o catálogo de mensagens, e o logo e a capa pequenos dizem o mínimo deles.
+ */
+export type UploadError = { code: ErrorCode; message: string };
+export type UploadResult = Result<Photo, UploadError>;
 
 export type UploadRequest = {
   status: number;
@@ -13,9 +21,12 @@ export type UploadRequest = {
   send(body: FormData): void;
 };
 
-const FAILED = err("PHOTO_STORAGE_FAILED");
+const FAILED: UploadResult = {
+  ok: false,
+  error: { code: "PHOTO_STORAGE_FAILED", message: PHOTO_MESSAGES.PHOTO_STORAGE_FAILED },
+};
 
-type Answer = { photo?: Photo; code?: ErrorCode } | null;
+type Answer = { photo?: Photo; code?: ErrorCode; message?: string } | null;
 function parse(text: string): Answer {
   try {
     return JSON.parse(text) as Answer;
@@ -24,11 +35,13 @@ function parse(text: string): Answer {
   }
 }
 
-/** Lê a resposta da rota: a foto no 200, o código do erro nos demais. */
-function outcome(status: number, text: string): Result<Photo> {
+/** Lê a resposta da rota: a foto no 200, o código e a mensagem do erro nos demais. */
+function outcome(status: number, text: string): UploadResult {
   const body = parse(text);
   if (status === 200 && body?.photo) return ok(body.photo);
-  return status !== 200 && body?.code ? err(body.code) : FAILED;
+  return status !== 200 && body?.code && body.message
+    ? { ok: false, error: { code: body.code, message: body.message } }
+    : FAILED;
 }
 
 /** `XMLHttpRequest` em vez de `fetch` porque só ele informa o progresso do envio. */
@@ -39,7 +52,7 @@ export function uploadPhoto(
     | { recipeId?: undefined; kind: "LOGO" | "COVER" }
   ) & { file: Blob; onProgress: (percent: number) => void },
   create: () => UploadRequest = () => new XMLHttpRequest() as unknown as UploadRequest,
-): Promise<Result<Photo>> {
+): Promise<UploadResult> {
   return new Promise((resolve) => {
     const xhr = create();
     const form = new FormData();

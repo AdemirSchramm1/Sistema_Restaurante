@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { AutoRefresh, OFFLINE_REFRESH_TEXT, REFRESH_STUCK_MS } from "./auto-refresh";
-import { SCREEN_STALE_EVENT } from "./optimistic-step";
+import { SCREEN_STALE_EVENT } from "./screen-stale-event";
 
 const refresh = vi.fn<() => Promise<void>>();
 vi.mock("@/actions/refresh", () => ({ refreshScreenAction: () => refresh() }));

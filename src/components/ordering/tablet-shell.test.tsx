@@ -73,6 +73,11 @@ const advance = async (ms: number) => {
 const start = () => fireEvent.click(screen.getByRole("button", { name: "Ver o cardápio" }));
 const addJuice = () => fireEvent.click(screen.getByRole("button", { name: "Pôr Suco no carrinho" }));
 const welcome = () => screen.queryByRole("region", { name: "Boas-vindas" });
+/**
+ * A parte da comanda chega por `import()` (validação da 021, B8.1). O relógio aqui é falso, então
+ * a espera é pelo módulo, não por tempo.
+ */
+const loaded = () => act(() => vi.dynamicImportSettled());
 const total = () => screen.queryByTestId("cart-total")?.textContent ?? null;
 
 describe("tablet da mesa (spec 016, US5)", () => {
@@ -476,7 +481,9 @@ describe("tablet no modo Comanda (spec 021, US5)", () => {
     start();
     addJuice();
     fireEvent.click(screen.getByRole("button", { name: "Enviar pedido" }));
-    expect(screen.getByRole("dialog", { name: "Leia a sua comanda" })).toBeTruthy();
+    await loaded();
+    const reading = screen.getByRole("dialog", { name: "Leia a sua comanda" });
+    expect(within(reading).getByText("câmera ligada")).toBeTruthy();
     await act(async () => reader.onRead!(`https://restaurante.app/c/${CODE}`));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
     await advance(0);
@@ -485,9 +492,10 @@ describe("tablet no modo Comanda (spec 021, US5)", () => {
     expect(screen.getByTestId("tablet-sent").textContent).toBe("Pedido enviado para a cozinha");
   });
 
-  it("Pedidos enviados pede a leitura e não mostra pedido nenhum antes dela", () => {
+  it("Pedidos enviados pede a leitura e não mostra pedido nenhum antes dela", async () => {
     render(<TabletShell menu={cardMenu} orders={[tableOrder]} submit={submit} cards={cards()} />);
     start();
+    await loaded();
     const section = screen.getByRole("region", { name: "Pedidos enviados" });
     expect(within(section).getByRole("button", { name: "Ver os pedidos da minha comanda" })).toBeTruthy();
     expect(screen.queryByText("Pedido nº 3")).toBeNull();

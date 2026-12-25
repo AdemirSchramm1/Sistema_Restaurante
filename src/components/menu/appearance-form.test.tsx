@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { Photo } from "@/domain/menu/photo";
 import { err, ok, type Result } from "@/domain/shared/result";
 import { AppearanceForm } from "./appearance-form";
+import type { UploadResult } from "./upload-photo";
 
 /** Quadro Aparência na tela Cardápio (spec 016, US1-1, US1-2, US1-6). */
 const logo: Photo = { base: "/fotos/menu/logo", widths: [96, 192, 384] };
@@ -18,7 +19,7 @@ afterEach(() => {
 
 function setup(
   check: Result<Blob> = ok(new Blob(["r"])),
-  { sent = ok(fresh) as Result<Photo>, removeOk = true }: { sent?: Result<Photo>; removeOk?: boolean } = {},
+  { sent = ok(fresh) as UploadResult, removeOk = true }: { sent?: UploadResult; removeOk?: boolean } = {},
 ) {
   const calls = {
     reduce: [] as string[],
@@ -97,7 +98,12 @@ describe("quadro Aparência", () => {
   });
 
   it("envio que falha: a barra some, a mensagem aparece e a prévia fica; Cancelar descarta", async () => {
-    const calls = setup(undefined, { sent: err("PHOTO_STORAGE_FAILED") });
+    const calls = setup(undefined, {
+      sent: {
+        ok: false,
+        error: { code: "PHOTO_STORAGE_FAILED", message: "Não foi possível enviar a foto. Tente de novo." },
+      },
+    });
     await pick("Escolher foto de capa");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar foto de capa" })));
     expect(calls.upload).toEqual(["COVER"]);

@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/components/ui/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActionState } from "@/actions/_session";
 import type {
   PlaceStaffOrderResult,
@@ -39,8 +39,8 @@ import {
   type PriceChanges,
   type Unavailable,
 } from "@/components/ordering/cart-state";
-import { messageFor } from "@/components/forms/error-messages";
-import { CardStep, type CardChoice, type PeekFn } from "./card-step";
+import { onDemand } from "@/components/ui/on-demand";
+import type { CardChoice, PeekFn } from "./card-step";
 import { cartKey, deviceStorage, loadCart, removeCart, saveCart, type SendLock } from "./cart-storage";
 import { itemsText } from "./format";
 import {
@@ -56,6 +56,12 @@ import { TableOrders } from "./table-orders";
 import { useHydrated } from "./use-hydrated";
 
 type FormAction = (prev: ActionState, form: FormData) => Promise<ActionState>;
+
+/**
+ * A leitura da comanda só existe no modo Comanda (spec 021, US3): fica fora do JavaScript da mesa e
+ * chega quando o carrinho ganha o primeiro item, a tempo do Enviar (validação da 021, B8.1).
+ */
+const CardStep = onDemand(() => import("./card-step").then((m) => m.CardStep));
 export type PlaceFn = (input: unknown) => Promise<ActionState<PlaceStaffOrderResult>>;
 
 type View = "menu" | "dish" | "cart" | "orders";
@@ -100,6 +106,10 @@ type ScreenProps = {
   place: PlaceFn;
   /** Lê a comanda do envio (modo Comanda, spec 021). */
   peek?: PeekFn;
+  /** Modo Comanda sem nenhuma comanda (validação B1.6): o motivo, pronto do servidor. */
+  noCardsMessage?: string;
+  /** As comandas da mesa (modo Comanda), já desenhadas no servidor (`TableCards`). */
+  tableCards?: ReactNode;
   deliver: FormAction;
   cancel: FormAction;
 };
@@ -125,6 +135,8 @@ function Screen({
   initialView = "menu",
   place,
   peek,
+  noCardsMessage,
+  tableCards,
   deliver,
   cancel,
 }: ScreenProps) {
@@ -169,6 +181,13 @@ function Screen({
   useEffect(() => {
     if (confirming) confirmRef.current?.focus();
   }, [confirming]);
+
+  // Modo Comanda: com o primeiro item no carrinho, a leitura da comanda começa a baixar.
+  const cardMode = menu.cards !== undefined;
+  const filled = lines.length > 0;
+  useEffect(() => {
+    if (cardMode && filled) void CardStep.preload();
+  }, [cardMode, filled]);
 
   const locked = lock.state === "uncertain";
   // "Mesa 12", ou "Mesa 12 · Comanda 045" no modo Comanda.
@@ -228,11 +247,12 @@ function Screen({
       return;
     }
     // Modo Comanda sem nenhuma comanda (validação B1.6): não há o que ler nem digitar.
-    if (menu.noCards) {
-      setMessages([messageFor({ code: "NO_CARDS" })]);
+    if (noCardsMessage) {
+      setMessages([noCardsMessage]);
       return;
     }
-    if (menu.cards) setChoosingCard(true);
+    // Numa transição: se a leitura ainda não chegou, a mesa fica como está até ela.
+    if (menu.cards) startTransition(() => setChoosingCard(true));
     else openConfirm();
   };
 
@@ -483,6 +503,7 @@ function Screen({
           cancel={cancel}
           onAgain={again}
           locked={locked}
+          tableCards={tableCards}
         />
       )}
 

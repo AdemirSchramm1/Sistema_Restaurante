@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { MAX_PEOPLE, MIN_PEOPLE, splitEvenly } from "@/domain/billing/split";
 import { d, type Decimal } from "@/domain/shared/decimal";
-import { ERROR_MESSAGES } from "@/components/forms/error-messages";
+import { BILLING_MESSAGES } from "@/components/forms/messages/billing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brl } from "@/components/ordering/format";
@@ -59,7 +59,7 @@ export function SplitHelper({ remaining, onPick }: { remaining: string; onPick: 
       </label>
       {invalid && (
         <p role="alert" className="text-sm text-destructive">
-          {ERROR_MESSAGES.INVALID_PEOPLE}
+          {BILLING_MESSAGES.INVALID_PEOPLE}
         </p>
       )}
       {parts.length > 0 && (

@@ -12,15 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { TextLink } from "@/components/ui/text-link";
 import { brl } from "@/components/ordering/format";
-import {
-  OUTCOME_TONES,
-  countsText,
-  moneyField,
-  openCardsText,
-  openTabsText,
-  outcomeText,
-  parsedMoney,
-} from "./format";
+import { openCardsText, openTabsText } from "./close-warnings";
+import { OUTCOME_TONES, countsText, moneyField, outcomeText, parsedMoney } from "./format";
 
 type Action = (prev: ActionState, form: FormData) => Promise<ActionState>;
 

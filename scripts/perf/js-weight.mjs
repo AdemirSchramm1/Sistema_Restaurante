@@ -32,7 +32,7 @@ for (const p of paths) {
   await page.goto(p, { waitUntil: "networkidle" });
   for (const f of files) all.set(f, (all.get(f) ?? 0) + 1);
   console.log(
-    `${p.padEnd(26)} JS ${files.length} arquivos · ${(dec / 1024).toFixed(0)} kB sem compressão · ${(enc / 1024).toFixed(0)} kB transferidos`,
+    `${p.padEnd(26)} JS ${files.length} arquivos · ${(dec / 1024).toFixed(1)} kB sem compressão · ${(enc / 1024).toFixed(1)} kB transferidos`,
   );
   await page.close();
 }

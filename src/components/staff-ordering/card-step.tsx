@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brl } from "@/components/ordering/format";
 import { LazyQrReader } from "@/components/qr-reader/lazy-qr-reader";
-import { messageFor } from "@/components/forms/error-messages";
+import { CARD_READING_MESSAGES } from "@/components/forms/messages/card-reading";
 
 /** A comanda escolhida para o envio e a conta aberta dela quando foi lida (aviso de conta fechada). */
 export type CardChoice = { number: number; label: string; tabId: string | null };
 export type PeekFn = (input: unknown) => Promise<ActionState<CardPeek>>;
 
-const NUMBER_TEXT = "Digite o número da comanda, de 1 a 9999.";
 const NO_ANSWER_TEXT = "Sem resposta do servidor. Tente de novo.";
 
 /**
@@ -61,14 +60,14 @@ export function CardStep({
     setCamera(false);
     const code = cardCodeFromScan(text);
     if (code.ok) void check({ code: code.value });
-    else setMessage(messageFor(code.error));
+    else setMessage(CARD_READING_MESSAGES.NOT_A_CARD);
   };
 
   const submitNumber = (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     const number = parseCardNumber(typed);
-    if (number === null) setMessage(NUMBER_TEXT);
+    if (number === null) setMessage(CARD_READING_MESSAGES.INVALID_CARD_NUMBER);
     else void check({ number });
   };
 

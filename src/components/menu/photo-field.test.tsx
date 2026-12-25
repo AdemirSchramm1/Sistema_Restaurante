@@ -5,11 +5,17 @@ import type { ActionState } from "@/actions/_session";
 import type { Photo } from "@/domain/menu/photo";
 import { err, ok, type Result } from "@/domain/shared/result";
 import { PhotoField } from "./photo-field";
+import type { UploadResult } from "./upload-photo";
 
 /** Foto do produto na tela do Cardápio (spec 013, US1.1 a US1.5). */
 const old: Photo = { base: "/fotos/menu/antiga", widths: [300, 600] };
 const fresh: Photo = { base: "/fotos/menu/nova", widths: [300, 600, 900] };
 const picked = new File(["original"], "prato.jpg", { type: "image/jpeg" });
+/** O envio que não chegou, com a mensagem que o envio devolve (upload-photo.ts). */
+const notSent: UploadResult = {
+  ok: false,
+  error: { code: "PHOTO_STORAGE_FAILED", message: "Não foi possível enviar a foto. Tente de novo." },
+};
 const reduced = new Blob(["reduzida"]);
 
 beforeEach(() => {
@@ -28,7 +34,7 @@ function deferred<T>() {
 }
 
 function setup({ photo = null as Photo | null, check = ok(reduced) as Result<Blob> } = {}) {
-  const sendings: ReturnType<typeof deferred<Result<Photo>>>[] = [];
+  const sendings: ReturnType<typeof deferred<UploadResult>>[] = [];
   const calls = {
     reduce: [] as File[],
     upload: [] as { recipeId: string; file: Blob }[],
@@ -54,14 +60,14 @@ function setup({ photo = null as Photo | null, check = ok(reduced) as Result<Blo
       upload={(input) => {
         calls.upload.push({ recipeId: input.recipeId!, file: input.file });
         calls.progress = input.onProgress;
-        sendings.push(deferred<Result<Photo>>());
+        sendings.push(deferred<UploadResult>());
         return sendings.at(-1)!.promise;
       }}
     />,
   );
   return {
     calls,
-    answer: (r: Result<Photo>) => act(async () => sendings.at(-1)!.resolve(r)),
+    answer: (r: UploadResult) => act(async () => sendings.at(-1)!.resolve(r)),
     failRemoval: (message: string) => {
       removal = { ok: false, error: { code: "NOT_FOUND", message }, at: 1 };
     },
@@ -212,7 +218,7 @@ describe("campo da foto", () => {
   it("erro de envio: mostra o erro, deixa tentar de novo e a foto antiga continua valendo", async () => {
     const { calls, answer } = setup({ photo: old });
     await chooseAndSave("Trocar foto");
-    await answer(err("PHOTO_STORAGE_FAILED"));
+    await answer(notSent);
     expect(screen.getByRole("alert").textContent).toBe("Não foi possível enviar a foto. Tente de novo.");
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
@@ -222,7 +228,7 @@ describe("campo da foto", () => {
     await click("Salvar foto");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(calls.upload).toHaveLength(2);
-    await answer(err("PHOTO_STORAGE_FAILED"));
+    await answer(notSent);
     await click("Cancelar");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("img", { name: "Foto de X-Burger" }).getAttribute("src")).toBe(

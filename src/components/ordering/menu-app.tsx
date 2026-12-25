@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { AccessOrderView, MenuProduct, MenuView } from "@/application/ordering/menu";
 import type { CustomerMenu } from "@/domain/menu/customer-menu";
 import { normalizeDescription } from "@/domain/inventory/description";
 import { Input } from "@/components/ui/input";
+import { onDemand } from "@/components/ui/on-demand";
 import { AccessTimer } from "./access-timer";
 import { AutoRefresh } from "./auto-refresh";
 import type { PeekCardFn, SubmitFn } from "./cart";
@@ -18,7 +19,14 @@ import { DishOptions } from "./dish-options";
 import { MyOrders } from "./my-orders";
 import { ProductCard } from "./product-card";
 import { SectionBar, sectionAnchor } from "./section-bar";
-import { TabletCardOrders, type ListCardOrdersFn } from "./tablet-card-orders";
+import type { ListCardOrdersFn } from "./tablet-card-orders";
+
+/**
+ * "Pedidos enviados" do tablet no modo Comanda (spec 021, US5-7): fora do JavaScript do cardápio no
+ * modo Conta por mesa e no celular (validação da 021, B8.1). O servidor desenha a parte; o arquivo
+ * dela chega quando o navegador liga a tela.
+ */
+const TabletCardOrders = onDemand(() => import("./tablet-card-orders").then((m) => m.TabletCardOrders));
 
 /** O tablet no modo Comanda (spec 021, US5): ler a comanda antes de enviar e em Pedidos enviados. */
 export type TabletCards = { peek: PeekCardFn; list: ListCardOrdersFn };
@@ -317,7 +325,10 @@ export function MenuApp(
               </>
             ))}
           {live?.cards ? (
-            <TabletCardOrders list={live.cards.list} />
+            // O resto do tablet liga sem esperar o arquivo desta parte, que fica no fim do cardápio.
+            <Suspense fallback={null}>
+              <TabletCardOrders list={live.cards.list} />
+            </Suspense>
           ) : (
             live && <MyOrders orders={live.orders} title={tablet ? "Pedidos enviados" : "Meus pedidos"} />
           )}

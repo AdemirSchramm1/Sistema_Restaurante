@@ -1,16 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  atBy,
-  countsText,
-  dateIn,
-  dayText,
-  moneyField,
-  openCardsText,
-  openTabsText,
-  outcomeText,
-  parsedMoney,
-  sinceWhen,
-} from "./format";
+import { atBy, countsText, dateIn, dayText, moneyField, outcomeText, parsedMoney, sinceWhen } from "./format";
 
 const TZ = "America/Sao_Paulo";
 
@@ -24,15 +13,6 @@ describe("textos do caixa do dia (spec 014)", () => {
   it("contagens em ordem: 1ª contagem R$ 120,00 · 2ª contagem R$ 125,00 (US4-2)", () => {
     expect(countsText(["120.00", "125.00"])).toBe("1ª contagem R$ 120,00 · 2ª contagem R$ 125,00");
     expect(countsText(["125.00"])).toBe("1ª contagem R$ 125,00");
-  });
-
-  it("aviso das mesas com conta aberta, no singular e no plural (US4-5)", () => {
-    expect(openTabsText(3)).toBe(
-      "3 mesas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno.",
-    );
-    expect(openTabsText(1)).toBe(
-      "1 mesa ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno.",
-    );
   });
 
   it("dia do restaurante e data no fuso", () => {
@@ -61,16 +41,5 @@ describe("textos do caixa do dia (spec 014)", () => {
     expect(parsedMoney("R$ 1.250,50")?.toFixed(2)).toBe("1250.50");
     expect(parsedMoney("abc")).toBeNull();
     expect(parsedMoney("")).toBeNull();
-  });
-});
-
-describe("textos do caixa com comandas (spec 021, US4-6)", () => {
-  it("aviso das comandas com conta aberta, no singular e no plural", () => {
-    expect(openCardsText(3)).toBe(
-      "3 comandas ainda têm conta aberta. Os pagamentos delas vão entrar no próximo turno.",
-    );
-    expect(openCardsText(1)).toBe(
-      "1 comanda ainda tem conta aberta. Os pagamentos dela vão entrar no próximo turno.",
-    );
   });
 });
