@@ -25,10 +25,19 @@ export async function requestOrigin(): Promise<Origin> {
 /**
  * Sessão do Better Auth. `cache()` do React: layouts e página do mesmo carregamento leem a sessão
  * uma vez só (spec 012, R3). Fora da renderização (Server Action), roda a cada chamada.
+ *
+ * Na renderização da tela a leitura não renova a sessão: ali o Next não grava cookie, e a renovação
+ * deixaria o banco com mais 7 dias e o cookie com a data do login (quem usava todo dia saía no 7º
+ * dia). Renovam a Server Action, que grava cookie, e a rota `/api/auth/get-session`, que o casco chama
+ * ao abrir a tela (`SessionRenewal`). Uma vez por dia, não a cada requisição.
  */
-const currentSession = cache(async () =>
-  serverDeps().betterAuth.api.getSession({ headers: await headers() }),
-);
+const currentSession = cache(async () => {
+  const h = await headers();
+  return serverDeps().betterAuth.api.getSession({
+    headers: h,
+    query: h.has("next-action") ? undefined : { disableRefresh: true },
+  });
+});
 
 /** Contexto do usuário logado, ou null. Uma vez por carregamento de tela (spec 012, R3). */
 export const currentContext = cache(async (): Promise<RequestContext | null> => {

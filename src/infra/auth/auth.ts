@@ -10,6 +10,13 @@ import { EMAIL_CONFIRMATION_LINK_HOURS } from "@/domain/access/email-confirmatio
 export const MIN_PASSWORD_LENGTH = 8;
 /** Para onde o link de confirmação leva depois de confirmar (ou com `?error=`). Spec 025, R5. */
 export const EMAIL_CONFIRMED_PATH = "/confirmar-email";
+/**
+ * Sessão da equipe: vale 7 dias e, no primeiro uso depois de 1 dia, ganha mais 7 (um `update
+ * sessions` por dia por sessão, não por requisição). Quem usa todo dia não sai; sem uso por 7 dias,
+ * entra de novo. Teste: tests/integration/access/session-renewal.test.ts.
+ */
+export const SESSION_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60;
+export const SESSION_UPDATE_AGE_SECONDS = 24 * 60 * 60;
 
 export type AuthConfig = {
   db: Db;
@@ -75,13 +82,19 @@ export function createAuth(cfg: AuthConfig) {
       ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
       ...(cfg.background ? { backgroundTasks: { handler: cfg.background } } : {}),
     },
+    session: { expiresIn: SESSION_EXPIRES_IN_SECONDS, updateAge: SESSION_UPDATE_AGE_SECONDS },
     disabledPaths: DISABLED_AUTH_PATHS,
     // Limite da rota /api/auth com a contagem no PostgreSQL: vale entre as instâncias (spec 023, US4).
     rateLimit: {
       enabled: true,
       window: 60,
       max: 60,
-      customRules: { "/reset-password/*": { window: 10 * 60, max: 20 } },
+      customRules: {
+        "/reset-password/*": { window: 10 * 60, max: 20 },
+        // Ler a sessão pede o cookie assinado com o segredo: não há o que adivinhar. Fica de fora do
+        // limite para a renovação que o casco chama ao abrir cada tela não gravar em rate_limits.
+        "/get-session": false,
+      },
       customStorage: {
         consume: async (key, rule) => {
           const v = await cfg.attempts.consume(authRateLimitKey(key), {

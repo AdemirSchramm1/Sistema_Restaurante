@@ -19,7 +19,10 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
    (`src/actions/_session.ts`) usam o `cache()` do React: layouts e página do mesmo carregamento
    leem a sessão uma vez só. Chame `requireContext()` à vontade. A sessão e o usuário vêm numa
    consulta (`advanced.database.joins` do Better Auth com as relações do Drizzle em
-   `schema/auth.ts`; `tests/integration/performance/session.test.ts`).
+   `schema/auth.ts`; `tests/integration/performance/session.test.ts`). A renovação da sessão (um
+   `update sessions`) acontece uma vez por dia por sessão, fora da renderização: na chamada a
+   `/api/auth/get-session` que o casco faz depois de abrir a tela, ou numa Server Action
+   (`tests/integration/access/session-renewal.test.ts`, ADR 0003).
 2. **Contexto numa consulta.** `app_membership_for_user` devolve restaurante, situação do membro e
    papéis de uma vez (`tests/integration/access/context.test.ts`).
 3. **Uma transação por caso de uso, e o mínimo de consultas em série dentro dela.** O casco
