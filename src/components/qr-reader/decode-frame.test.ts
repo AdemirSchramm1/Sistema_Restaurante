@@ -103,7 +103,12 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
       void jsqr().then((jsQR) =>
         setTimeout(() => {
           if (this.terminated) return;
-          const read: typeof jsQR = this.mode === "broken" ? () => { throw new Error("jsQR") } : jsQR;
+          const read: typeof jsQR =
+            this.mode === "broken"
+              ? () => {
+                  throw new Error("jsQR");
+                }
+              : jsQR;
           this.emit("message", { data: answer(read, copy) });
         }, 0),
       );
@@ -114,6 +119,11 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
   }
 
   const make = () => new FakeWorker() as unknown as QrWorker;
+  /** O worker que o decodificador criou. */
+  const created = () => {
+    expect(FakeWorker.made).toHaveLength(1);
+    return FakeWorker.made[0]!;
+  };
 
   beforeEach(() => {
     FakeWorker.made = [];
@@ -129,7 +139,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
     const frame = qrFrame(text);
     const buffer = frame.data.buffer;
     expect(await decode(frame)).toBe(text);
-    const [{ message, transfer }] = FakeWorker.made[0].sent;
+    const { message, transfer } = created().sent[0]!;
     expect(transfer).toEqual([buffer]);
     expect(message).toMatchObject({ width: 320, height: 240 });
     // Transferido, não copiado: o quadro da thread principal ficou vazio.
@@ -141,7 +151,11 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
   it("várias leituras seguidas: cada resposta volta para o seu quadro", async () => {
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
     const other = `${text}-2`;
-    const answers = await Promise.all([decode(qrFrame(text)), decode({ ...blank, data: blank.data.slice() }), decode(qrFrame(other))]);
+    const answers = await Promise.all([
+      decode(qrFrame(text)),
+      decode({ ...blank, data: blank.data.slice() }),
+      decode(qrFrame(other)),
+    ]);
     expect(answers).toEqual([text, null, other]);
   });
 
@@ -152,7 +166,12 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
   });
 
   it("sem Worker no navegador, ou o worker não pode ser criado: lê na thread principal", async () => {
-    for (const create of [undefined, () => { throw new DOMException("x", "SecurityError") }]) {
+    for (const create of [
+      () => undefined,
+      () => {
+        throw new DOMException("x", "SecurityError");
+      },
+    ]) {
       const load = vi.fn(jsqr);
       const decode = await loadDecoder(undefined, load, create);
       expect(await decode(qrFrame(text))).toBe(text);
@@ -163,7 +182,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
   it("o worker não carrega (evento error): termina ele e lê na thread principal", async () => {
     const load = vi.fn(jsqr);
     const decode = await loadDecoder(undefined, load, make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.emit("error");
     expect(worker.terminated).toBe(true);
     expect(await decode(qrFrame(text))).toBe(text);
@@ -174,7 +193,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
 
   it("o worker quebra no meio de uma leitura: aquele quadro sai vazio e os próximos vão à thread principal", async () => {
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.mode = "silent";
     const pending = decode(qrFrame(text));
     worker.emit("messageerror");
@@ -185,7 +204,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
 
   it("quadro que não pôde ser mandado ao worker: lido na thread principal, com o mesmo quadro", async () => {
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.postMessage = () => {
       throw new DOMException("x", "DataCloneError");
     };
@@ -196,7 +215,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
   it(`o worker não responde em ${WORKER_TIMEOUT_MS} ms: termina ele e segue na thread principal`, async () => {
     vi.useFakeTimers();
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.mode = "silent";
     const pending = decode(qrFrame(text));
     await vi.advanceTimersByTimeAsync(WORKER_TIMEOUT_MS - 1);
@@ -210,7 +229,7 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
 
   it("erro do jsQR dentro do worker: aquele quadro falha (o leitor conta o erro) e o worker continua", async () => {
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.mode = "broken";
     await expect(decode(qrFrame(text))).rejects.toThrow();
     expect(worker.terminated).toBe(false);
@@ -220,12 +239,64 @@ describe("decodificar no Web Worker (validação da 021, B3.2)", () => {
 
   it("close termina o worker e solta a leitura que estava no meio", async () => {
     const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
-    const worker = FakeWorker.made[0];
+    const worker = created();
     worker.mode = "silent";
     const pending = decode(qrFrame(text));
     decode.close?.();
     expect(worker.terminated).toBe(true);
     expect(await pending).toBeNull();
+  });
+  it("worker que já quebrou não é terminado de novo ao fechar", async () => {
+    const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
+    const worker = created();
+    const terminate = vi.spyOn(worker, "terminate");
+    worker.emit("error");
+    decode.close?.();
+    worker.emit("messageerror");
+    expect(terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it("resposta que não casa com nenhum quadro pendente é ignorada", async () => {
+    const decode = await loadDecoder(undefined, vi.fn(jsqr), make);
+    const worker = created();
+    worker.emit("message", { data: { id: 99, text: "outro" } });
+    expect(await decode(qrFrame(text))).toBe(text);
+  });
+});
+
+describe("o worker do navegador (validação da 021, B3.2)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("com Worker no navegador, cria o worker do arquivo qr-worker", async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      "Worker",
+      class {
+        constructor(url: URL) {
+          urls.push(String(url));
+        }
+        addEventListener() {}
+        postMessage() {}
+        terminate() {}
+      },
+    );
+    await loadDecoder(undefined, vi.fn(jsqr));
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toMatch(/\/qr-worker\.ts$/);
+  });
+
+  it("o arquivo do worker responde cada quadro com o jsQR", async () => {
+    let listener: (event: { data: QrRequest }) => void = () => undefined;
+    const postMessage = vi.fn();
+    vi.stubGlobal("addEventListener", (type: string, fn: typeof listener) => {
+      if (type === "message") listener = fn;
+    });
+    vi.stubGlobal("postMessage", postMessage);
+    await import("./qr-worker");
+    listener({ data: { id: 3, ...qrFrame(text) } });
+    expect(postMessage).toHaveBeenCalledWith({ id: 3, text });
   });
 });
 

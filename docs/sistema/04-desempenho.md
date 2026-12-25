@@ -160,6 +160,34 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
       o catálogo ou outras telas têm. Texto de template (`${n} comandas…`) sai no JS com os acentos
       escapados (`t\xeam`): o teste procura um trecho sem acento. Números em "JS inicial por modo de
       conta", abaixo.
+14. **Trabalho pesado e repetido sai da thread principal** (validação da 021, B3.2). Sem
+    BarcodeDetector (Safari e iPad), o jsQR lia cada quadro da câmera na thread principal: uns 100 ms
+    a cada 150 ms com a CPU 4x mais lenta, e os toques esperavam. Agora ele roda num Web Worker
+    (`qr-reader/qr-worker.ts`); a thread principal só desenha o quadro no canvas, lê os pixels e
+    manda o buffer ao worker na lista de transferência (sem cópia). O BarcodeDetector, quando existe,
+    continua na thread principal: ele já é assíncrono e barato. Como fazer:
+    - **Worker no Turbopack:** `new Worker(new URL("./arquivo.ts", import.meta.url))`, escrito assim,
+      dentro do código que só carrega sob demanda: o worker e o que ele importa viram arquivos
+      próprios, baixados só no `new Worker` (o jsQR, 127 kB, só quando a câmera abre). O Turbopack
+      monta um worker clássico, que carrega os pedaços com `importScripts`, e descarta
+      `type: "module"`; o arquivo de partida é `/_next/static/chunks/turbopack-worker-*.js`.
+    - **Sem worker, a leitura volta ao caminho antigo**, sem o usuário notar: sem `Worker`, erro ao
+      criar, evento `error` (o arquivo não carregou) ou `messageerror`, ou 3 s sem resposta. O worker
+      é terminado e o jsQR carrega na thread principal com `import()`. Erro do jsQR num quadro não é
+      quebra do worker: volta como erro daquele quadro, e o leitor conta como antes (desiste depois
+      de 3 s de erros seguidos).
+    - **Terminar o worker** quando a leitura acaba (leu, desistiu ou saiu da tela). Aba escondida só
+      para a câmera; o worker fica para quando ela voltar.
+    - **Safari do iPadOS 15:** o worker e o jsQR usam só o que o Safari 15 tem (worker clássico,
+      `postMessage` com transferência, `ImageData` do canvas; nada de `OffscreenCanvas`, que só chegou
+      no 16.4). O resto do app segue o alvo padrão do Next 16 (Safari 16.4): o JS das telas tem
+      blocos `static {}` e `.at()`, que o Safari 15 não entende. Veja "Leitura do QR code no Web
+      Worker", abaixo.
+    - **Guardas:** `decode-frame.test.ts` (o quadro vai transferido, cada resposta volta ao seu
+      quadro, as quatro quebras voltam à thread principal, o arquivo do worker responde com o jsQR),
+      `qr-reader.test.tsx` (o leitor fecha o decodificador) e `tests/e2e/qr-worker.spec.ts` (no
+      Chromium sem BarcodeDetector, o worker só aparece quando a câmera abre e lê o cartão; com o
+      arquivo do worker bloqueado, o cartão ainda é lido).
 
 ## Carga real (2026-11-29, refeita em 2026-12-09 nos dois modos de conta)
 
@@ -507,3 +535,48 @@ pnpm next analyze export --snapshot ramo > /tmp/ramo.jsonl
 
 O `next analyze` compila de novo, com outros nomes de arquivo: compare os módulos (`source_path`),
 não os arquivos, e deixe de fora os grupos que a tela não baixa (`not-found`, `global-error`).
+
+## Leitura do QR code no Web Worker (validação da 021, B3.2)
+
+Caixa do restaurante no modo Comanda (`scripts/perf/comandas.mjs`), Chromium com câmera falsa e sem
+BarcodeDetector (o caminho do Safari e do iPad), CPU 1x, 4x e 6x mais lenta
+(`scripts/perf/qr-camera.mjs`). Duas rodadas de cada lado, na mesma máquina de 4 núcleos; a tabela
+mostra a primeira e, entre parênteses, a segunda.
+
+- **Thread principal por quadro:** do `drawImage` até a leitura soltar a thread, mediana e p90.
+  Antes, o jsQR inteiro; depois, desenhar, ler os pixels e mandar ao worker.
+- **Ocupada:** fração do tempo em que a thread principal trabalhou, com a câmera aberta (4 s).
+- **INP:** a pior interação ao clicar e digitar no campo Ler comanda, com a câmera aberta (fechada,
+  a mesma nos dois lados: 24, 40 a 56 e 56 a 72 ms). Varia de uma rodada a outra.
+- **Leitura do cartão:** do toque em Câmera até a conta da comanda na tela, mediana de 3. Quase
+  todo o tempo de 1x é a câmera ligando.
+
+| CPU | Thread por quadro, antes | Depois | Ocupada, antes → depois | INP câmera aberta, antes → depois | Leitura do cartão, antes → depois |
+|---|---|---|---|---|---|
+| 1x | 22,2 / 28,1 ms (24,6 / 29,3) | 2,6 / 3,0 ms (2,6 / 3,2) | 13% (14%) → 2% (2%) | 32 (24) → 24 (24) ms | 870 (864) → 868 (870) ms |
+| 4x | 103,4 / 128,4 ms (91,8 / 111,8) | 12,5 / 15,9 ms (12,2 / 14,1) | 43% (37%) → 8% (8%) | 120 (88) → 48 (48) ms | 1.149 (1.126) → 1.096 (1.074) ms |
+| 6x | 140,4 / 177,8 ms (171,3 / 188,4) | 18,9 / 22,2 ms (18,0 / 20,8) | 49% (52%) → 11% (11%) | 112 (192) → 88 (64) ms | 1.855 (1.757) → 1.241 (1.276) ms |
+
+- Com a thread livre, a câmera lê mais quadros: com a CPU 4x, 16 a 17 quadros em 4 s antes e 22 a 23
+  depois (o máximo, a cada 150 ms, é uns 26). Por isso a leitura do cartão a 6x caiu uns 500 ms.
+- Nenhum quadro passa de 50 ms (tarefa longa) depois, nem com a CPU 6x: o maior foi 24,6 ms.
+- **WebKit** (Playwright 1.63, WebKit 26.6, câmera simulada com `canvas.captureStream`): o worker
+  carrega e lê o cartão; com o arquivo do worker bloqueado, lê pela thread principal. O WebKit não
+  tem câmera falsa, então a medida de tempo fica para o iPad real (roteiro manual da validação,
+  passo 2).
+- **JS inicial:** igual. O `new Worker` mora no leitor, que já chegava só quando a câmera abre
+  (`lazy-qr-reader.tsx`); o worker baixa o jsQR (127 kB, o mesmo arquivo que a
+  thread principal usaria), o próprio código (0,5 kB), a partida (0,9 kB) e o runtime do Turbopack
+  (11 kB, que a tela já baixou: vem do cache).
+- **Safari 15:** os arquivos do worker passam num analisador de ES2021 e não usam `.at()`,
+  `Object.hasOwn` nem `structuredClone` (Safari 15.4). Os arquivos das telas não: um pedaço do Next
+  que toda tela baixa tem um bloco `static {}` (Safari 16.4). Com `"browserslist"` incluindo
+  `safari 15` no `package.json`, o build troca o bloco por campo privado (Safari 15 entende), mas
+  10 arquivos ainda chamam `.at(-1)` (Safari 15.4). Levar o app inteiro ao iPadOS 15 é decisão à
+  parte (alvo do build, polyfill de `Array.prototype.at` e teste num Safari 15).
+
+```bash
+pnpm build && pnpm start &
+node scripts/perf/comandas.mjs /tmp/comandas      # os códigos das comandas ficam em dados.json
+node scripts/perf/qr-camera.mjs http://localhost:3000 /tmp/comandas/comanda.cookie 46 <código da 046>
+```
