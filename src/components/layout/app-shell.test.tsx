@@ -31,6 +31,12 @@ describe("casco da tela (spec 012, US2)", () => {
     expect(within(main).getByRole("heading", { name: "Contas fechadas" })).toBeTruthy();
   });
 
+  it("o link para pular o menu não sai na impressão (validação da 021, B2.6)", () => {
+    shell();
+    const skip = screen.getByRole("link", { name: "Pular para o conteúdo" });
+    expect(skip.closest(".no-print")).toBeTruthy();
+  });
+
   it("mostra o restaurante, quem está logado com os papéis e o botão Sair", () => {
     shell();
     expect(screen.getByText("Cantina da Ana")).toBeTruthy();
