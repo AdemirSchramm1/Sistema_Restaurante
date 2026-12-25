@@ -283,4 +283,67 @@ describe("leitor de QR code (spec 021, R7)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByLabelText("Câmera para ler a comanda").tagName).toBe("VIDEO");
   });
+
+  // Validação da 021 (B3.2): o decodificador pode ter um Web Worker, que precisa ser terminado.
+  describe("fecha o decodificador quando a leitura acaba", () => {
+    function closable(text: string | null, fail = false) {
+      const close = vi.fn();
+      const decode = Object.assign(
+        vi.fn(async (): Promise<string | null> => {
+          if (fail) throw new DOMException("x", "NotSupportedError");
+          return text;
+        }),
+        { close },
+      );
+      return { decode, close, load: vi.fn(async () => decode) };
+    }
+
+    it("ao ler o QR code", async () => {
+      camera();
+      const d = closable("https://app/c/abc");
+      render(<QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={d.load} />);
+      await wait(100);
+      expect(d.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("ao sair da tela, e não quando a aba só some", async () => {
+      camera();
+      const d = closable(null);
+      const { unmount } = render(
+        <QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={d.load} />,
+      );
+      await wait(200);
+      setVisibility("hidden");
+      setVisibility("visible");
+      await wait(200);
+      expect(d.close).not.toHaveBeenCalled();
+      expect(d.load).toHaveBeenCalledTimes(1);
+      unmount();
+      expect(d.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("ao desistir depois de 3 s de erros", async () => {
+      camera();
+      const d = closable(null, true);
+      render(<QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={d.load} />);
+      await wait(3500);
+      expect(screen.getByRole("alert")).toBeTruthy();
+      expect(d.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("o decodificador que chega depois de sair da tela é fechado", async () => {
+      camera();
+      const d = closable(null);
+      let give: (decoder: typeof d.decode) => void = () => undefined;
+      const load = vi.fn(() => new Promise<typeof d.decode>((resolve) => (give = resolve)));
+      const { unmount } = render(
+        <QrReader {...props} facingMode="environment" onRead={vi.fn()} loadDecoder={load} />,
+      );
+      await wait(0);
+      unmount();
+      await act(async () => give(d.decode));
+      expect(d.close).toHaveBeenCalledTimes(1);
+      expect(d.decode).not.toHaveBeenCalled();
+    });
+  });
 });
