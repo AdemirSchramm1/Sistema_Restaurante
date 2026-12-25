@@ -16,7 +16,8 @@ const PANEL_ID = "menu-lateral";
  * Casco das telas da equipe (spec 012, US2). A partir de 1024 px, menu lateral fixo (claro desde a
  * spec 022, com a logo OrderMenu e o restaurante embaixo); abaixo
  * disso, barra do topo com o botão "Menu", que abre e fecha a mesma lista (um `<nav>` só). Escolher
- * uma tela ou apertar Esc fecha o menu. Na impressão, só o conteúdo.
+ * uma tela ou apertar Esc fecha o menu. Na impressão, só o conteúdo: nem o menu nem o link de pular
+ * (que o Chromium repetia em cada página da folha, validação da 021, B2.6).
  */
 export function AppShell({
   restaurantName,
@@ -52,7 +53,7 @@ export function AppShell({
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <a
         href="#conteudo"
-        className="fixed left-4 top-3 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-transform focus:translate-y-0 focus:outline-2 focus:outline-ring"
+        className="no-print fixed left-4 top-3 z-50 -translate-y-[200%] rounded-lg bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-transform focus:translate-y-0 focus:outline-2 focus:outline-ring"
       >
         Pular para o conteúdo
       </a>
