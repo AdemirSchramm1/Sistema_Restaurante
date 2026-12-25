@@ -9,7 +9,10 @@ import { SCREEN_STALE_EVENT } from "./screen-stale-event";
 export const OFFLINE_REFRESH_TEXT =
   "Sem conexão. Esta tela não está atualizando; ela volta sozinha com a internet.";
 
-/** Sem mudança no carimbo, a tela ainda se atualiza inteira a cada minuto (spec 020, FR-006). */
+/**
+ * Sem mudança no carimbo, a tela ainda se atualiza inteira a cada minuto (spec 020, FR-006), contado
+ * do começo de um tique ao começo do outro.
+ */
 export const FULL_REFRESH_MS = 60_000;
 
 /**
@@ -76,18 +79,24 @@ export function AutoRefresh({
     let run = 0;
     let live = true;
     let lastStamp: string | undefined;
+    // Quando começou o tique da última atualização inteira. A conta é de tique a tique, não da
+    // resposta: contada da resposta, o tique de 60 s via 59,x s e passava a vez (Caixa a cada 70 s,
+    // Cozinha a cada 65 s, validação de 2026-12-06, A3.4). Meio intervalo de folga absorve o atraso
+    // do relógio do navegador; o tique mais perto dos 60 s é o que busca a tela.
     let refreshedAt = -Infinity;
+    const fullDue = FULL_REFRESH_MS - (seconds * 1000) / 2;
     const update = async () => {
+      const tickAt = Date.now();
       let current: string | undefined;
       if (stamp) {
         current = await readStamp(stamp, stampId);
-        const fresh = Date.now() - refreshedAt < FULL_REFRESH_MS;
+        const fresh = tickAt - refreshedAt < fullDue;
         if (current !== undefined && current === lastStamp && fresh) return;
       }
       actionSince = Date.now();
       await refreshScreenAction();
       lastStamp = current;
-      refreshedAt = Date.now();
+      refreshedAt = tickAt;
     };
     const recover = async () => {
       if (!navigator.onLine) return setOffline(true);
