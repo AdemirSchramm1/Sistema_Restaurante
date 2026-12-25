@@ -13,7 +13,10 @@ export const SESSION_RENEWAL_URL = "/api/auth/get-session";
  */
 export function SessionRenewal() {
   useEffect(() => {
-    fetch(SESSION_RENEWAL_URL, { cache: "no-store", credentials: "same-origin" }).catch(() => {});
+    // A resposta é lida até o fim: sem isso a requisição não termina para o navegador.
+    fetch(SESSION_RENEWAL_URL, { cache: "no-store", credentials: "same-origin" })
+      .then((r) => r.arrayBuffer())
+      .catch(() => {});
   }, []);
   return null;
 }

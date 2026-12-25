@@ -26,6 +26,16 @@ describe("renovação da sessão pelo navegador", () => {
     expect(SESSION_RENEWAL_URL).toBe("/api/auth/get-session");
   });
 
+  it("lê a resposta até o fim: a requisição termina e a conexão fica livre", async () => {
+    const response = new Response('{"session":{}}');
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(response)),
+    );
+    render(<SessionRenewal />);
+    await vi.waitFor(() => expect(response.bodyUsed).toBe(true));
+  });
+
   it("sem internet, não quebra a tela nem avisa nada", async () => {
     const fetch = vi.fn(() => Promise.reject(new TypeError("Failed to fetch")));
     vi.stubGlobal("fetch", fetch);
