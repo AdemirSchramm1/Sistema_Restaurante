@@ -106,8 +106,10 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     tirados) é lido por índice, só o que está em aberto; o cadastro do restaurante (mesas, produtos,
     seções, adicionais e os itens e preparos deles) pode ser lido inteiro, porque só cresce com o
     cadastro. Busca a tela inteira só quando o carimbo muda, quando a resposta não traz
-    carimbo ou a cada 60 s. O carimbo soma contagens e versões do que está em aberto (não o maior
-    horário: uma transação que confirma depois de outra ainda muda a contagem). Tela nova que se
+    carimbo ou a cada 60 s, contados do começo de um tique ao do outro (`AutoRefresh`): contados da
+    resposta, o tique dos 60 s via 59,x s e passava a vez, e o Caixa ia a 70 s e a Cozinha a 65 s
+    (validação de 2026-12-06, A3.4). O carimbo soma contagens e versões do que está em aberto (não
+    o maior horário: uma transação que confirma depois de outra ainda muda a contagem). Tela nova que se
     atualiza sozinha ganha um carimbo em `screen-stamp-repository.ts`, um caso em
     `screen-stamp.test.ts` para cada coisa que muda a tela e uma linha em `indexes.test.ts`. O
     tablet da mesa (016) já fazia assim. O carimbo cobre também o que a tela mostra sem estar em
@@ -116,8 +118,8 @@ tempo local) ÷ 20 e é o número principal de toda medição (abaixo). Antes de
     turno aberto ou não na conta; cardápio no Lançar (produtos com versão, ativo, seção, posição e
     foto, que mudam sem subir a versão; seções; adicionais, e os que saíram porque o item ou o preparo
     deles foi inativado). Coluna nova que aparece numa tela e muda sem subir a `version` entra no
-    carimbo dessa tela. Ficam de fora, de propósito, e aparecem na atualização inteira (até 65 ou
-    70 s): o nome do produto nas linhas dos pedidos da Cozinha, do Garçom e da conta, e a lista
+    carimbo dessa tela. Ficam de fora, de propósito, e aparecem na atualização inteira (até
+    60 s): o nome do produto nas linhas dos pedidos da Cozinha, do Garçom e da conta, e a lista
     "Esgotado hoje" da cozinha (nome, prato novo ou inativado). Revalidação de 2026-12-07:
     `020-desempenho/validacao-a33-pr64.md` nos arquivos do projeto.
 13. **O navegador leva só o que a tela mostra** (validação da 021, B8.1). O Turbopack junta num
