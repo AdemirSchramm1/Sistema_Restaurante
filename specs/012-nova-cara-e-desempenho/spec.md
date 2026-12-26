@@ -1,11 +1,23 @@
 # Feature 012 — Nova cara, padrões do front, limpeza e desempenho
 
-**Branch**: `claude/project-thread-btqt25` · **Criada**: 2026-11-11 · **Status**: em revisão
+**Branch**: `claude/project-thread-btqt25` · **Criada**: 2026-11-11 · **Status**: implementada (aguardando aceite do dono), PR #17
 
 **Pedido do dono**: "Varra todo o repositório e faça melhorias de limpeza de código aumentando o
 TDD, deixando o sistema com uma nova cara no front e criando os padrões desse front. Pode usar as
 cores que achar melhor, mas pensando que envolve comida, e também pensando na performance do
 sistema, na baixa latência e na otimização."
+
+## Aceite do dono
+
+Feature no `main` (PR #17). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+> As cores e fontes desta feature foram trocadas depois pela identidade OrderMenu ([022](../022-identidade-ordermenu/spec.md), PR #47). O aceite aqui é do menu, do padrão das telas e da velocidade; as cores se conferem na 022.
+
+- [ ] **Menu lateral por área (US2)**: entrar como gerente e ver as áreas Estoque, Operação e Configuração, a tela atual destacada e o número do Repor; no celular, abrir pelo botão "Menu".
+- [ ] **Telas com o mesmo padrão (US3)**: abrir Itens, Caixa, Cozinha e Contas e ver o mesmo cabeçalho (título, descrição e botões à direita), as mesmas tabelas, avisos e lista vazia.
+- [ ] **Modo escuro (US1)**: com o aparelho no modo escuro, as telas continuam legíveis.
+- [ ] **Telas mais rápidas (US4)**: Cozinha, Garçom e Caixa abrem e se atualizam sem demora perceptível (medidas em [research.md](research.md#r1-linha-de-base); a 020 mediu de novo).
+- [ ] **Código e testes (US5, US6)**: nada a conferir na tela; a prova é a CI verde do PR #17.
 
 ## Contexto
 

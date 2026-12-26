@@ -1,6 +1,6 @@
 # Feature 016 — Cardápio com a cara do restaurante e tablet fixo na mesa
 
-**Branch**: `claude/project-thread-vfeeqt` · **Criada**: 2026-11-16 · **Status**: em revisão
+**Branch**: `claude/project-thread-vfeeqt` · **Criada**: 2026-11-16 · **Status**: implementada (aguardando aceite do dono), PR #25, #31, #33 e #34
 
 **Pedido do dono**: "vamos verificar o cardápio/garçom fazer pedido, peguei essa imagem do google
 pois demonstra como deve ficar o cardápio lembrando que os clientes utilizarão ou tablets ou
@@ -11,6 +11,18 @@ aberto pra sempre nessa tela"
 A imagem de referência mostra um cardápio de delivery em computador, tablet e celular: topo com o
 logo e uma foto do restaurante, seções em abas, grade de cartões com foto, nome, descrição e preço,
 e o **carrinho sempre aberto ao lado**, com o que foi escolhido em cada item e o total.
+
+## Aceite do dono
+
+Feature no `main` (PR #25, #31, #33 e #34). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+> Desde o PR #49 o restaurante novo nasce no modo **Comanda**. Para conferir o fluxo por mesa, troque para **Conta por mesa** no quadro do modo de conta da tela **Mesas** (Configuração › Mesas).
+
+- [ ] **Logo e foto do restaurante (US1)**: Operação › Cardápio, quadro Aparência, enviar logo e capa; ver no topo do cardápio do celular e do tablet com o nome e a mesa.
+- [ ] **Mais pratos por tela (US2)**: no celular, pelo menos 4 pratos inteiros sem rolar depois do topo; no tablet deitado, 2 linhas de 3 cartões com o carrinho ao lado.
+- [ ] **Carrinho sempre à vista (US3)**: no tablet deitado, pôr pratos com adicional e "SEM cebola" e ver as linhas, os preços e o total no carrinho ao lado.
+- [ ] **Tablet fixo na mesa (US4)**: Configuração › Mesas, "Tablet da mesa" na Mesa 12, abrir o link no tablet: sem "Faltam N min" e, horas depois, ainda aberto e com pedido caindo na Mesa 12. Testar Liberar e Trocar link.
+- [ ] **Pronto para o próximo cliente (US5)**: deixar o tablet parado 3 minutos e ver "Ainda está aí?" e depois o cardápio limpo; fechar a conta da mesa no Caixa e ver o tablet voltar às boas-vindas.
 
 ## Contexto
 

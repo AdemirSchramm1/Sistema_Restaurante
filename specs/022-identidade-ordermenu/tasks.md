@@ -23,4 +23,4 @@ Ordem: cada tarefa de código começa por um teste vermelho.
 - [x] T011 Checagens locais de `06-ci-cd.md`; imagens de referência regravadas na imagem oficial
 - [x] T013 [US2] Teste e cozinha nas cores de status do manual (Recebido azul, Em preparo âmbar, Pronto verde)
 - [x] T014 [US3] Teste e link de texto no vermelho escuro (achado do axe no e2e do caixa: vermelho sobre o verde suave dá 4,0:1)
-- [ ] T012 PR da feature inteira para revisão do Ademir
+- [x] T012 PR da feature inteira para revisão do Ademir. Prova (conferida em 2026-12-26): PR #47, com as decisões que pediam o ok do Ademir na descrição; a última rodada (`680541b`) teve os 23 jobs da CI verdes; merged pelo Ademir em 2026-12-03 (merge `a06c248`). A validação depois do merge está em [`docs/validacao/2026-12-07-022-identidade-visual.md`](../../docs/validacao/2026-12-07-022-identidade-visual.md)

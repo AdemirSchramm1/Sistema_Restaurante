@@ -1,6 +1,16 @@
 # Feature 007 — Fornecedores
 
-**Branch**: `claude/project-thread-8lg7o1` · **Criada**: 2026-11-02 · **Status**: em revisão
+**Branch**: `claude/project-thread-8lg7o1` · **Criada**: 2026-11-02 · **Status**: implementada (aguardando aceite do dono), PR #9
+
+## Aceite do dono
+
+Feature no `main` (PR #9). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Cadastrar fornecedor (US1)**: Estoque › Fornecedores › Novo fornecedor, só com o nome; depois com CNPJ (um inválido é recusado).
+- [ ] **O que vende e por quanto (US2)**: na página do fornecedor, em "Itens que vende", pôr um item com preço e embalagem ("Caixa" com 18 kg) e ver o preço por medida; marcar como preferido.
+- [ ] **Comparar na página do item (US3)**: o quadro "Fornecedores" do item mostra o preferido e o "mais barato".
+- [ ] **Compra com fornecedor (US4)**: Estoque › Lançamentos, lançar uma compra escolhendo o fornecedor e a embalagem dele; o preço cadastrado não muda sozinho e a lista mostra de quem foi a compra.
+- [ ] **Bloquear (US5)**: bloquear o fornecedor e ver que ele some da compra; desbloquear volta ao normal.
 
 ## Contexto
 

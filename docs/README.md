@@ -12,6 +12,9 @@ E se liga ao fluxo **Spec Kit**:
 - `.specify/memory/constitution.md` — princípios inegociáveis do projeto (TDD, livro imutável…).
 - `specs/NNN-nome/` — uma pasta por feature (spec → plan → tasks), criada com `speckit specify`.
   Cada spec **referencia** os documentos de `produto/` em vez de copiá-los.
+  O status de cada spec fica na linha do topo; "implementada (aguardando aceite do dono)" tem a
+  lista "Aceite do dono" logo abaixo. O [roadmap](produto/estoque/00-visao-geral.md#roadmap) diz
+  por que não existem as pastas 005 e 017.
 
 ## Índice
 

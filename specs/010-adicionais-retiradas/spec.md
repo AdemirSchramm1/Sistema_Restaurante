@@ -1,10 +1,22 @@
 # Feature 010 — Adicionar e tirar ingredientes por botão
 
-**Branch**: `claude/project-thread-qmc5hs` · **Criada**: 2026-11-08 · **Status**: rascunho
+**Branch**: `claude/project-thread-qmc5hs` · **Criada**: 2026-11-08 · **Status**: implementada (aguardando aceite do dono), PR #14 e #15
 
 **Pedido do dono**: "Preciso também que o tirar ou adicionar algo seja um botão, não uma
 descrição. Assim, se for adicionar uma fatia de queijo, vamos saber. E aí claro vêm os preços, que
 devem ser editados pelo gerente."
+
+## Aceite do dono
+
+Feature no `main` (PR #14 e #15). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+> Desde o PR #49 o restaurante novo nasce no modo **Comanda**. Para conferir o fluxo por mesa, troque para **Conta por mesa** no quadro do modo de conta da tela **Mesas** (Configuração › Mesas).
+
+- [ ] **Cadastrar adicionais (US1)**: Configuração › Adicionais › novo, "Fatia de queijo" (queijo 20 g) por R$ 3,00.
+- [ ] **O que cada prato adiciona e tira (US2)**: na página do X-Burger, quadro "Adicionar e tirar": ligar "Fatia de queijo" e marcar "Cebola" como retirável.
+- [ ] **Cliente toca nos botões (US3)**: no cardápio do celular, abrir o X-Burger, tocar "+ Fatia de queijo" duas vezes e "Sem cebola" e ver o preço mudar na hora.
+- [ ] **Cozinha e garçom veem a mudança (US4)**: na Cozinha, embaixo do prato, "+ 2 Fatia de queijo" e "SEM cebola"; o mesmo texto em Garçom e em Pedidos.
+- [ ] **Estoque conta a mudança (US5)**: depois de "Começar preparo", em Estoque › Lançamentos, a venda baixa o queijo a mais e não baixa a cebola.
 
 ## Contexto
 

@@ -1,11 +1,20 @@
 # Feature 018 — Validar o estoque, a conta e o pedido com a mesma régua do cardápio e do caixa
 
-**Branch**: `claude/project-thread-oukdi6` · **Criada**: 2026-11-26 · **Status**: em revisão
+**Branch**: `claude/project-thread-oukdi6` · **Criada**: 2026-11-26 · **Status**: implementada (aguardando aceite do dono), PR #36
 
 **Pedido do dono** (2026-11-26): "revise todo o meu projeto do github e descubra quais partes estão
 faltando serem feitas e validadas". Da revisão saíram três frentes; o dono escolheu fazer primeiro
 a frente 1 (validar os módulos antigos), depois a 2 (operação pequena e relatório de auditoria),
 sem deploy por enquanto.
+
+## Aceite do dono
+
+Feature no `main` (PR #36). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Conta, estoque e pedido provados (US1 a US3, US5)**: nada a conferir na tela; a prova é a CI do PR #36 (mutação 100% em `src/domain/`, portões `test:billing`, `test:stock` e `test:orders` em 100%) e o [mutants.md](mutants.md), que diz o que cada mutante achou.
+- [ ] **Data que não existe**: Estoque › Lançamentos, lançar com a data 30/02 e ver a recusa no campo.
+- [ ] **Medida de item usado em produto** (decisão de 2026-11-28): na página de um item usado num produto, trocar kg por un é recusado dizendo onde o item é usado; kg por g é aceito.
+- [ ] **Telas da operação (US4)**: Cozinha, Garçom, Conta da mesa e Lançamentos no celular e no tablet: botões grandes (44 px) e tabelas largas que rolam sem cortar.
 
 ## Contexto
 

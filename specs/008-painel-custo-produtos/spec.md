@@ -1,6 +1,14 @@
 # Feature 008 — Painel de custo dos produtos
 
-**Branch**: `claude/project-thread-tx99is` · **Criada**: 2026-11-02 · **Status**: em revisão
+**Branch**: `claude/project-thread-tx99is` · **Criada**: 2026-11-02 · **Status**: implementada (aguardando aceite do dono), PR #12
+
+## Aceite do dono
+
+Feature no `main` (PR #12). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Preço de venda (US1)**: na página de um produto vendido (Estoque › Produtos), quadro "Preço de venda": salvar "Vendo por" e ver o custo, a % do preço que vai em ingredientes, a faixa e quanto sobra. Preparo não tem o quadro.
+- [ ] **Custo de todos os produtos (US2)**: Estoque › Custos. Ver o resumo no topo (custo alto, atenção, sem preço, sem custo), a barra com a marca de 35% e "o que mais pesa" em cada produto.
+- [ ] **Em quais produtos um item entra (US3)**: na página de um item, quadro "Usado nos produtos", inclusive quando o item entra por dentro de um preparo.
 
 ## Contexto
 

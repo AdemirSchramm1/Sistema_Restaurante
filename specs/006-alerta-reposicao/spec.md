@@ -1,6 +1,14 @@
 # Feature 006 — Alerta de reposição e gráficos do estoque
 
-**Branch**: `claude/project-thread-fb5wm0` · **Criada**: 2026-11-02 · **Status**: em revisão
+**Branch**: `claude/project-thread-fb5wm0` · **Criada**: 2026-11-02 · **Status**: implementada (aguardando aceite do dono), PR #10 e #11
+
+## Aceite do dono
+
+Feature no `main` (PR #10 e #11). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Dizer quando avisar (US1)**: na página de um item (Estoque › Itens), quadro "Aviso de reposição": preencher "Avisar quando chegar em" e "Comprar até"; "Comprar até" menor que o aviso é recusado.
+- [ ] **Ver o que comprar (US2)**: lançar uma perda até o item ficar no ponto; o menu mostra **Repor** com o número, e a tela Repor mostra quanto tem, quanto comprar (arredondado na embalagem) e o fornecedor preferido.
+- [ ] **Gráficos (US3)**: Estoque › Gráficos, trocar entre 7, 30 e 90 dias e ver o resumo (entrou, saiu, perda), os itens que mais e menos saíram e as saídas por motivo.
 
 ## Contexto
 

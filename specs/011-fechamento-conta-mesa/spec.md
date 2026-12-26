@@ -1,10 +1,23 @@
 # Feature 011 — Fechar a conta da mesa e baixar o estoque pelos pedidos
 
-**Branch**: `claude/project-thread-s5zyo4` · **Criada**: 2026-11-11 · **Status**: em revisão
+**Branch**: `claude/project-thread-s5zyo4` · **Criada**: 2026-11-11 · **Status**: implementada (aguardando aceite do dono), PR #16
 
 **Pedido do dono**: "Então vamos melhorar o que já existe, depois passamos para outras partes:
 fechamento da conta da mesa (caixa: ver o total, dividir, registrar o pagamento e liberar a mesa),
 e junto dar baixa no estoque pelos itens vendidos usando as fichas técnicas."
+
+## Aceite do dono
+
+Feature no `main` (PR #16). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+> Desde o PR #49 o restaurante novo nasce no modo **Comanda**. Para conferir o fluxo por mesa, troque para **Conta por mesa** no quadro do modo de conta da tela **Mesas** (Configuração › Mesas).
+
+- [ ] **Conta da mesa com o total (US1)**: com dois pedidos da Mesa 12, Operação › Caixa, escolher a mesa e ver as linhas, a taxa de serviço e o total.
+- [ ] **Pagar e liberar a mesa (US2)**: registrar o valor em Pix, tocar "Fechar conta" e ver a mesa sair da lista; o próximo pedido da Mesa 12 abre uma conta nova.
+- [ ] **Dividir (US3)**: conta de R$ 100,00 dividida por 3; registrar R$ 33,34 + R$ 33,33 + R$ 33,33 em formas diferentes e fechar.
+- [ ] **Estoque baixa sozinho (US4)**: na Cozinha, "Começar preparo" e ver a venda em Estoque › Lançamentos e o saldo do item menor.
+- [ ] **Cancelamento (US5)**: cancelar um pedido Recebido (nada sai do estoque) e um Em preparo (estorna ou vira perda "Pedido cancelado").
+- [ ] **Contas fechadas (US6)**: Operação › Contas por período, com o resumo por forma de pagamento; imprimir a conta e reabrir uma (só gerente, com motivo).
 
 ## Contexto
 
