@@ -1,12 +1,23 @@
 # Feature 013 — Gerente e chef editam o cardápio (foto, descrição, seções e ordem)
 
-**Branch**: `claude/project-thread-licz2z` · **Criada**: 2026-11-13 · **Status**: em revisão
+**Branch**: `claude/project-thread-licz2z` · **Criada**: 2026-11-13 · **Status**: implementada (aguardando aceite do dono), PR #18, #19 e #22
 
 **Pedido do dono**: "Agora preciso que você faça com que o gerente/chefe possam mexer no cardápio
 para adicionar produtos com foto e descrição, algo que fosse bem editável. Essa parte é muito
 importante: o TDD, pois assim garantimos que o cardápio seja o mais perfeito em cada tela, visto que
 existem muitos telefones e tablets diferentes. Por isso abuse do TDD: cada linha de código só deve
 ser gerada se passar no TDD."
+
+## Aceite do dono
+
+Feature no `main` (PR #18, #19 e #22). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Foto e descrição (US1)**: entrar como chef, Operação › Cardápio, abrir "X-Burger", enviar uma foto e escrever a descrição; ver os dois no cardápio do cliente.
+- [ ] **Seções (US2)**: criar "Entradas", "Lanches" e "Bebidas", pôr cada produto na sua e ver o cardápio do cliente separado nessa ordem.
+- [ ] **Ordem dos produtos (US3)**: subir o "X-Salada" para o primeiro lugar de Lanches e ver no cardápio do cliente.
+- [ ] **Tudo num lugar só (US4)**: na tela Cardápio, criar "Suco de laranja" com item, preço, seção, foto e descrição, e mudar "Esgotado hoje" ali mesmo.
+- [ ] **Ver como o cliente (US5)**: tocar "Ver como o cliente" e alternar entre Celular e Tablet.
+- [ ] **Cardápio certo em qualquer aparelho (US6)**: abrir o cardápio num celular pequeno e num tablet, em pé e deitado, com nome longo e produto sem foto; nada corta nem rola para o lado.
 
 ## Contexto
 

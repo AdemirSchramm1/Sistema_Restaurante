@@ -1,11 +1,22 @@
 # Feature 015 — Garçom lança o pedido da mesa pelo cardápio
 
-**Branch**: `claude/project-thread-tzn6wk` · **Criada**: 2026-11-15 · **Status**: em revisão (revisada em 2026-11-15 para o uso real do salão)
+**Branch**: `claude/project-thread-tzn6wk` · **Criada**: 2026-11-15 · **Status**: implementada (aguardando aceite do dono), PR #23, #24, #28, #29 e #30 (revisada em 2026-11-15 para o uso real do salão)
 
 **Pedido do dono** (2026-11-15): "essa parte é importantíssima pois ela que cuida dos pedidos o
 garçom faz o pedido, mas devemos trabalhar assim também o garçom tem um acesso especifico dentro do
 sistema que ele entra dentro do cardapio e pode indo fazer os pedidos para a mesa, deve ser
 armazenada qual garçom fez os pedidos e também devemos verificar a parte do cardapio".
+
+## Aceite do dono
+
+Feature no `main` (PR #23, #24, #28, #29 e #30). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Garçom lança o pedido (US1)**: entrar como garçom, Operação › Lançar pedido, tocar "Mesa 12" (ou a comanda, no modo Comanda), montar o pedido com observação para a cozinha e enviar.
+- [ ] **Quem lançou (US2)**: Operação › Pedidos mostra "Lançado por" com o nome do garçom e quais vieram pelo QR code; a Cozinha também mostra.
+- [ ] **Pedidos da mesa (US3)**: abrir a mesa no Lançar pedido e ver em "Pedidos da mesa" a origem, a situação e o total até agora.
+- [ ] **Corrigir pedido errado (US4)**: em Pedidos da mesa, cancelar o próprio pedido com o motivo "Lançado errado" enquanto está Recebido; depois do "Começar preparo", o botão some e aparece "A cozinha já começou."
+- [ ] **Rápido no celular (US5)**: no celular, modo Lista, buscar "burg", tocar "+" duas vezes e enviar com uma mão, sem rolar para o lado.
+- [ ] **Pedir de novo (US6)**: "Pedir de novo" num pedido anterior põe as mesmas escolhas no carrinho; lançar a mesma coisa logo depois de outro atendente mostra o aviso.
 
 ## Contexto
 

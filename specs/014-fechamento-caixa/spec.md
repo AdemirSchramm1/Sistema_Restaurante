@@ -1,10 +1,21 @@
 # Feature 014 — Abrir e fechar o caixa do dia
 
-**Branch**: `claude/project-thread-vfeeqt` · **Criada**: 2026-11-14 · **Status**: em revisão
+**Branch**: `claude/project-thread-vfeeqt` · **Criada**: 2026-11-14 · **Status**: implementada (aguardando aceite do dono), PR #20, #21 e #26
 
 **Pedido do dono** (2026-11-12): fechamento do caixa do dia: abrir o caixa com um valor inicial,
 registrar sangrias e reforços, conferir o dinheiro no fim do turno e ver um relatório de vendas por
 forma de pagamento e por produto, aproveitando os pagamentos da conta da mesa (011).
+
+## Aceite do dono
+
+Feature no `main` (PR #20, #21 e #26). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Abrir o caixa (US1)**: entrar como caixa, Operação › Caixa › "Abrir caixa" com troco de R$ 150,00.
+- [ ] **Pagamento entra no turno (US2)**: receber R$ 77,00 em dinheiro numa conta e ver o valor no turno aberto; com o caixa fechado, o pagamento não é aceito.
+- [ ] **Sangria e reforço (US3)**: registrar sangria de R$ 150,00 ("Cofre") e reforço de R$ 50,00 e ver o esperado mudar.
+- [ ] **Fechar conferindo (US4)**: "Fechar caixa", informar o contado sem ver o esperado e depois ver a diferença ("Falta R$ 2,00") com a observação.
+- [ ] **Relatório do turno (US5)**: Operação › Turnos, abrir o turno e ver troco, recebido por forma, sangria, reforço, esperado, contado e diferença; imprimir.
+- [ ] **Vendas do dia (US6)**: Operação › Vendas, ver o vendido por produto e por forma de pagamento e a lista de turnos do dia; cancelado não conta.
 
 ## Contexto
 

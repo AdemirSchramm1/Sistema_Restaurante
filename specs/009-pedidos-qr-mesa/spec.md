@@ -1,12 +1,25 @@
 # Feature 009 — Pedidos pelo QR code da mesa
 
-**Branch**: `claude/project-thread-qmc5hs` · **Criada**: 2026-11-08 · **Status**: em revisão
+**Branch**: `claude/project-thread-qmc5hs` · **Criada**: 2026-11-08 · **Status**: implementada (aguardando aceite do dono), PR #13 e #15
 
 **Pedido do dono**: "O dono pode criar quantos QR codes quiser com base nas mesas que tem no
 restaurante e coloca na mesa. O cliente escaneia o QR code e vai para um link com o cardápio do
 restaurante, sem fazer login. A mesa fica guardada no sistema; a cozinha recebe o pedido que veio
 da mesa e o garçom leva o prato até lá. O link deve ficar aberto até 10 minutos no celular, para
 não ter milhões de instâncias abertas."
+
+## Aceite do dono
+
+Feature no `main` (PR #13 e #15). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+> Desde o PR #49 o restaurante novo nasce no modo **Comanda**. Para conferir o fluxo por mesa, troque para **Conta por mesa** no quadro do modo de conta da tela **Mesas** (Configuração › Mesas).
+
+- [ ] **Mesas e QR code (US1)**: Configuração › Mesas, criar a mesa "12", imprimir o QR code, ler com o celular e cair no cardápio com "Mesa 12".
+- [ ] **Cliente pede sem login (US2)**: no celular, pôr 2 X-Burger e 1 suco e enviar; ver "Pedido enviado para a cozinha".
+- [ ] **Cardápio aberto por 20 minutos (US3)**: 20 minutos depois da leitura, o envio pede para escanear de novo e nenhum pedido é criado.
+- [ ] **Cozinha e garçom (US4)**: o pedido aparece sozinho em Operação › Cozinha; marcar Pronto e ver em Operação › Garçom; marcar Entregue.
+- [ ] **Esgotado hoje (US5)**: na Cozinha, marcar um prato como "Esgotado hoje" e ver que ele sai do cardápio do celular; "Disponível de novo" devolve.
+- [ ] **Ligar e desligar e consultar (US6)**: em Mesas, desligar "Recebendo pedidos pelo QR code" e ver o aviso no celular; Operação › Pedidos lista os pedidos do dia com filtro por mesa e situação.
 
 ## Contexto
 

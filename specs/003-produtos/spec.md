@@ -1,6 +1,15 @@
 # Feature 003 — Produtos (o que o cliente pede e quanto de cada item usa)
 
-**Branch**: `claude/project-thread-8lg7o1` · **Criada**: 2026-11-02 · **Status**: em revisão
+**Branch**: `claude/project-thread-8lg7o1` · **Criada**: 2026-11-02 · **Status**: implementada (aguardando aceite do dono), PR #7
+
+## Aceite do dono
+
+Feature no `main` (PR #7). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Cadastrar um produto (US1)**: Estoque › Produtos › Novo produto. Criar "X-Burger" com pão 1 un e carne 150 g e ver o produto na lista.
+- [ ] **Ver e corrigir (US2)**: editar o X-Burger, salvar e ver a nova versão com a data no histórico (quem mudou o quê e quando); inativar e reativar.
+- [ ] **Quanto custa (US3)**: no quadro "Quanto custa" do produto, o custo de cada linha e o total; item sem compra aparece como "Sem custo ainda" dizendo qual item falta.
+- [ ] **Preparos (US4)**: criar "Molho de tomate" como Preparo com "Quanto rende" (ex.: 2 kg), usá-lo dentro de outro produto e ver o custo por medida do preparo.
 
 ## Contexto
 

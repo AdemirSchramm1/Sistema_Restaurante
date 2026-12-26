@@ -75,8 +75,8 @@ Corre junto das fases 3, 4 e 6: toda tarefa de mutante aplica R6.
 
 - [x] T032 [P] `docs/sistema/01-tdd.md`, `05-testes-de-tela.md`, `06-ci-cd.md`: réguas e comandos novos
 - [x] T033 [P] `rules.md`: nenhuma regra sem teste (FR-007); testes que faltavam escritos
-- [ ] T034 Checagens locais de `06-ci-cd.md` (formato, lint, tipos, unidade, os 6 portões, e2e, telas) e conferir que nenhum teste antigo sumiu (SC-005)
-- [ ] T035 Abrir o PR da feature inteira com os números e o tempo de cada job
+- [x] T034 Checagens locais de `06-ci-cd.md` (formato, lint, tipos, unidade, os 6 portões, e2e, telas) e conferir que nenhum teste antigo sumiu (SC-005). Prova (conferida em 2026-12-26): os números estão na descrição do PR #36; a última rodada do PR (`2350e61`) teve os 19 jobs da CI verdes, com `estatico`, `unidade`, as duas partes de `mutacao`, as partes de `integracao`, `e2e` e as 8 partes de `telas`; o merge `27e9c67` não apaga nenhum arquivo de teste, e os casos `it`/`test` passam de 1.863 para 2.140
+- [x] T035 Abrir o PR da feature inteira com os números e o tempo de cada job. Prova: PR #36, com a tabela de tempos por job, merged pelo Ademir em 2026-11-28 (merge `27e9c67`)
 
 ## Dependências
 

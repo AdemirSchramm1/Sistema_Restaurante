@@ -35,4 +35,4 @@ Ordem: cada tarefa de código começa por um teste vermelho em commit próprio (
 
 - [x] T018 Testes de tela `tests/screens/audit.spec.ts` (Auditoria, Operação pequena, Revisão) e e2e do fluxo do gerente único
 - [x] T019 `docs/produto/estoque/09` e `13-decisoes-adotadas`; `docs/sistema/01-tdd.md` e `06-ci-cd.md` com o portão novo
-- [ ] T020 Checagens locais de `06-ci-cd.md` e PR da feature inteira com números e tempos
+- [x] T020 Checagens locais de `06-ci-cd.md` e PR da feature inteira com números e tempos. Prova (conferida em 2026-12-26): PR #37, com as checagens locais e o tempo de cada job na descrição; a última rodada (`2edd9ea`) teve os 20 jobs da CI verdes, incluindo a parte nova `integracao (auditoria)`; merged pelo Ademir em 2026-11-28 (merge `49c690d`), sem apagar arquivo de teste (casos `it`/`test` de 2.140 para 2.214)

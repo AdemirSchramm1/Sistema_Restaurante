@@ -48,6 +48,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
+      # Todo .md de docs/ no índice docs/README.md (roda também em PR só de documentação).
+      - run: pnpm docs:check
       - run: pnpm lint
       - run: pnpm typecheck
 

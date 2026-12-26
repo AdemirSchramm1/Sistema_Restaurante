@@ -41,24 +41,23 @@ pedido** → registro de perdas. Detalhes em [08-ciclo-operacional](08-ciclo-ope
 
 ## Roadmap
 
-Ordem sugerida, seguindo a prioridade de implantação do manual. Cada linha vira uma feature no
-Spec Kit (`specs/NNN-nome/`).
+O roadmap de todas as features, com pedidos, caixa e plataforma, está em
+[`docs/produto/roadmap.md`](../roadmap.md). Aqui ficam só as do estoque, na ordem de implantação do
+manual; a situação de cada uma é a mesma do roadmap geral.
 
-| # | Feature | Depende de | Entrega |
-|---|---|---|---|
-| 001 | Cadastros base: grupos, locais, itens | – | Feito |
-| 002 | Simplificar o cadastro e retirar os locais | 001 | Feito: só nome, grupo, medida e embalagem; sem locais |
-| 003 | **Produtos**: o que o cliente pede e quanto de cada item usa | 002 | Feito: produtos vendidos e preparos, versões e custo |
-| 004 | Entradas, perdas e saldo (livro imutável) + custo médio | 002 | Feito: compra entra, perda sai com motivo, acerto com aprovação, estorno |
-| 005 | Baixa automática por pedido | 003, 004, 009, 010 | Feito junto com a 011 ([docs](06-movimentacoes.md#venda-pelo-pedido-feature-011)): o pedido baixa o estoque quando a cozinha começa o preparo, pela versão do produto no envio, com adicionais e retiradas; a venda pode deixar o saldo negativo, com aviso; cancelar depois do preparo estorna ou vira perda "Pedido cancelado" |
-| 006 | Alerta de reposição e gráficos | 004 | Em revisão ([specs/006](../../../specs/006-alerta-reposicao/spec.md)): aviso por item, tela Repor com quanto comprar e de quem, gráficos do que mais e menos saiu |
-| 007 | Fornecedores | 004 | Em revisão ([specs/007](../../../specs/007-fornecedores/spec.md)): cadastro comercial, itens e preços, preferido, compra com fornecedor, bloqueio |
-| 008 | Painel de custo dos produtos | 003, 004 | Em revisão ([specs/008](../../../specs/008-painel-custo-produtos/spec.md)): preço de venda, custo no preço com faixa, sobra, o que mais pesa, tela Custos e "Usado nos produtos" no item |
-| 009 | Pedidos pelo QR code da mesa | 003, 008 | Feito ([docs](../pedidos/00-visao-geral.md)): mesas e QR codes, cardápio sem login aberto por 20 minutos desde a leitura, telas da cozinha e do garçom, esgotado hoje, consulta de pedidos, papel Garçom |
-| 010 | Adicionar e tirar por botão | 009 | Feito ([docs](../pedidos/04-adicionar-e-tirar.md)): adicionais com preço do gerente, retiradas por produto, só botões (sem observação livre), consumo da linha |
-| 011 | Fechar a conta da mesa e baixar o estoque | 005, 009, 010 | Feito ([docs](../pedidos/05-conta-da-mesa.md)): conta da mesa com taxa de serviço, pagamentos, divisão, fechar e liberar a mesa, imprimir, contas fechadas com resumo por forma de pagamento, reabrir (gerente), papel Caixa; baixa do estoque pelos pedidos (entrega a 005) |
-| 014 | Abrir e fechar o caixa do dia | 011 | Feito ([specs/014](../../../specs/014-fechamento-caixa/spec.md), [produto](../pedidos/07-caixa-do-dia.md)): turno do caixa com troco inicial, pagamento sempre num turno, sangria e reforço, contagem antes de ver o esperado, relatório do turno, tela Vendas por forma de pagamento e por produto |
-| 016 | Cardápio com a cara do restaurante e tablet fixo na mesa | 009, 011, 013 | Feito ([specs/016](../../../specs/016-cardapio-tablet-mesa/spec.md)): logo e capa no topo, mais pratos por tela no celular e no tablet, carrinho sempre à vista, link de tablet por mesa que fica aberto sem prazo e volta sozinho às boas-vindas ([09 — Tablet da mesa](../pedidos/09-tablet-da-mesa.md)) |
+| # | Feature | Depende de | Situação | PR | Spec | Entrega |
+|---|---|---|---|---|---|---|
+| 001 | Cadastros base: grupos, locais, itens | – | Feito | PR #2 e #3 | [specs/001](../../../specs/001-cadastros-base/spec.md) | grupos, itens e equipe (locais saíram na 002) |
+| 002 | Simplificar o cadastro e retirar os locais | 001 | Aguardando aceite do dono | PR #4, #5 e #6 | [specs/002](../../../specs/002-simplificar-cadastro/spec.md) | só nome, grupo, medida e embalagem; sem locais |
+| 003 | Produtos: o que o cliente pede e quanto de cada item usa | 002 | Aguardando aceite do dono | PR #7 | [specs/003](../../../specs/003-produtos/spec.md) | produtos vendidos e preparos, versões e custo |
+| 004 | Entradas, perdas e saldo (livro imutável) e custo médio | 002 | Feito | PR #8 | [specs/004](../../../specs/004-entradas-perdas-saldo/spec.md) | compra entra, perda sai com motivo, acerto com aprovação, estorno |
+| 005 | Baixa automática por pedido | 003, 004, 009, 010 | Feito | PR #16, dentro da 011 | [sem pasta](../roadmap.md#números-sem-pasta-em-specs) | o pedido baixa o estoque no Começar preparo, com adicionais e retiradas; cancelar depois estorna ou vira perda |
+| 006 | Alerta de reposição e gráficos | 004 | Aguardando aceite do dono | PR #10 e #11 | [specs/006](../../../specs/006-alerta-reposicao/spec.md) | aviso por item, tela Repor com quanto comprar e de quem, gráficos |
+| 007 | Fornecedores | 004 | Aguardando aceite do dono | PR #9 | [specs/007](../../../specs/007-fornecedores/spec.md) | cadastro, itens e preços, preferido, compra com fornecedor, bloqueio |
+| 008 | Painel de custo dos produtos | 003, 004 | Aguardando aceite do dono | PR #12 | [specs/008](../../../specs/008-painel-custo-produtos/spec.md) | preço de venda, custo no preço com faixa, tela Custos, "Usado nos produtos" |
+
+O estoque também é provado pela [018](../../../specs/018-validar-estoque-conta/spec.md) (mutação 100%) e controlado pela
+[019](../../../specs/019-operacao-pequena-auditoria/spec.md) (auditoria e operação pequena); ver o roadmap geral.
 
 Fora do roadmap por decisão do dono: contagem de estoque (inventário), registros sanitários,
 conferência cega, fiscal e locais de armazenamento (o saldo é um só por item).

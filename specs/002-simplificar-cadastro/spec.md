@@ -1,6 +1,14 @@
 # Feature 002 — Simplificar o cadastro de itens e retirar os locais
 
-**Branch**: `002-simplificar-cadastro` · **Criada**: 2026-11-01 · **Status**: em revisão
+**Branch**: `002-simplificar-cadastro` · **Criada**: 2026-11-01 · **Status**: implementada (aguardando aceite do dono), PR #4, #5 e #6
+
+## Aceite do dono
+
+Feature no `main` (PR #4, #5 e #6). Para dar o aceite, rode o app da `main`, entre como gerente (ou no papel indicado) e confira cada história. Quando todas estiverem certas, troque o status para "aceita".
+
+- [ ] **Cadastrar um item de primeira (US1)**: Estoque › Itens › Novo item. O formulário tem os blocos "O que é", "Em que medida você controla este item?" e "Como você compra? (opcional)", cada campo com rótulo e exemplo; salvar um item com só nome, grupo e medida.
+- [ ] **Sem locais (US3)**: o menu não tem "Locais"; a página do item não pergunta onde fica guardado e a lista de Itens não filtra por local.
+- [ ] **Depois de criar a conta**: a pessoa nova cai em Itens.
 
 ## Contexto
 
