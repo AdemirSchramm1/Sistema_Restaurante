@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "docs:check": "node scripts/docs/conferir-indice.mjs",
     "test": "vitest run --project unit",
     "test:unit": "vitest run --project unit --coverage",
     "test:integration": "vitest run --project integration",
