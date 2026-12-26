@@ -5,8 +5,9 @@ este arquivo diz o que fazer, em que ordem e o que conferir. Backup, restauraç�
 tempo e o simulado de restauração estão em [07 — Operação](07-operacao.md); aqui só se aponta para
 lá.
 
-Conferido em 2026-12-10 contra o código da `main` (`fcf4cc5`) e a documentação da Vercel, do Neon e
-do Resend daquele dia (links no fim). Painéis mudam de nome: se um menu não bater, procure pelo nome
+Escrito em 2026-12-10 e revisto em 2026-12-26 contra o código da `main` (`cb336a7`, com o pool do
+PR #89, a trava e os cabeçalhos do #90, o Sentry do #91, o limite de requisições do #93 e a
+migração 0025) e a documentação da Vercel, do Neon e do Resend daquele dia (links no fim). Painéis mudam de nome: se um menu não bater, procure pelo nome
 da configuração.
 
 Nos exemplos o domínio é `exemplo.com.br`: troque pelo seu.
@@ -53,8 +54,8 @@ Quando o time crescer, dá para rever isso (ver "Depois" no fim).
 1. No [Console do Neon](https://console.neon.tech), **New Project**: nome `ordermenu`, Postgres 17,
    região **AWS South America (São Paulo) `aws-sa-east-1`** (não muda depois de criado).
 2. O ramo padrão (`production`) já vem com o banco `neondb` e o papel `neondb_owner`, que é o **dono
-   do banco**. Em **Branches → production**, marque o ramo como **protegido** (Protected), se o
-   plano permitir.
+   do banco**. Em **Branches → production**, marque o ramo como **protegido** (Protected): existe
+   no Launch e no Scale, não no Free.
 3. Migre a produção e crie o login do app (passos 4 e 1.2). Só **depois**, e **antes de existir
    qualquer dado real**, crie o ramo `homologacao` a partir de `production` (**Branches → New
    branch**). Ele nasce com as tabelas, os papéis e nenhum cliente.
@@ -190,10 +191,11 @@ exemplo, só cria tabela e não quebra a versão anterior). A ordem de toda entr
    3. Faça o merge do PR na `main`: a Vercel publica o código novo.
    4. Abra o app e faça um pedido de ponta a ponta.
 
-**Primeira vez (banco vazio):** as migrações 0000 a 0024 (e as que entrarem depois, como a do PR
-#86 se ele já estiver na `main`) rodam todas de uma vez, inclusive a 0022 (limite de tentativas), a
-0023 (desconto) e a 0024 (envios do e-mail de confirmação). O código da `main` depende das três: elas
-têm de estar no banco antes do primeiro deploy.
+**Primeira vez (banco vazio):** as migrações 0000 a 0025 (e as que entrarem depois) rodam todas de
+uma vez, inclusive a 0022 (limite de tentativas), a 0023 (desconto), a 0024 (envios do e-mail de
+confirmação) e a 0025 (`search_path` das funções `SECURITY DEFINER` termina em `pg_temp`, ADR 0004).
+O código da `main` depende delas: têm de estar no banco antes do primeiro deploy. A 0025 faz
+`ALTER FUNCTION`, que também pede o papel dono (`neondb_owner`).
 
 ### 4.2 Como rodar (Prompt de Comando do Windows)
 
@@ -386,7 +388,7 @@ Conferir na produção: DevTools → Rede → a primeira resposta da página →
 ### 8.3 Contas e acessos
 
 O repositório é **público**: tudo o que entra num commit fica visível para sempre, mesmo apagado
-depois. Em 2026-12-10 o histórico inteiro foi varrido e não tem segredo real (só as senhas de
+depois. Em 2026-12-10 e de novo em 2026-12-26 o histórico inteiro foi varrido e não tem segredo real (só as senhas de
 desenvolvimento `postgres` e `app_login`, que não valem fora do notebook e da CI). O que mais protege
 a produção são as contas:
 
@@ -400,10 +402,13 @@ a produção são as contas:
 4. **Vercel:** variáveis secretas como **Sensitive** (ninguém lê o valor depois de salvo); no time,
    só você como dono.
 5. **Neon:** o banco aceita conexão de qualquer lugar da internet, com senha. As senhas são longas e
-   aleatórias (passo 1.2); a do `neondb_owner` só fica no notebook, na hora de migrar. Restringir por
-   IP (IP Allow) só existe no plano Scale.
+   aleatórias (passo 1.2); a do `neondb_owner` fica no notebook, na hora de migrar, e no ambiente
+   `producao-backup` do GitHub (`BACKUP_DATABASE_URL`, num compute só de leitura, e a `NEON_API_KEY`
+   do simulado; ver `07-operacao.md`), nunca na Vercel. Restringir por IP (IP Allow) só existe no
+   plano Scale.
 6. **Vazou uma senha ou chave?** Troque na hora: senha do papel no Neon (`ALTER ROLE ... PASSWORD`),
-   chave no Resend, token no Blob; atualize a variável na Vercel e faça **Redeploy**. Trocar o
+   chave no Resend, token no Blob, `NEON_API_KEY` e chaves do R2 do backup; atualize a variável na
+   Vercel (ou o secret do ambiente `producao-backup` no GitHub) e faça **Redeploy**. Trocar o
    `BETTER_AUTH_SECRET` derruba todas as sessões.
 
 O que é público de propósito: o cardápio do cliente (pelo QR), as fotos do cardápio (endereço
