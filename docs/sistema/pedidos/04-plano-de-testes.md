@@ -85,7 +85,8 @@ O teste ponta a ponta dos 20 minutos recua `opened_at` e `expires_at` no banco (
 Portão `pnpm test:comandas` (100% de linhas, desvios e funções no código novo da comanda, somando
 unidade e integração; parte `comandas` da CI). O código antigo que a comanda mexe continua nos
 portões dele (`test:menu`, `test:orders`, `test:staff`, `test:billing`, `test:cash`), e os testes das
-specs 009 a 020 passam sem edição: os casos novos ficam em `describe` próprios ou em
+specs 009 a 020 passam sem mudar asserção por causa da comanda (só declaram o modo `"TABLE"`; as
+exceções estão na FR-002 da spec 021): os casos novos ficam em `describe` próprios ou em
 `tests/integration/comandas/`.
 
 | Camada | Testes |

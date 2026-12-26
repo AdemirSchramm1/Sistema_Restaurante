@@ -66,7 +66,8 @@ recusada.
 4. Trocar o modo encerra os acessos de celular abertos (os 20 minutos do QR code), da mesa ou da
    comanda. Quem estava com o cardápio aberto vê, no próximo toque, a mensagem do novo modo. Os
    tablets continuam ligados.
-5. No modo "Conta por mesa" nada muda: todos os testes das specs 009 a 020 passam sem edição.
+5. No modo "Conta por mesa" nada muda: os testes das specs 009 a 020 passam sem mudar asserção por
+   causa da comanda; as exceções de preparo e de outras specs estão na FR-002.
 
 ### US2 — Cadastrar e imprimir as comandas (P1)
 

@@ -31,7 +31,10 @@ test("gerente gera o erro de teste e o aviso sai como erro de ação, com o rest
   await expect(
     page.getByText("Erro de teste gerado. O e-mail do Sentry chega em alguns minutos."),
   ).toBeVisible();
-  // A tela continua de pé e sem falha grave de acessibilidade.
+  // A tela continua de pé e sem falha grave de acessibilidade. Depois de uma Server Action o <title>
+  // chega por streaming, às vezes depois do conteúdo (PR #52): espera o título antes do axe, como os
+  // outros e2e; tela sem título de verdade continua falhando aqui.
+  await expect(page).toHaveTitle(/\S/);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
   await expect
