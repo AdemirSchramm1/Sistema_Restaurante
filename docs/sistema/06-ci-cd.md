@@ -23,7 +23,8 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
 
 ## 2. Como o CI roda (`.github/workflows/ci.yml`)
 
-- Todos os jobs rodam **em paralelo**: `estatico` (formato, lint, tipos), `unidade`, `mutacao`
+- Todos os jobs rodam **em paralelo**: `estatico` (formato, índice da documentação com
+  `pnpm docs:check`, lint, tipos), `unidade`, `mutacao`
   (2 partes: `estoque` com `src/domain/inventory` e `suppliers`, `resto` com o resto do domínio;
   pasta nova cai no `resto` sozinha), `integracao` (12 partes: os portões de cobertura `cardapio`,
   `caixa-e-equipe`, `conta`, `estoque`, `pedido`, `auditoria`, `comandas`, `acesso` e `monitoramento`, cada um com os testes do
@@ -62,7 +63,8 @@ muitos jobs paralelos, não o PR quebrado em pedaços (decisão de 2026-11-20).
 
 Rode localmente o que o PR mexeu, do mais rápido para o mais lento:
 
-1. `pnpm format:check && pnpm lint && pnpm typecheck`
+1. `pnpm format:check && pnpm docs:check && pnpm lint && pnpm typecheck` (o `docs:check` falha
+   quando um `.md` de `docs/` não está no índice `docs/README.md`)
 2. `pnpm test` (unidade) e os testes de integração dos arquivos mexidos
 3. o portão de cobertura da área (`test:menu`, `test:cash`, `test:staff`, `test:billing`,
    `test:stock`, `test:orders`, `test:audit`, `test:comandas`, `test:access`, `test:monitoring`) e `test:mutation` se o domínio mudou
