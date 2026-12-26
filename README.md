@@ -26,8 +26,7 @@ Next.js · React · TypeScript · PostgreSQL · Vercel · Tailwind CSS · shadcn
 4. `speckit tasks` → tarefas ordenadas, testes antes do código
 5. `speckit implement` → implementa seguindo TDD
 
-A ordem das features do módulo de estoque está no
-[roadmap](docs/produto/estoque/00-visao-geral.md#roadmap).
+Todas as features, por módulo, estão no [roadmap do produto](docs/produto/roadmap.md).
 
 ## Rodar localmente
 
