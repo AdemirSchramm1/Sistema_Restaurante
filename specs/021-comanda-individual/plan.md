@@ -150,8 +150,8 @@ Tudo num PR só.
 ## Riscos
 
 - **Regressão no modo "Conta por mesa"**: `table_id` nulo muda tipos em várias telas. Mitigação: os
-  testes de 009 a 020 rodam sem edição; os tipos usam união (`{ kind: "TABLE" } | { kind: "CARD" }`)
-  para o compilador apontar cada lugar.
+  testes de 009 a 020 rodam sem mudar asserção por causa da comanda (exceções na FR-002 da spec); os
+  tipos usam união (`{ kind: "TABLE" } | { kind: "CARD" }`) para o compilador apontar cada lugar.
 - **Câmera em produção**: exige HTTPS e permissão. iPad com Safari pede permissão a cada carga da
   página em alguns casos; a mensagem do tablet orienta chamar um garçom. Conferir num iPad real
   antes de liberar o modo para clientes.

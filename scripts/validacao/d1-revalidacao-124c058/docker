@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Calço da validação: acrescenta o observador do axe ao docker run do scripts/screens.sh.
+if [ "$1" = "run" ]; then shift; exec /usr/bin/docker run -v /tmp/axehook:/tmp/axehook -e NODE_OPTIONS="--require /tmp/axehook/hook.cjs" -e AXE_LOG=/tmp/axehook/screens.jsonl "$@"; fi
+exec /usr/bin/docker "$@"
